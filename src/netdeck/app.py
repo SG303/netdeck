@@ -1,0 +1,319 @@
+"""FastAPI application: core API, module routers and the bundled UI."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import os
+import sys
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from netdeck import __version__, backup, lifecycle
+from netdeck.config import Config, bundled_static_dir
+from netdeck.core import Core
+from netdeck.db import CORE_MIGRATIONS, Database, MigrationSet
+from netdeck.events import EventBroker
+from netdeck.registry import Module, Service, modules
+from netdeck.security import SecurityMiddleware, content_security_policy, script_hashes
+from netdeck.settings import Settings
+
+log = logging.getLogger(__name__)
+
+DAILY_CHECK_S = 600
+
+
+class StartupError(RuntimeError):
+    pass
+
+
+def migration_sets(mods: list[Module]) -> list[MigrationSet]:
+    return [CORE_MIGRATIONS, *(m.migrations for m in mods if m.migrations)]
+
+
+def prepare_database(cfg: Config, mods: list[Module]) -> Database:
+    """Open the database and migrate it; back up first if there is data to protect."""
+    cfg.ensure_dirs()
+    existed = cfg.db_path.exists() and cfg.db_path.stat().st_size > 0
+    db = Database(cfg.db_path)
+    sets = migration_sets(mods)
+    pending = db.pending_migrations(sets)
+    if pending and existed:
+        names = ", ".join(f"{m} {s.version}" for m, s in pending)
+        try:
+            second = _second_location(db)
+            backup.create_backup(
+                db, cfg, "migration", f"vor Migration ({names})", second_location=second
+            )
+        except Exception as exc:
+            db.close()
+            raise StartupError(
+                f"Backup before the database migration failed, not starting: {exc}"
+            ) from exc
+    db.migrate(sets)
+    return db
+
+
+def _second_location(db: Database) -> str:
+    try:
+        return Settings(db).get("backup.second_location") or ""
+    except Exception:  # settings table does not exist before the first migration
+        return ""
+
+
+class SettingsBody(BaseModel):
+    second_location: str = Field(default="", max_length=1000)
+
+
+class AutostartBody(BaseModel):
+    enabled: bool
+
+
+class RestoreBody(BaseModel):
+    name: str = Field(max_length=200)
+
+
+class EmptyBody(BaseModel):
+    pass
+
+
+def create_app(cfg: Config) -> FastAPI:
+    mods = modules()
+    static_dir = cfg.static_dir or bundled_static_dir()
+    broker = EventBroker()
+    state: dict = {}
+
+    async def start_services(core: Core) -> dict[str, Service]:
+        services: dict[str, Service] = {}
+        for module in mods:
+            if module.service:
+                svc = module.service(core)
+                await svc.start()
+                services[module.id] = svc
+        return services
+
+    async def stop_services(services: dict[str, Service]) -> None:
+        for svc in reversed(list(services.values())):
+            await svc.stop()
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        db = prepare_database(cfg, mods)
+        core = Core(cfg=cfg, db=db, settings=Settings(db), broker=broker)
+        state["core"] = core
+        app.state.core = core
+        app.state.services = await start_services(core)
+        daily = asyncio.create_task(_daily_backups(core), name="daily-backups")
+        log.info("netdeck %s started, data in %s", __version__, cfg.data_dir)
+        try:
+            yield
+        finally:
+            daily.cancel()
+            broker.close()
+            await stop_services(app.state.services)
+            db.close()
+            log.info("netdeck stopped")
+
+    app = FastAPI(
+        title="netdeck",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.broker = broker
+    csp = content_security_policy(script_hashes(static_dir / "index.html"))
+    app.add_middleware(SecurityMiddleware, port=cfg.port, extra_hosts=cfg.extra_hosts, csp=csp)
+
+    def core_of(request: Request) -> Core:
+        return request.app.state.core
+
+    # Core API -----------------------------------------------------------------
+
+    @app.get("/api/health")
+    async def health() -> dict:
+        return {"app": "netdeck", "status": "ok", "version": __version__}
+
+    @app.get("/api/modules")
+    async def list_modules() -> list[dict]:
+        return [m.as_dict() for m in mods]
+
+    @app.get("/api/events")
+    async def events() -> StreamingResponse:
+        return StreamingResponse(
+            broker.stream(),
+            media_type="text/event-stream",
+            headers={"cache-control": "no-store", "x-accel-buffering": "no"},
+        )
+
+    @app.get("/api/system")
+    async def system(request: Request) -> dict:
+        core = core_of(request)
+        last = backup.latest(cfg.backup_dir)
+        return {
+            "version": __version__,
+            "data_dir": str(cfg.data_dir),
+            "data_dir_display": _display_path(cfg.data_dir),
+            "log_file": str(cfg.log_dir / "netdeck.log"),
+            "platform": sys.platform,
+            "dev": cfg.dev,
+            "autostart": {
+                "supported": sys.platform == "win32",
+                "enabled": lifecycle.autostart_enabled(),
+            },
+            "backup": {
+                "last": backup.as_dict(last) if last else None,
+                "keep": backup.KEEP,
+                "second_location": core.settings.get("backup.second_location") or "",
+            },
+        }
+
+    @app.put("/api/system/autostart")
+    async def autostart(body: AutostartBody) -> dict:
+        if sys.platform != "win32":
+            raise HTTPException(409, "Autostart gibt es nur unter Windows.")
+        try:
+            await asyncio.to_thread(lifecycle.set_autostart, body.enabled)
+        except Exception as exc:
+            raise HTTPException(500, f"Autostart konnte nicht geändert werden: {exc}") from exc
+        return {"enabled": lifecycle.autostart_enabled()}
+
+    @app.post("/api/system/open-data-dir")
+    async def open_data_dir(body: EmptyBody) -> dict:
+        if sys.platform != "win32":
+            raise HTTPException(409, "Nur unter Windows verfügbar.")
+        os.startfile(cfg.data_dir)  # type: ignore[attr-defined]
+        return {"ok": True}
+
+    @app.put("/api/settings/backup")
+    async def backup_settings(body: SettingsBody, request: Request) -> dict:
+        core = core_of(request)
+        location = body.second_location.strip()
+        if location:
+            try:
+                location = str(backup.check_location(location))
+            except backup.BackupError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        core.settings.set("backup.second_location", location)
+        return {"second_location": location}
+
+    @app.get("/api/backups")
+    async def list_backups() -> list[dict]:
+        return [backup.as_dict(b) for b in backup.list_backups(cfg.backup_dir)]
+
+    @app.post("/api/backups", status_code=201)
+    async def create_backup(body: EmptyBody, request: Request) -> dict:
+        core = core_of(request)
+        info = await asyncio.to_thread(
+            backup.create_backup,
+            core.db,
+            cfg,
+            "manual",
+            "",
+            core.settings.get("backup.second_location") or "",
+        )
+        broker.publish("core.backups")
+        return backup.as_dict(info)
+
+    @app.post("/api/backups/restore")
+    async def restore(body: RestoreBody, request: Request) -> dict:
+        core = core_of(request)
+        path = cfg.backup_dir / Path(body.name).name
+        if not path.is_file() or path.name != body.name:
+            raise HTTPException(404, "Sicherung nicht gefunden.")
+        await stop_services(request.app.state.services)
+        try:
+            await asyncio.to_thread(
+                backup.create_backup,
+                core.db,
+                cfg,
+                "restore",
+                f"vor Wiederherstellung von {path.name}",
+            )
+            await asyncio.to_thread(backup.restore_backup, core.db, cfg, path)
+            core.db.migrate(migration_sets(mods))
+        except backup.BackupError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        finally:
+            request.app.state.services = await start_services(core)
+        broker.publish("core.restored")
+        return {"ok": True}
+
+    for module in mods:
+        if module.router:
+            app.include_router(module.router)
+
+    # Bundled UI -----------------------------------------------------------------
+
+    @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    async def api_not_found(rest: str) -> JSONResponse:
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+
+    @app.get("/{path:path}")
+    async def ui(path: str):
+        if not (static_dir / "index.html").exists():
+            return PlainTextResponse(
+                "The UI is not built. Run `npm run build` in frontend/.", status_code=503
+            )
+        root = static_dir.resolve()
+        candidate = (static_dir / path).resolve()
+        if candidate.is_relative_to(root):
+            if candidate.is_dir() and (candidate / "index.html").is_file():
+                candidate = candidate / "index.html"
+            if candidate.is_file():
+                return FileResponse(candidate, headers=_cache_headers(path))
+            if path.startswith(("apps/", "_app/")) or Path(path).suffix:
+                return PlainTextResponse("Not found", status_code=404)
+        return FileResponse(static_dir / "index.html", headers={"cache-control": "no-cache"})
+
+    return app
+
+
+def _cache_headers(path: str) -> dict[str, str]:
+    if path.startswith("_app/immutable/"):
+        return {"cache-control": "public, max-age=31536000, immutable"}
+    return {"cache-control": "no-cache"}
+
+
+def _display_path(path: Path) -> str:
+    local = os.environ.get("LOCALAPPDATA")
+    if sys.platform == "win32" and local and str(path).lower().startswith(local.lower()):
+        return "%LOCALAPPDATA%" + str(path)[len(local) :]
+    home = str(Path.home())
+    if str(path).startswith(home):
+        return "~" + str(path)[len(home) :]
+    return str(path)
+
+
+async def _daily_backups(core: Core) -> None:
+    """Create a daily backup while netdeck runs."""
+    while True:
+        try:
+            last = backup.latest(core.cfg.backup_dir, "daily")
+            due = last is None or (
+                datetime.fromisoformat(last.created_at) < datetime.now(UTC) - timedelta(days=1)
+                if last.created_at
+                else True
+            )
+            if due:
+                await asyncio.to_thread(
+                    backup.create_backup,
+                    core.db,
+                    core.cfg,
+                    "daily",
+                    "",
+                    core.settings.get("backup.second_location") or "",
+                )
+                core.broker.publish("core.backups")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Daily backup failed")
+        await asyncio.sleep(DAILY_CHECK_S)

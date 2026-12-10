@@ -5,3 +5,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Platform: local web app on `http://localhost:47800` (loopback only) with a
+  start page, settings with backups and restore, light and dark theme,
+  resizable sidebar, keyboard shortcuts and installable PWA with an offline page.
+- `netdeck setup` for the Start menu entry and optional autostart on Windows;
+  the launcher starts the server in the background and keeps a single instance.
+- Automatic backups (daily and before database migrations, last 14 kept,
+  optional second folder, OneDrive folders rejected) and `netdeck restore`.
+- Ping monitor for migrations: import targets by paste (ranges, networks up to
+  /22), CSV or sshawk JSON; ICMP through the Windows ICMP API or TCP connect;
+  baseline with the groups "Fehlt noch", "Wieder da" and "Schon vorher nicht
+  erreichbar"; monitoring gaps after restarts and sleep; sound and browser
+  notifications; Excel protocol.
+- Bandwidth calculator embedded unchanged from a pinned commit.
+- CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
+  workflow with a Windows smoke test.

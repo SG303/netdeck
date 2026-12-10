@@ -1,0 +1,57 @@
+[project]
+name = "netdeck"
+version = "0.0.0"
+description = "Personal network-engineering cockpit: a local web app with a ping monitor for migrations and an embedded bandwidth calculator"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.120",
+    "openpyxl>=3.1.5",
+    "uvicorn>=0.38",
+]
+
+[project.scripts]
+netdeck = "netdeck.cli:main"
+
+[project.gui-scripts]
+# Same entry point without a console window on Windows (used by the Start menu
+# and autostart shortcuts).
+netdeckw = "netdeck.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18",
+    "pytest>=9",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+# The built UI (including the embedded calculator) is git-ignored build output;
+# include it in the sdist and the wheel anyway. Build the UI first.
+artifacts = ["src/netdeck/static"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/netdeck"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["frontend/node_modules", "frontend/test-results", "docs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

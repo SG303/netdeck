@@ -1,0 +1,8 @@
+node_modules
+/.svelte-kit
+/build
+# Copied at build time from the pinned commit (scripts/fetch-calculator.mjs)
+/static/apps/
+# Playwright
+test-results
+playwright-report

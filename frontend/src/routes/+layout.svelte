@@ -1,0 +1,468 @@
+<script lang="ts">
+	import '@fontsource-variable/inter';
+	import '../app.css';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import type { LayoutProps } from './$types';
+	import { api } from '#lib/api.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import Mark from '#lib/components/Mark.svelte';
+	import Offline from '#lib/components/Offline.svelte';
+	import Toast from '#lib/components/Toast.svelte';
+	import { connect, connection, subscribe } from '#lib/events.svelte.ts';
+	import { openSessions, startPingState, totalMissing } from '#lib/ping.svelte.ts';
+	import { title } from '#lib/title.svelte.ts';
+	import type { ModuleInfo } from '#lib/types.ts';
+	import {
+		SIDEBAR_DEFAULT,
+		SIDEBAR_ICONS,
+		SIDEBAR_MAX,
+		SIDEBAR_MIN,
+		applyTheme,
+		saveUi,
+		ui
+	} from '#lib/ui.svelte.ts';
+
+	let { children }: LayoutProps = $props();
+
+	let modules = $state<ModuleInfo[]>([]);
+	let version = $state('');
+	let offline = $state(false);
+	let retryIn = $state(3);
+	let flyout = $state(false);
+	let dragging = $state(false);
+
+	const missing = $derived(totalMissing());
+	const sessions = $derived(openSessions());
+	const path = $derived(page.url.pathname);
+
+	async function loadShell() {
+		try {
+			modules = await api.get<ModuleInfo[]>('/api/modules');
+			version = (await api.get<{ version: string }>('/api/health')).version;
+		} catch {
+			// handled by the offline check
+		}
+	}
+
+	async function checkHealth(): Promise<boolean> {
+		try {
+			const response = await fetch('/api/health', { cache: 'no-store' });
+			return response.ok;
+		} catch {
+			return false;
+		}
+	}
+
+	// When the event stream drops, check whether the server is gone.
+	$effect(() => {
+		if (connection.online) {
+			offline = false;
+			return;
+		}
+		const check = setTimeout(() => {
+			void checkHealth().then((ok) => {
+				if (!connection.online && !ok) offline = true;
+			});
+		}, 1500);
+		return () => clearTimeout(check);
+	});
+
+	$effect(() => {
+		if (!offline) return;
+		retryIn = 3;
+		const tick = setInterval(() => {
+			retryIn -= 1;
+			if (retryIn <= 0) {
+				retryIn = 3;
+				void checkHealth().then((ok) => ok && location.reload());
+			}
+		}, 1000);
+		return () => clearInterval(tick);
+	});
+
+	$effect(() => {
+		document.title = missing > 0 ? `(${missing}) ${title.page}` : title.page;
+		const nav = navigator as Navigator & {
+			setAppBadge?: (n: number) => Promise<void>;
+			clearAppBadge?: () => Promise<void>;
+		};
+		if (missing > 0) void nav.setAppBadge?.(missing).catch(() => {});
+		else void nav.clearAppBadge?.().catch(() => {});
+	});
+
+	onMount(() => {
+		applyTheme();
+		connect();
+		void loadShell();
+		const stopPing = startPingState();
+		const offRestore = subscribe(['core.restored'], () => location.reload());
+		return () => {
+			stopPing();
+			offRestore();
+		};
+	});
+
+	function onKey(event: KeyboardEvent) {
+		const key = event.key.toLowerCase();
+		if (event.ctrlKey && !event.altKey && !event.shiftKey && key === 'b') {
+			event.preventDefault();
+			ui.sidebarIcons = !ui.sidebarIcons;
+			saveUi();
+		} else if (event.ctrlKey && event.altKey && key === 'b') {
+			event.preventDefault();
+			ui.detailsOpen = !ui.detailsOpen;
+			saveUi();
+		} else if (event.altKey && !event.ctrlKey && /^Digit[1-9]$/.test(event.code)) {
+			const index = Number(event.code.slice(5)) - 1;
+			const target = index === 0 ? '/' : modules[index - 1]?.path;
+			if (target) {
+				event.preventDefault();
+				void goto(target);
+			}
+		}
+	}
+
+	function startResize(event: PointerEvent) {
+		event.preventDefault();
+		dragging = true;
+		const move = (e: PointerEvent) => {
+			const width = e.clientX;
+			if (width < SIDEBAR_MIN - 40) {
+				ui.sidebarIcons = true;
+			} else {
+				ui.sidebarIcons = false;
+				ui.sidebarWidth = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, width));
+			}
+		};
+		const up = () => {
+			dragging = false;
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			saveUi();
+		};
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up);
+	}
+
+	function resetWidth() {
+		ui.sidebarIcons = false;
+		ui.sidebarWidth = SIDEBAR_DEFAULT;
+		saveUi();
+	}
+
+	function isActive(href: string): boolean {
+		return href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
+	}
+
+	const sidebarWidth = $derived(ui.sidebarIcons ? SIDEBAR_ICONS : ui.sidebarWidth);
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div
+	class="canvas"
+	class:icons={ui.sidebarIcons}
+	class:dragging
+	style:grid-template-columns="{sidebarWidth}px 1fr"
+>
+	<aside class="side" aria-label="Navigation">
+		<div class="ws"><Mark /><span class="lbl">netdeck</span></div>
+		<a class="it" class:on={isActive('/')} href="/" title="Start  Alt+1">
+			<Icon name="home" /><span class="lbl">Start</span>
+		</a>
+		{#each modules as module, index (module.id)}
+			{@const shortcut = `Alt+${index + 2}`}
+			{#if module.id === 'ping'}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="hoverzone"
+					onmouseenter={() => (flyout = ui.sidebarIcons)}
+					onmouseleave={() => (flyout = false)}
+				>
+					<a
+						class="it"
+						class:on={isActive(module.path) && !sessions.some((s) => path === `/m/ping/${s.id}`)}
+						href={module.path}
+						title="{module.name}  {shortcut}"
+					>
+						<Icon name={module.icon} /><span class="lbl">{module.name}</span>
+						{#if missing > 0}
+							<span class="cnt"><span class="p down"></span>{missing}</span>
+							<span class="bdg" aria-label="{missing} fehlen">{missing}</span>
+						{/if}
+					</a>
+					{#each sessions as s (s.id)}
+						<a class="it sub" class:on={path === `/m/ping/${s.id}`} href="/m/ping/{s.id}">
+							<span class="sublbl">{s.name}</span>
+							{#if s.status === 'prep'}
+								<span class="cnt" title="Vorbereitung"><span class="ss prep sm"></span></span>
+							{:else}
+								<span class="cnt" class:ok={s.counts.missing === 0}>{s.counts.missing}</span>
+							{/if}
+						</a>
+					{/each}
+					{#if flyout && ui.sidebarIcons}
+						<div class="fly">
+							<div class="ft">{module.name}<span>{shortcut}</span></div>
+							{#each sessions as s (s.id)}
+								<a class="fi" class:on={path === `/m/ping/${s.id}`} href="/m/ping/{s.id}">
+									{s.name}
+									{#if s.status === 'prep'}
+										<b class="ok">Vorbereitung</b>
+									{:else if s.counts.missing > 0}
+										<b>{s.counts.missing} fehlen</b>
+									{:else}
+										<b class="ok">alle da</b>
+									{/if}
+								</a>
+							{:else}
+								<span class="fi">Keine offenen Sitzungen</span>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{:else}
+				<a class="it" class:on={isActive(module.path)} href={module.path} title="{module.name}  {shortcut}">
+					<Icon name={module.icon} /><span class="lbl">{module.name}</span>
+				</a>
+			{/if}
+		{/each}
+		<div class="foot">
+			<a class="it" class:on={isActive('/settings')} href="/settings" title="Einstellungen">
+				<Icon name="settings" /><span class="lbl">Einstellungen</span>
+			</a>
+			{#if version}<div class="ver">Version {version}</div>{/if}
+		</div>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="grip"
+			title="Breite ziehen, Doppelklick setzt zurück"
+			onpointerdown={startResize}
+			ondblclick={resetWidth}
+		></div>
+	</aside>
+	<main class="inset">
+		{#if offline}
+			<Offline seconds={retryIn} onretry={async () => (await checkHealth()) && location.reload()} />
+		{:else}
+			{@render children()}
+		{/if}
+	</main>
+</div>
+<Toast />
+
+<style>
+	.canvas {
+		height: 100vh;
+		display: grid;
+		background: var(--chrome);
+		overflow: hidden;
+	}
+	.canvas.dragging {
+		cursor: col-resize;
+		user-select: none;
+	}
+	.inset {
+		margin: 8px 8px 8px 0;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.side {
+		display: flex;
+		flex-direction: column;
+		padding: 10px 8px 12px 10px;
+		gap: 1px;
+		position: relative;
+		min-width: 0;
+	}
+	.ws {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		height: 36px;
+		padding: 0 8px;
+		font-weight: 600;
+		font-size: 13.5px;
+		margin-bottom: 10px;
+	}
+	.it {
+		height: 30px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 0 8px;
+		border-radius: 6px;
+		color: var(--t2);
+		font-weight: 500;
+		min-width: 0;
+	}
+	.it:hover {
+		background: var(--hover);
+	}
+	.it :global(.i) {
+		color: var(--t3);
+	}
+	.it.on {
+		background: var(--raised);
+		color: var(--t1);
+	}
+	.it.on :global(.i) {
+		color: var(--t1);
+	}
+	.lbl,
+	.sublbl {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.cnt {
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--down);
+		font-weight: 500;
+	}
+	.cnt.ok {
+		color: var(--t3);
+		font-weight: 400;
+	}
+	.sub {
+		padding-left: 34px;
+	}
+	.sub.on {
+		background: var(--hover);
+		color: var(--t1);
+	}
+	.foot {
+		margin-top: auto;
+	}
+	.ver {
+		color: var(--t3);
+		font-size: 12px;
+		padding: 8px 8px 0;
+	}
+	.grip {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		right: -6px;
+		width: 8px;
+		cursor: col-resize;
+		z-index: 2;
+	}
+	.grip:hover,
+	.dragging .grip {
+		background: linear-gradient(90deg, transparent 2px, var(--accent) 2px 6px, transparent 6px);
+		opacity: 0.9;
+	}
+	.hoverzone {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+	}
+	.bdg {
+		display: none;
+	}
+
+	/* Icon-only sidebar */
+	.icons .side {
+		padding: 10px 8px 12px 8px;
+		align-items: center;
+	}
+	.icons .ws {
+		padding: 0;
+		justify-content: center;
+		width: 36px;
+	}
+	.icons .lbl,
+	.icons .cnt,
+	.icons .sub,
+	.icons .ver {
+		display: none;
+	}
+	.icons .it {
+		width: 36px;
+		height: 34px;
+		padding: 0;
+		justify-content: center;
+		position: relative;
+	}
+	.icons .it :global(.i) {
+		width: 18px;
+		height: 18px;
+	}
+	.icons .bdg {
+		display: block;
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 15px;
+		height: 15px;
+		padding: 0 3px;
+		border-radius: 4px;
+		background: var(--down);
+		color: #fff;
+		font: 600 10px/15px 'Inter Variable', system-ui, sans-serif;
+		text-align: center;
+	}
+	.icons .it.on {
+		background: var(--raised);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
+	}
+	.fly {
+		position: absolute;
+		left: 42px;
+		top: 0;
+		z-index: 10;
+		background: var(--raised);
+		border: 1px solid var(--line-strong);
+		border-radius: 8px;
+		padding: 6px;
+		min-width: 230px;
+		box-shadow: var(--shadow);
+	}
+	.ft {
+		display: flex;
+		justify-content: space-between;
+		padding: 4px 8px 6px;
+		font-weight: 500;
+	}
+	.ft span {
+		color: var(--t3);
+		font-weight: 400;
+	}
+	.fi {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		height: 28px;
+		padding: 0 8px;
+		border-radius: 5px;
+		color: var(--t2);
+		white-space: nowrap;
+	}
+	a.fi:hover,
+	.fi.on {
+		background: var(--hover);
+		color: var(--t1);
+	}
+	.fi b {
+		font-weight: 500;
+		color: var(--down);
+	}
+	.fi b.ok {
+		color: var(--t3);
+		font-weight: 400;
+	}
+</style>

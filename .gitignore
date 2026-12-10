@@ -38,3 +38,6 @@ creds.toml
 # OS
 .DS_Store
 Thumbs.db
+
+# Built UI (frontend/ build output, bundled into the wheel)
+/src/netdeck/static/
