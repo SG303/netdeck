@@ -40,8 +40,18 @@ netdeck setup            # Start menu entry; asks whether to start netdeck at si
 ```
 
 Check the download against `SHA256SUMS` from the same release if you want to be
-sure. To update, run the same `uv tool install --force` command with the new
-release URL. Before a database change, netdeck backs up the data automatically.
+sure.
+
+To update, run `netdeck update`. It asks GitHub for the latest release (the only
+time netdeck goes online), shows the installed and the new version and asks
+before it changes anything. It then downloads the wheel, checks it against
+`SHA256SUMS`, stops netdeck, installs the new version with uv in a separate
+window and starts netdeck again. Running ping sessions resume with a short gap.
+Data and shortcuts stay as they are; before a database change, netdeck backs up
+the data automatically. uv is used from `PATH` or, if it was installed with pip,
+as `python -m uv`. netdeck 0.1.0 has no `update` command: update from it once by
+hand (end `pythonw.exe` in Task Manager, then run `uv tool install --force` with
+the new release URL).
 
 Then open **netdeck** from the Start menu. It starts the server in the background
 (no console window) if it is not running yet and opens `http://localhost:47800`.
@@ -52,6 +62,8 @@ In Edge or Chrome, use "Install app" to get netdeck as its own window.
 | `netdeck` | Open the app; start the server in the background first if needed |
 | `netdeck setup [--autostart \| --no-autostart]` | Create the Start menu entry and, if chosen, the autostart entry |
 | `netdeck serve` | Run the server in the foreground (logs to the console) |
+| `netdeck stop` | Stop the running server cleanly |
+| `netdeck update [--yes]` | Install the latest release from GitHub (`--yes`: do not ask) |
 | `netdeck restore <file>` | Restore a backup (stop netdeck first) |
 
 Autostart can also be switched on and off in **Einstellungen**.
@@ -63,6 +75,7 @@ Autostart can also be switched on and off in **Einstellungen**.
 | Database and module files | `%LOCALAPPDATA%\netdeck` (Linux: `~/.local/share/netdeck`) |
 | Backups | `%LOCALAPPDATA%\netdeck\backups`, optionally a second folder |
 | Log file (rotating) | `%LOCALAPPDATA%\netdeck\logs\netdeck.log` |
+| Stop token of the running server | `%LOCALAPPDATA%\netdeck\server.json` |
 
 - netdeck backs up daily while it runs and before every database migration, and
   keeps the last 14. If the backup before a migration fails, netdeck does not start.

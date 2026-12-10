@@ -6,12 +6,13 @@ import asyncio
 import contextlib
 import logging
 import os
+import secrets
 import sys
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -129,6 +130,10 @@ def create_app(cfg: Config) -> FastAPI:
         openapi_url=None,
     )
     app.state.broker = broker
+    # Stop token for `netdeck stop`; the CLI's serve() publishes it in the data
+    # directory and sets request_exit (see lifecycle.stop_server).
+    app.state.shutdown_token = secrets.token_urlsafe(32)
+    app.state.request_exit = None
     csp = content_security_policy(script_hashes(static_dir / "index.html"))
     app.add_middleware(SecurityMiddleware, port=cfg.port, extra_hosts=cfg.extra_hosts, csp=csp)
 
@@ -190,6 +195,17 @@ def create_app(cfg: Config) -> FastAPI:
         if sys.platform != "win32":
             raise HTTPException(409, "Nur unter Windows verfügbar.")
         os.startfile(cfg.data_dir)  # type: ignore[attr-defined]
+        return {"ok": True}
+
+    @app.post("/api/system/shutdown", status_code=202)
+    async def shutdown(body: EmptyBody, request: Request, background: BackgroundTasks) -> dict:
+        token = request.headers.get(lifecycle.TOKEN_HEADER, "").encode()
+        if not secrets.compare_digest(token, request.app.state.shutdown_token.encode()):
+            raise HTTPException(403, "Invalid stop token")
+        if request.app.state.request_exit is None:
+            raise HTTPException(409, "This server cannot be stopped this way.")
+        log.info("Stop requested")
+        background.add_task(request.app.state.request_exit)
         return {"ok": True}
 
     @app.put("/api/settings/backup")

@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `netdeck update` installs the latest release from GitHub after checking it
+  against `SHA256SUMS`, then starts netdeck again; `netdeck stop` stops the
+  running server cleanly.
+
+### Fixed
+
+- The ping monitor now writes the last heartbeat when netdeck stops, so the
+  gap after a restart starts at the right time.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

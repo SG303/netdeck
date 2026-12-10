@@ -15,8 +15,9 @@ personal data; English for everything in the repo; talk to me in German.
 - `src/netdeck/`: the Python package. Core: `app.py` (FastAPI app, core API,
   static UI), `security.py` (Host/Origin checks, CSP), `db.py` (SQLite,
   migrations), `backup.py`, `events.py` (the SSE channel), `registry.py`
-  (module contract and list), `lifecycle.py` (single instance, shortcuts),
-  `cli.py`. Modules in `src/netdeck/modules/<id>/`.
+  (module contract and list), `lifecycle.py` (single instance, shortcuts, stop token),
+  `update.py` and `update_helper.py` (`netdeck update`; the helper runs
+  outside the uv tool environment, standard library only), `cli.py`. Modules in `src/netdeck/modules/<id>/`.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
@@ -71,7 +72,8 @@ release with `SHA256SUMS`. Never move or reuse a tag.
 - Live updates use exactly one event stream per browser tab; modules never
   open their own.
 - No external requests at runtime (fonts, icons, scripts are bundled); keep
-  the Content Security Policy strict and free of violations.
+  the Content Security Policy strict and free of violations. The only
+  outgoing request is the release check of `netdeck update`, run by the user.
 - UI text is German with Swiss spelling ("ss", never "ß"); code, comments and
   docs are English. UI work: use the frontend-design skill and follow the
   agreed UI concept and mockups in `docs/mockups/` (start with its README).
