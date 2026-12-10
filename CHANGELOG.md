@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - Platform: local web app on `http://localhost:47800` (loopback only) with a
@@ -23,3 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bandwidth calculator embedded unchanged from a pinned commit.
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
+
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SG303/netdeck/releases/tag/v0.1.0
