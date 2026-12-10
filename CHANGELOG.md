@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-10
+
 ### Changed
 
 - New app icon: a tool case with a stepped cable path, used for the browser tab, PWA,
@@ -45,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/SG303/netdeck/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SG303/netdeck/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SG303/netdeck/releases/tag/v0.1.0
