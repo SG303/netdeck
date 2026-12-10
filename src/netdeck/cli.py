@@ -1,4 +1,4 @@
-"""Command line: launcher, server, setup and restore."""
+"""Command line: launcher, server, setup, stop, update and restore."""
 
 from __future__ import annotations
 
@@ -89,22 +89,31 @@ def serve(cfg: Config, open_browser: bool) -> int:
             super().handle_exit(sig, frame)
 
     server = Server(config)
+    token = app.state.shutdown_token
 
-    if open_browser:
+    def request_exit() -> None:
+        app.state.broker.close()
+        server.should_exit = True
 
-        async def open_when_ready() -> None:
-            while not server.started:
-                await asyncio.sleep(0.1)
+    app.state.request_exit = request_exit
+
+    async def when_ready() -> None:
+        while not server.started:
+            await asyncio.sleep(0.1)
+        # Only a server that answers publishes its stop token (netdeck stop).
+        lifecycle.write_runtime(cfg.data_dir, cfg.port, token)
+        if open_browser:
             lifecycle.open_app(cfg.port)
 
-        async def run() -> None:
-            opener = asyncio.create_task(open_when_ready())
-            await server.serve(sockets=sockets)
-            opener.cancel()
+    async def run() -> None:
+        ready = asyncio.create_task(when_ready())
+        await server.serve(sockets=sockets)
+        ready.cancel()
 
+    try:
         asyncio.run(run())
-    else:
-        asyncio.run(server.serve(sockets=sockets))
+    finally:
+        lifecycle.remove_runtime(cfg.data_dir, token)
     return 0 if server.started else 1
 
 
@@ -116,6 +125,16 @@ def launch(cfg: Config) -> int:
             log.error("netdeck did not start; see %s", cfg.log_dir / "netdeck.log")
             return 1
     lifecycle.open_app(cfg.port)
+    return 0
+
+
+def stop(cfg: Config) -> int:
+    try:
+        stopped = lifecycle.stop_server(cfg.data_dir)
+    except lifecycle.StopError as exc:
+        print(exc)
+        return 1
+    print("netdeck stopped." if stopped else "netdeck is not running.")
     return 0
 
 
@@ -186,6 +205,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     group.add_argument("--no-autostart", dest="autostart", action="store_false")
 
+    sub.add_parser("stop", help="stop the running server")
+
+    p_update = sub.add_parser("update", help="install the latest release from GitHub")
+    p_update.add_argument("-y", "--yes", action="store_true", help="do not ask before updating")
+
     p_restore = sub.add_parser("restore", help="restore a backup file (server must be stopped)")
     p_restore.add_argument("file", type=Path)
 
@@ -221,3 +245,9 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(launch(cfg))
     if command == "restore":
         sys.exit(restore(cfg, args.file))
+    if command == "stop":
+        sys.exit(stop(cfg))
+    if command == "update":
+        from netdeck import update
+
+        sys.exit(update.run(cfg, __version__, assume_yes=args.yes))

@@ -1,5 +1,6 @@
-"""Release smoke test: start the installed netdeck, check /api/health and
-ping 127.0.0.1 through a real ping session (the Windows ICMP API on Windows).
+"""Release smoke test: start the installed netdeck, check /api/health, ping
+127.0.0.1 through a real ping session (the Windows ICMP API on Windows) and
+stop it with `netdeck stop`.
 
 Usage: python scripts/smoke_test.py [netdeck executable]
 Only uses the standard library, so it runs outside the project environment.
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 PORT = 47800
@@ -71,6 +73,12 @@ def main() -> None:
 
         target = wait(target_up, 30, "127.0.0.1 did not become reachable")
         print("ping 127.0.0.1:", target["state"], target["method"], target["runtime"])
+        # Reap the server as soon as it exits, so the POSIX PID check sees it gone.
+        threading.Thread(target=proc.wait, daemon=True).start()
+        stop = subprocess.run([exe, "--data-dir", data_dir, "stop"], timeout=60)
+        assert stop.returncode == 0, "netdeck stop failed"
+        assert proc.wait(15) == 0, "server did not exit cleanly"
+        print("netdeck stop: OK")
         print("OK")
     finally:
         proc.terminate()

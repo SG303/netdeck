@@ -73,6 +73,109 @@ def open_app(port: int = PORT, path: str = "/") -> None:
     webbrowser.open(f"http://localhost:{port}{path}")
 
 
+# Stopping the server ----------------------------------------------------------
+#
+# The running server writes its PID, port and a random stop token to a file in
+# the data directory (readable only by the user). `netdeck stop` sends the token
+# to POST /api/system/shutdown; that endpoint also sits behind the Host, Origin
+# and JSON checks. Web pages cannot read the file, so they cannot stop netdeck.
+# Signals are no option: on Windows they kill the process without a clean
+# shutdown (no heartbeats).
+
+RUNTIME_FILE = "server.json"
+TOKEN_HEADER = "x-netdeck-token"
+
+
+class StopError(RuntimeError):
+    pass
+
+
+def runtime_path(data_dir: Path) -> Path:
+    return data_dir / RUNTIME_FILE
+
+
+def write_runtime(data_dir: Path, port: int, token: str) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path = runtime_path(data_dir)
+    tmp = path.with_suffix(".tmp")
+    payload = json.dumps({"pid": os.getpid(), "port": port, "token": token})
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(payload)
+    os.replace(tmp, path)
+
+
+def read_runtime(data_dir: Path) -> dict | None:
+    try:
+        info = json.loads(runtime_path(data_dir).read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return None
+    if not isinstance(info, dict):
+        return None
+    if not all(
+        isinstance(info.get(k), t) for k, t in (("pid", int), ("port", int), ("token", str))
+    ):
+        return None
+    return info
+
+
+def remove_runtime(data_dir: Path, token: str | None = None) -> None:
+    """Remove the runtime file; with a token, only if it still belongs to that server."""
+    if token is not None:
+        info = read_runtime(data_dir)
+        if info is None or info["token"] != token:
+            return
+    runtime_path(data_dir).unlink(missing_ok=True)
+
+
+def stop_server(data_dir: Path, timeout: float = 30.0) -> bool:
+    """Stop the server cleanly; False if it was not running. Raises StopError."""
+    from netdeck.update_helper import wait_for_exit
+
+    info = read_runtime(data_dir)
+    if info is None:
+        if is_running():
+            raise StopError(
+                "netdeck is running but cannot be stopped from here (it was started by "
+                "version 0.1.0 or with another data directory). End pythonw.exe in Task "
+                "Manager."
+            )
+        return False
+    pid, port = info["pid"], info["port"]
+    if not is_running(port):
+        if not wait_for_exit(pid, 0):
+            raise StopError(
+                f"netdeck (process {pid}) does not respond. End it in Task Manager, or "
+                f"delete {runtime_path(data_dir)} if netdeck is not running."
+            )
+        remove_runtime(data_dir)
+        return False
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        host = f"localhost:{port}"
+        conn.request(
+            "POST",
+            "/api/system/shutdown",
+            body="{}",
+            headers={
+                "Host": host,
+                "Origin": f"http://{host}",
+                "Content-Type": "application/json",
+                TOKEN_HEADER: info["token"],
+            },
+        )
+        response = conn.getresponse()
+        response.read()
+        conn.close()
+    except OSError as exc:
+        raise StopError(f"Could not reach netdeck: {exc}") from exc
+    if response.status != 202:
+        raise StopError(f"netdeck refused to stop (HTTP {response.status})")
+    if not wait_for_exit(pid, timeout):
+        raise StopError(f"netdeck (process {pid}) did not stop within {timeout:.0f} s")
+    return True
+
+
 def _python_no_console() -> str:
     exe = Path(sys.executable)
     if sys.platform == "win32":

@@ -126,8 +126,8 @@ class PingService:
             self._supervisor.cancel()
         for runner in list(self.runners.values()):
             await self._cancel(runner)
-        self.runners.clear()
         self._write_heartbeats()
+        self.runners.clear()
         if self._executor:
             self._executor.shutdown(wait=False, cancel_futures=True)
 
