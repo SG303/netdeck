@@ -10,18 +10,46 @@ Follows the SG303 baseline v2 (`sgstack/global/AGENTS.md`,
 open a PR, merge only with green checks (squash); never commit secrets or
 personal data; English for everything in the repo; talk to me in German.
 
+## Layout
+
+- `src/netdeck/`: the Python package. Core: `app.py` (FastAPI app, core API,
+  static UI), `security.py` (Host/Origin checks, CSP), `db.py` (SQLite,
+  migrations), `backup.py`, `events.py` (the SSE channel), `registry.py`
+  (module contract and list), `lifecycle.py` (single instance, shortcuts),
+  `cli.py`. Modules in `src/netdeck/modules/<id>/`.
+- `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
+- `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
+  (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
+  `frontend/scripts/fetch-calculator.mjs` copies the bandwidth calculator
+  from a pinned commit (checked by SHA-256) into `frontend/static/apps/`.
+- `scripts/smoke_test.py`: release smoke test of an installed netdeck.
+
 ## Commands
 
-None yet. Setup, test, lint, build and run commands are added here with the
-first code ([#1](https://github.com/SG303/netdeck/issues/1)).
+```sh
+uv sync                                   # Python setup
+uv run ruff check && uv run ruff format --check
+uv run pytest                             # Python tests
+cd frontend && npm ci                     # frontend setup
+npm run check && npm run lint && npm test # svelte-check, ESLint, Vitest
+npm run build                             # UI into src/netdeck/static
+npx playwright install chromium && npm run test:e2e  # needs the built UI and uv
+uv run netdeck serve --dev --port 47810 --dev-host <LAN IP>  # test instance
+uv build --wheel                          # wheel with the bundled UI (build the UI first)
+```
+
+On the Linux dev host, port 47800 is in the ephemeral range; use `--dev
+--port` for test instances.
 
 ## Release
 
-Planned: bump the version in a PR and move `## [Unreleased]` in CHANGELOG.md
-to the new version; after the merge, tag the merge commit on `main` with
-`v<version>`. CI builds the wheel (including the built UI), smoke-tests it on
-Windows and publishes the GitHub release with `SHA256SUMS`. Never move or
-reuse a tag. Not set up yet.
+Bump `version` in `pyproject.toml` in a PR and move `## [Unreleased]` in
+CHANGELOG.md to the new version; after the merge, tag the merge commit on
+`main` with `v<version>` and push the tag. `.github/workflows/release.yml`
+checks that the tag matches the version, builds the wheel (including the
+built UI), installs it on a clean Windows runner, checks `/api/health` and
+pings `127.0.0.1` through the Windows ICMP API, then publishes the GitHub
+release with `SHA256SUMS`. Never move or reuse a tag.
 
 ## Conventions
 

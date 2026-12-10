@@ -7,19 +7,18 @@ offline, listens on localhost only and keeps customer data on the laptop.
 > [!NOTE]
 > Personal project, built with AI coding agents under my supervision. Review the code carefully before you use it.
 
-## What it will do
+## What it does
 
-netdeck is in early development. The first phase
-([#1](https://github.com/SG303/netdeck/issues/1)) delivers:
+Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
 
-- **Platform**: start page with open sessions and tools, settings, backups,
-  installable as a PWA, Start menu entry and optional autostart on Windows.
+- **Platform**: start page with open sessions and tools, settings with backups and
+  restore, installable as a PWA, Start menu entry and optional autostart on Windows.
 - **Ping monitor** for migrations: capture which devices are reachable before a
   change, then see live which ones are still missing, which are back (and since
   when), and export the result as an Excel protocol.
 - **Bandwidth calculator**: the existing
   [network-bandwidth-calculator](https://github.com/SG303/network-bandwidth-calculator),
-  embedded unchanged.
+  embedded unchanged from a pinned commit.
 
 Planned later: MAC address table compare before/after a switch migration,
 professional-services effort estimation, and a redundancy risk calculator.
@@ -28,10 +27,96 @@ The architecture is described in the
 [first comment of #1](https://github.com/SG303/netdeck/issues/1#issuecomment-7578442064);
 the UI concept and mockups are in [docs/mockups](docs/mockups/README.md).
 
-## Install and run
+## Install and update (Windows)
 
-Not available yet. Installation will use `uv tool install` with a wheel from the
-GitHub releases; this section is filled in with the first release.
+netdeck is installed as a [uv](https://docs.astral.sh/uv/) tool from a wheel on the
+[GitHub releases](https://github.com/SG303/netdeck/releases) page. Installing needs
+internet once; netdeck itself runs offline.
+
+```powershell
+# install uv once: https://docs.astral.sh/uv/getting-started/installation/
+uv tool install --force https://github.com/SG303/netdeck/releases/download/vX.Y.Z/netdeck-X.Y.Z-py3-none-any.whl
+netdeck setup            # Start menu entry; asks whether to start netdeck at sign-in
+```
+
+Check the download against `SHA256SUMS` from the same release if you want to be
+sure. To update, run the same `uv tool install --force` command with the new
+release URL. Before a database change, netdeck backs up the data automatically.
+
+Then open **netdeck** from the Start menu. It starts the server in the background
+(no console window) if it is not running yet and opens `http://localhost:47800`.
+In Edge or Chrome, use "Install app" to get netdeck as its own window.
+
+| Command | What it does |
+| --- | --- |
+| `netdeck` | Open the app; start the server in the background first if needed |
+| `netdeck setup [--autostart \| --no-autostart]` | Create the Start menu entry and, if chosen, the autostart entry |
+| `netdeck serve` | Run the server in the foreground (logs to the console) |
+| `netdeck restore <file>` | Restore a backup (stop netdeck first) |
+
+Autostart can also be switched on and off in **Einstellungen**.
+
+## Data, backups and logs
+
+| What | Where |
+| --- | --- |
+| Database and module files | `%LOCALAPPDATA%\netdeck` (Linux: `~/.local/share/netdeck`) |
+| Backups | `%LOCALAPPDATA%\netdeck\backups`, optionally a second folder |
+| Log file (rotating) | `%LOCALAPPDATA%\netdeck\logs\netdeck.log` |
+
+- netdeck backs up daily while it runs and before every database migration, and
+  keeps the last 14. If the backup before a migration fails, netdeck does not start.
+- A second backup folder (for example an external drive) can be set in
+  **Einstellungen**. Folders synchronised by OneDrive are rejected, so customer
+  data does not leave the laptop.
+- Restore from **Einstellungen** or with `netdeck restore <file>`.
+- The bandwidth calculator keeps its inputs in the browser's local storage; they
+  are not part of netdeck backups.
+
+## Ping monitor
+
+1. **Neue Sitzung**: paste targets, one per line as `<IP or hostname> [name] [tcp-port]`
+   (ranges like `192.0.2.10-50` and networks up to `/22` work; a trailing number is the
+   TCP port unless it starts with 0, so `Dock 01` stays a name), or import a CSV file
+   or an sshawk JSON result. Invalid and duplicate lines are listed and only skipped
+   when you confirm it. At most 1024 targets per session and 2048 monitored in total.
+2. Monitoring starts at once: ICMP echo (through the Windows ICMP API, no admin
+   rights) or a TCP connect when a port is given. Interval 1 s (1–60 s), timeout 1 s;
+   a target is down after 3 missed replies and up on the first reply.
+3. Shortly before the change, **Ausgangslage festhalten** (after three rounds).
+   The view then groups targets into *Fehlt noch*, *Wieder da* and *Schon vorher
+   nicht erreichbar*.
+4. **Protokoll exportieren** writes an Excel file with the sheets *Übersicht*,
+   *Ziele* and *Ereignisse* (local time plus UTC; all cells are text).
+
+Sessions resume after a restart or sleep; the time without measurements is shown
+as a "nicht gemessen" gap and never counted as up or down.
+
+## Development
+
+Development happens on Linux; the target is Windows. Needs uv, Node.js (LTS) and npm.
+
+```sh
+uv sync                              # Python environment
+cd frontend && npm ci && npm run build && cd ..   # UI into src/netdeck/static
+uv run netdeck serve --dev --port 47810 --dev-host 192.0.2.5
+```
+
+**Development mode** (`--dev`) is off by default. It listens on all interfaces
+(`0.0.0.0`) instead of loopback, allows `--port`, and accepts the extra host names
+or IPs given with `--dev-host` (repeatable), so the app can be tested from another
+device. Never use it on an untrusted network. On Linux, port 47800 lies in the
+ephemeral port range and can be briefly taken by outgoing connections; use
+`--port` there.
+
+Checks (the same as in CI):
+
+```sh
+uv run ruff check && uv run ruff format --check && uv run pytest
+cd frontend
+npm run check && npm run lint && npm test
+npm run build && npx playwright install chromium && npm run test:e2e
+```
 
 ## Status
 
