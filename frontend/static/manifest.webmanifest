@@ -1,7 +1,7 @@
 {
 	"name": "netdeck",
 	"short_name": "netdeck",
-	"description": "Werkzeuge für Netzwerk-Migrationen, lokal auf diesem Laptop",
+	"description": "Werkzeuge für den Alltag im Network Engineering, lokal auf diesem Laptop",
 	"id": "/",
 	"start_url": "/",
 	"scope": "/",

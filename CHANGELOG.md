@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New app icon: a tool case with a stepped cable path, used for the browser tab, PWA,
+  Start menu shortcut, sidebar and offline page.
+- PWA description now covers the whole toolkit instead of migrations only.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

@@ -5,8 +5,7 @@ html,body{height:100%}
 body{background:var(--chrome);color:var(--t1);font:400 13px/1.4 system-ui,sans-serif;padding:8px}
 .inset{height:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;padding:24px}
 .box{max-width:440px;display:flex;flex-direction:column;gap:14px}
-.mark{width:28px;height:28px;border-radius:7px;background:var(--raised);border:1px solid var(--line-strong);display:grid;grid-template-columns:repeat(3,4px);gap:3px;place-content:center;margin-bottom:6px}
-.mark i{width:4px;height:4px;border-radius:1px;background:var(--t3)}.mark i.g{background:var(--up)}
+.mark{display:block;width:28px;height:28px;margin-bottom:6px}
 h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
 p{color:var(--t2);line-height:1.55}
 .act{display:flex;gap:12px;align-items:center}

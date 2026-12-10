@@ -2,42 +2,28 @@
 	let { big = false }: { big?: boolean } = $props();
 </script>
 
-<span class="mark" class:big aria-hidden="true">
-	{#each { length: 9 }, i (i)}<i class:g={i === 1 || i === 5}></i>{/each}
-</span>
+<!-- Same drawing as static/icons/icon.svg -->
+<svg class="mark" class:big viewBox="0 0 64 64" aria-hidden="true">
+	<rect width="64" height="64" rx="14" fill="#17181b" />
+	<path
+		d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21"
+		fill="none"
+		stroke="#e8e9ec"
+		stroke-width="3.6"
+		stroke-linejoin="round"
+	/>
+	<path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z" fill="#6c8cf5" />
+	<path d="M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5" />
+</svg>
 
 <style>
 	.mark {
 		width: 20px;
 		height: 20px;
-		border-radius: 5px;
-		background: var(--raised);
-		border: 1px solid var(--line-strong);
-		display: grid;
-		grid-template-columns: repeat(3, 3px);
-		gap: 2px;
-		place-content: center;
 		flex: none;
-	}
-	.mark i {
-		width: 3px;
-		height: 3px;
-		border-radius: 0.5px;
-		background: var(--t3);
-	}
-	.mark i.g {
-		background: var(--up);
 	}
 	.big {
 		width: 28px;
 		height: 28px;
-		border-radius: 7px;
-		grid-template-columns: repeat(3, 4px);
-		gap: 3px;
-	}
-	.big i {
-		width: 4px;
-		height: 4px;
-		border-radius: 1px;
 	}
 </style>
