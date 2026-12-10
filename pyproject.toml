@@ -1,6 +1,6 @@
 [project]
 name = "netdeck"
-version = "0.1.0"
+version = "0.2.0"
 description = "Personal network-engineering cockpit: a local web app with a ping monitor for migrations and an embedded bandwidth calculator"
 readme = "README.md"
 license = "MIT"
