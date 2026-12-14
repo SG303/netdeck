@@ -129,7 +129,7 @@ def evaluate(plan: Plan) -> dict:
                 if not sw.after:
                     partial_before = True
                 incomplete = True
-                warnings.append(f"{sw.name} · Messung ausstehend")
+                warnings.append(f"{sw.name} · Erfassung ausstehend")
         captures = sorted(sw.captures, key=lambda c: c.time)
         for c in captures:
             data = parse(c)

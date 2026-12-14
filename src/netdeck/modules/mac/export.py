@@ -53,11 +53,11 @@ def sections(plan: Plan, report: dict, appendix: bool) -> dict:
             *[["VLAN", a, b] for a, b in plan.vlans.items()],
             *[["Port", a, b] for a, b in plan.ports.items()],
         ],
-        "Messungen": [
+        "Erfassungen": [
             [
                 "Switch",
                 "Seite",
-                "Zeit (lokal)",
+                "Erfassungszeitpunkt (lokal)",
                 "Stand",
                 "Format",
                 "Einträge",
@@ -106,7 +106,7 @@ def sections(plan: Plan, report: dict, appendix: bool) -> dict:
         ],
     }
     if appendix:
-        tables["Abgleich"] = [
+        tables["Vergleichsergebnisse"] = [
             [
                 "MAC",
                 "Hersteller",

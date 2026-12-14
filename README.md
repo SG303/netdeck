@@ -159,22 +159,22 @@ the local app.
   tool to discard the inputs. **Als Migration speichern** keeps the inputs
   and reviewed choices. Downloads and new ping sessions are separate actions.
 - **Migrationen → Neue Migration** saves a project. Add the old switches under
-  **Vorher**, then use **Messung erfassen** on each. Later add the new switches
+  **Vorher**, then use **MAC-Daten erfassen** on each. Later add the new switches
   or stacks under **Nachher**. You can reuse names across sides and add more
-  measurements to either side. Set the measurement time when pasting older
-  captures. The default is the time of entry.
+  captures to either side. Set **Erfassungszeitpunkt** when pasting older
+  tables. The default is the time of entry. Select **Daten speichern**.
 - **Etappe … auswerten** includes that stage in the comparison across switches.
   Leave later stages pending. If baseline or replacement data is incomplete,
   check the coverage warnings before drawing conclusions. Under **Projekt und
   Zuordnungen**, map VLAN IDs and optionally enter full port paths such as
   `Old/Gi1/0/1` and `New/GE1/0/2`. Without a port mapping, moves are informational.
-- **Aktueller Stand** uses the latest measurement per switch. **Seit Umbau**
+- **Aktueller Stand** uses the latest capture per switch. **Seit Umbau**
   also shows earlier sightings. The baseline combines all original captures,
   retaining distinct MAC/VLAN pairs. An absent entry can simply have aged out.
   Seeing a MAC proves neither reachability nor successful NAC authentication.
 - Review exceptions individually or in bulk. **Abschliessen** freezes the report
   after confirmation. **Wieder öffnen** resumes evaluation. Saved plans include
-  raw imports, internal notes and measurement history in the local database and backups.
+  raw imports, internal notes and capture history in the local database and backups.
 
 ### Input and reports
 
