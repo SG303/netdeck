@@ -1,13 +1,27 @@
-# netdeck
+<p align="center"><img src="frontend/static/icons/icon.svg" alt="netdeck logo" width="160"></p>
+<h1 align="center">netdeck</h1>
+<p align="center"><b>A local cockpit for network engineering: migrations, presales and documentation in one place</b></p>
 
-A personal cockpit for network engineering work: a local web app on a Windows or Linux laptop
-that bundles tools for migrations, presales and documentation in one place. It runs
-offline, listens on localhost only and keeps customer data on the laptop.
+![netdeck ping monitor during a switch migration (demo data)](assets/screenshot.png)
 
 > [!NOTE]
 > Personal project, built with AI coding agents under my supervision. Review the code carefully before you use it.
 
+## Table of Contents
+
+- [What it does](#what-it-does)
+- [Install and update](#install-and-update)
+- [Data, backups and logs](#data-backups-and-logs)
+- [Ping monitor](#ping-monitor)
+- [Development](#development)
+- [Status](#status)
+- [License](#license)
+
 ## What it does
+
+A personal cockpit for network engineering work: a local web app on a Windows or Linux laptop
+that bundles tools for migrations, presales and documentation in one place. It runs
+offline, listens on localhost only and keeps customer data on the laptop.
 
 Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
 
