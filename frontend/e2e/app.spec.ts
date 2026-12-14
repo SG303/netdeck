@@ -52,13 +52,32 @@ test('start page lists exactly the two tools without CSP violations', async ({ p
 
 test('the bandwidth calculator loads inside the shell', async ({ page }) => {
 	const violations = await watchCsp(page);
-	await page.goto('/');
+	await page.goto('/settings');
 	await expect(page.getByRole('navigation').or(page.getByLabel('Navigation')).getByRole('link', { name: /Bandbreitenrechner/ })).toBeVisible();
+	await page.getByRole('radio', { name: 'Dunkel' }).click();
 	await page.keyboard.press('Alt+3');
 	await expect(page).toHaveURL(/\/embed\/bandwidth$/);
 	const frame = page.frameLocator('iframe[title="Bandbreitenrechner"]');
-	await expect(frame.getByRole('heading', { name: 'Network Bandwidth Calculator' })).toBeVisible();
+	await expect(page.locator('iframe')).toHaveAttribute('data-netdeck', 'dark');
+	await expect(frame.locator('html')).toHaveAttribute('lang', 'de-CH');
+	await expect(frame.locator('html')).toHaveCSS('color-scheme', 'dark');
+	await expect(frame.locator('#wired-mix .peak-value').first()).toHaveText('20 Mbit/s');
 	await expect(frame.getByRole('tab', { name: 'WLAN' })).toBeVisible();
+	await frame.getByRole('tab', { name: 'WLAN' }).click();
+	await expect(frame.locator('#wlan-radios select[name="profile"]')).toBeVisible();
+	await expect(frame.locator('#wlan-aps')).toHaveText('1 AP');
+
+	const popup = page.waitForEvent('popup');
+	await page.getByRole('link', { name: 'In eigenem Fenster öffnen' }).click();
+	const standalone = await popup;
+	await expect(standalone.getByRole('heading', { name: 'Network Bandwidth Calculator' })).toBeVisible();
+	await standalone.close();
+
+	await page.setViewportSize({ width: 390, height: 820 });
+	await expect(page.getByRole('button', { name: 'Seitenleiste umschalten' })).toBeHidden();
+	await expect.poll(() => page.locator('iframe').evaluate((el) => el.clientWidth)).toBeGreaterThan(320);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(page.getByRole('button', { name: 'Seitenleiste umschalten' })).toBeVisible();
 	expect(violations).toEqual([]);
 });
 

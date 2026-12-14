@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { setTitle } from '#lib/title.svelte.ts';
+	import { ui } from '#lib/ui.svelte.ts';
 	import type { ModuleInfo } from '#lib/types.ts';
 
 	// Embedded modules are static apps served unchanged under /apps/<id>/ and
@@ -22,32 +23,24 @@
 <PageHeader>
 	{#snippet crumbs()}<b>{module?.name ?? ''}</b>{/snippet}
 	{#snippet actions()}
-		<a class="btn" href="/apps/{id}/" target="_blank" rel="noopener"><Icon name="external" />In eigenem Fenster öffnen</a>
+		<a class="btn" aria-label="In eigenem Fenster öffnen" href="/apps/{id}/" target="_blank" rel="noopener"><Icon name="external" /><span>In eigenem Fenster öffnen</span></a>
 	{/snippet}
 </PageHeader>
-<div class="cbar">
-	<Icon name="info" />Der Rechner läuft unverändert eingebettet. Seine Eingaben bleiben in diesem Browser und sind nicht Teil der Sicherung.
-</div>
 {#if module}
-	<iframe src="/apps/{id}/" title={module.name}></iframe>
+	<iframe data-netdeck={ui.theme} src="/apps/{id}/" title={module.name}></iframe>
 {/if}
 
 <style>
-	.cbar {
-		min-height: 40px;
-		flex: none;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0 12px 0 20px;
-		border-bottom: 1px solid var(--line);
-		color: var(--t3);
+	@media (max-width: 680px) {
+		.btn span {
+			display: none;
+		}
 	}
 	iframe {
 		flex: 1;
 		border: 0;
 		width: 100%;
-		background: #fff;
+		background: var(--surface);
 		border-radius: 0 0 8px 8px;
 	}
 </style>
