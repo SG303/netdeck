@@ -30,6 +30,7 @@ async function pdf(page: Page) {
 	await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 	await page.emulateMedia({media: 'screen'});
 	expect(text).toContain('MAC-Abgleich');
+	expect(text).toContain('Erfassungen');
 	expect(text).not.toMatch(/RAW_SENTINEL|PRIVATE/);
 	return text;
 }
@@ -79,22 +80,24 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await page.getByText('Migration speichern',{exact:true}).click();
 	await page.getByLabel('Switch-Name').fill('Alt');
 	await page.getByText('Switch hinzufügen').click();
-	await page.getByText('Messung erfassen').click();
+	await page.getByText('MAC-Daten erfassen').click();
 	await page.getByLabel('MAC-Tabelle Vorher').fill(table);
 	await page.getByText('ARP, LLDP und Importoptionen').click();
+	await expect(page.getByLabel(/Erfassungszeitpunkt/)).toBeVisible();
 	await page.getByLabel('ARP-Tabelle').fill('192.0.2.1 0011.2233.4401\n192.0.2.2 0011.2233.4402');
 	await page.getByLabel('LLDP-Nachbarn').fill('Gi3 core B\nGi2 switch B');
 	await page.getByRole('checkbox',{name:/Gi2/}).uncheck();
 	await page.getByLabel('Auslassungen und Portauswahl bestätigen').check();
-	await page.getByText('Messung speichern').click();
+	await page.getByText('Daten speichern').click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.getByLabel('Switch-Name').fill('Neu');
 	await page.getByLabel('Seite',{exact:true}).selectOption({label:'Nachher'});
 	await page.getByText('Switch hinzufügen').click();
-	await page.getByRole('row').filter({hasText:'Neu'}).getByText('Messung erfassen').click();
+	await page.getByRole('row').filter({hasText:'Neu'}).getByText('MAC-Daten erfassen').click();
 	await page.getByLabel('MAC-Tabelle Nachher').fill('99 0011.2233.4401 dynamic Gi1');
-	await page.getByText('Messung speichern').click();
+	await page.getByText('Daten speichern').click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByText('Erfassungsverlauf · 2 Erfassungen')).toBeVisible();
 	await page.getByText('Etappe 1 auswerten').click();
 	await expect(page.getByText('2 ungeklärt')).toBeVisible();
 	await page.getByRole('checkbox',{name:/Auswählen .*01/}).check();
@@ -120,7 +123,7 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await expect(page.getByText('Wieder öffnen')).toBeVisible();
 	page.once('dialog', dialog => void dialog.accept());
 	await page.getByText('Wieder öffnen').click();
-	await page.getByText('Messung erfassen').first().click();
+	await page.getByText('MAC-Daten erfassen').first().click();
 	await page.getByLabel('MAC-Tabelle Vorher').fill(table);
 	await expect(page.getByRole('checkbox',{name:/Gi3/})).toBeChecked();
 	await expect(page.getByRole('checkbox',{name:/Gi2/})).not.toBeChecked();

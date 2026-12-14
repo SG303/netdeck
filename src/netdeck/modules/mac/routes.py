@@ -96,7 +96,7 @@ def save(
             sw = current.get((old.name, old.after))
             if not sw or sw.captures[: len(old.captures)] != old.captures:
                 raise HTTPException(
-                    409, "Gespeicherte Messungen dürfen nicht überschrieben werden."
+                    409, "Gespeicherte Erfassungen dürfen nicht überschrieben werden."
                 )
     report = checked(plan)
     if close and (report["unresolved"] or report["warnings"]) and not confirm:

@@ -70,13 +70,13 @@
 </script>
 
 <div class="toolbar spread">
-	<h1>Abgleich</h1>
+	<h1>Vergleichsergebnisse</h1>
 	<div class="toolbar">
 		<button class="vt" class:on={!cumulative} onclick={() => cumulative = false}>Aktueller Stand</button>
 		<button class="vt" class:on={cumulative} onclick={() => cumulative = true}>Seit Umbau</button>
 	</div>
 </div>
-<p class="s">{cumulative ? 'Mindestens einmal wie erwartet gesehen. Spätere Abweichungen bleiben unter «Aktuell» sichtbar.' : 'Je Switch zählt die letzte Messung. Fehlende Einträge belegen keinen Ausfall.'}</p>
+<p class="s">{cumulative ? 'Mindestens einmal wie erwartet gesehen. Spätere Abweichungen bleiben unter «Aktuell» sichtbar.' : 'Je Switch zählt die letzte Erfassung. Fehlende Einträge belegen keinen Ausfall.'}</p>
 {#if report.rows.some(r => r.status === 'Vorhanden')}
 	<p class="s">Vorhanden · nur Präsenz geprüft, kein vollständiger VLAN-Abgleich möglich.</p>
 {/if}

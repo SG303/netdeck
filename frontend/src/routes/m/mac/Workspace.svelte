@@ -245,7 +245,7 @@
 				{#if plan.switches.length}
 					<div class="scroller">
 						<table>
-							<thead><tr><th>Switch</th><th>Seite</th><th>Etappe</th><th>Messungen</th><th>Letzte Messung</th><th></th></tr></thead>
+							<thead><tr><th>Switch</th><th>Seite</th><th>Etappe</th><th>Erfassungen</th><th>Letzte Erfassung</th><th></th></tr></thead>
 							<tbody>
 								{#each plan.switches as sw,i (i)}
 									{@const last = sw.captures.map(c => c.time).sort().at(-1)}
@@ -253,7 +253,7 @@
 										<td>{sw.after ? 'Nachher' : 'Vorher'}</td><td>{sw.stage} · {plan.active.includes(sw.stage) ? 'aktiv' : 'ausstehend'}</td>
 										<td>{sw.captures.length}</td><td>{last ? dayTime(last) : 'Ausstehend'}</td>
 										<td class="tr">{#if !closed}
-											<button class="link" onclick={() => { error = ''; capture = null; activeDevice = i; capturing = true; }}>Messung erfassen</button>
+											<button class="link" onclick={() => { error = ''; capture = null; activeDevice = i; capturing = true; }}>MAC-Daten erfassen</button>
 										{/if}</td>
 									</tr>
 								{/each}
@@ -270,7 +270,7 @@
 			{#each report.warnings as warning,i (i)}<p class="notice">{warning}</p>{/each}
 			{#if report.history.length}
 				<details class="block">
-					<summary>Messverlauf · {report.history.length} Erfassungen</summary>
+					<summary>Erfassungsverlauf · {report.history.length} Erfassungen</summary>
 					{#each report.history as c,i (i)}
 						<p>{c.time} · {c.name} ({c.after ? 'Nachher' : 'Vorher'}) · {formats[c.format]} · {c.count} Einträge ·
 							{c.skipped} ausgelassen {c.status === 'partial' ? '· Unvollständig' : ''} {c.excluded ? '· Ohne ' + c.excluded : ''}
@@ -317,14 +317,14 @@
 </Dialog>
 {#if activeDevice !== null && capturing}
 	{@const sw = plan.switches[activeDevice]}
-	<Dialog bind:open={capturing} wide title="Messung · {sw.name}">
+	<Dialog bind:open={capturing} wide title="MAC-Daten erfassen · {sw.name}">
 		<div class="scroll-form">
 			<Import label={sw.after ? 'Nachher' : 'Vorher'} previous={sw.captures.at(-1)} {peers} bind:result={capture} />
 			{#if error}<p class="down">{error}</p>{/if}
 		</div>
 		{#snippet actions()}
 			<button class="btn" onclick={() => capturing = false}>Abbrechen</button>
-			<button class="btn pri" disabled={!capture || busy} onclick={record}>Messung speichern</button>
+			<button class="btn pri" disabled={!capture || busy} onclick={record}>Daten speichern</button>
 		{/snippet}
 	</Dialog>
 {/if}

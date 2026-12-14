@@ -136,6 +136,9 @@ def test_customer_exports(client):
         body = p.model_dump(mode="json")
         xlsx = client.post(API + "/export", json=body)
         wb = openpyxl.load_workbook(io.BytesIO(xlsx.content))
+        assert "Erfassungen" in wb.sheetnames
+        assert wb["Erfassungen"]["C1"].value == "Erfassungszeitpunkt (lokal)"
+        assert "Vergleichsergebnisse" in wb.sheetnames
         assert bool(wb["Übersicht"]._images) == bool(branding)
         cells = [c for sheet in wb for row in sheet for c in row if c.value]
         values = str([c.value for c in cells])
@@ -143,7 +146,8 @@ def test_customer_exports(client):
         assert all(c.data_type == "s" for c in cells)
         assert "RAW_SENTINEL" not in values and "PRIVATE" not in values
         pdf = client.post(API + "/export?print_view=true&appendix=false", json=body)
-        assert "Abgleich" not in pdf.json() and "PUBLIC" in pdf.text
+        assert "Erfassungen" in pdf.json()
+        assert "Vergleichsergebnisse" not in pdf.json() and "PUBLIC" in pdf.text
         assert "RAW_SENTINEL" not in pdf.text and "PRIVATE" not in pdf.text
     assert client.get(API + "/plans").json() == []
 

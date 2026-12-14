@@ -88,7 +88,7 @@
 		<summary>ARP, LLDP und Importoptionen</summary>
 		<label>ARP-Tabelle<textarea class="input" bind:value={arp} spellcheck="false" placeholder="IP und MAC pro Zeile"></textarea></label>
 		<label>LLDP-Nachbarn<textarea class="input" bind:value={lldp} spellcheck="false" placeholder="Lokaler Port, Nachbar und Funktion pro Zeile"></textarea></label>
-		<label>Messzeit (leer für jetzt) <input type="datetime-local" class="input" bind:value={time} /></label>
+		<label>Erfassungszeitpunkt (leer für jetzt) <input type="datetime-local" class="input" bind:value={time} /></label>
 		<label><input type="checkbox" bind:checked={excludeStatic} /> Statische Einträge auslassen (kann NAC-Clients betreffen)</label>
 	</details>
 	{#if error}<p class="down">{error}</p>
