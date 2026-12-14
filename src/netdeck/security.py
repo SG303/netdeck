@@ -25,7 +25,8 @@ def script_hashes(index_html: Path) -> list[str]:
         return []
     html = index_html.read_text(encoding="utf-8")
     hashes = []
-    for match in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S):
+    pattern = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script[^>]*>", re.S | re.I)
+    for match in pattern.finditer(html):
         digest = hashlib.sha256(match.group(1).encode("utf-8")).digest()
         hashes.append(f"'sha256-{base64.b64encode(digest).decode()}'")
     return hashes
