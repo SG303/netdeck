@@ -120,3 +120,19 @@ def test_bad_data_is_not_mistaken_for_a_valid_table():
         "10 0011.2233.4455 nonsense text here",
     ]:
         assert parse(Source(raw=text)).status == "failed", text
+
+
+def test_voss_rejects_oversized_port_numbers_and_keeps_valid_subports():
+    mac = "00:11:22:33:44:55"
+    raw = f"10 learned {mac} Port-{'9' * 80}/1\n20 learned {mac} Port-1/2/3 false -"
+    result = parse(Source(format="voss", raw=raw))
+    assert result.status == "partial"
+    assert [e.port for e in result.entries] == ["Port-1/2/3"]
+
+
+def test_long_spacing_in_console_output():
+    spaces = " " * 100_000
+    raw = f"*{spaces}switch.1 # show fdb\n*{spaces}unexpected\n00:11:22:33:44:55 clients(0010) 0 n m v 1:1"
+    result = parse(Source(format="exos", raw=raw))
+    assert result.problems == ["Zeile 2 · nicht erkannt"]
+    assert len(result.entries) == 1

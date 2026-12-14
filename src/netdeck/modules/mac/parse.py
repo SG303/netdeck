@@ -17,7 +17,7 @@ MAC = re.compile(
     r"(?:[\da-f]{2}[:-]){5}[\da-f]{2}|(?:[\da-f]{4}[.-]){2}[\da-f]{4})(?![\w:.-])"
 )
 HEAD = re.compile(
-    r"(?i)^(?:[-+|=_\s]+$|\S*[#>]\s*$|(?:\*\s*)?\S*\s*[#>]\s*(?:show|display)\b|(?:show|display)\s+"
+    r"(?i)^(?:[-+|=_\s]+$|\S*[#>]$|(?:\* )?\S{0,255} ?[#>] ?(?:show|display)\b|(?:show|display) "
     r"|mac[ -]?addr|mac\s+(?:vlan|age)|vlan\b|vid\b|ID\s+STATUS\s+ADDRESS|destination address"
     r"|address table"
     r"|total\b|number of |flags:|legend:|fdb aging|status and counters|displaying entries"
@@ -154,11 +154,17 @@ def fields(fmt: str, line: str, m: re.Match, columns: tuple[int, int, int]) -> t
         if not left:
             raise ValueError
         status = left[1] if len(left) > 1 else right[0]
-        port = next(
-            (p for p in right if re.fullmatch(r"(?i)(?:(?:port|mlt)[-:]?)?\d+/\d+(/\d+)?", p)), None
-        )
-        if not port:
-            port = right[0] if len(left) > 1 else right[1]
+        for token in right:
+            if "/" not in token:
+                continue
+            # VOSS uses slot/port with an optional sub-port.
+            numbers = re.sub(r"(?i)^(?:port|mlt)[-:]?", "", token).split("/", 3)
+            if len(numbers) in (2, 3) and all(re.fullmatch(r"[0-9]{1,5}", n) for n in numbers):
+                return left[0], token, status
+        # Logical interfaces such as MLT-1 have no slot number.
+        port = right[0] if len(left) > 1 else right[1]
+        if "/" in port:
+            raise ValueError
         return left[0], port, status
     if fmt not in ("cx", "comware"):
         raise ValueError
@@ -179,7 +185,7 @@ def parse(source: Source) -> Parsed:
         if not m:
             if total := COUNT.match(line):
                 count = int(total[1])
-            elif not HEAD.match(line) or "more" in line.lower():
+            elif not HEAD.match(" ".join(line.split())) or "more" in line.lower():
                 result.problems.append(f"Zeile {i} · nicht erkannt")
             continue
         try:
