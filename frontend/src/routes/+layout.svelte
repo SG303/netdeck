@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { LayoutProps } from './$types';
 	import { api } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -108,6 +109,7 @@
 		const key = event.key.toLowerCase();
 		if (event.ctrlKey && !event.altKey && !event.shiftKey && key === 'b') {
 			event.preventDefault();
+			if (compact) return;
 			ui.sidebarIcons = !ui.sidebarIcons;
 			saveUi();
 		} else if (event.ctrlKey && event.altKey && key === 'b') {
@@ -156,14 +158,19 @@
 		return href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
 	}
 
-	const sidebarWidth = $derived(ui.sidebarIcons ? SIDEBAR_ICONS : ui.sidebarWidth);
+	// Keep the saved desktop width when the embedded tool needs a narrow rail.
+	const narrow = new MediaQuery('(max-width: 680px)');
+	const compact = $derived(path.startsWith('/embed/') && narrow.current);
+	const icons = $derived(compact || ui.sidebarIcons);
+	const sidebarWidth = $derived(icons ? SIDEBAR_ICONS : ui.sidebarWidth);
 </script>
 
 <svelte:window onkeydown={onKey} />
 
 <div
 	class="canvas"
-	class:icons={ui.sidebarIcons}
+	class:icons
+	class:compact
 	class:dragging
 	style:grid-template-columns="{sidebarWidth}px 1fr"
 >
@@ -178,7 +185,7 @@
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
 					class="hoverzone"
-					onmouseenter={() => (flyout = ui.sidebarIcons)}
+					onmouseenter={() => (flyout = icons)}
 					onmouseleave={() => (flyout = false)}
 				>
 					<a
@@ -203,7 +210,7 @@
 							{/if}
 						</a>
 					{/each}
-					{#if flyout && ui.sidebarIcons}
+					{#if flyout && icons}
 						<div class="fly">
 							<div class="ft">{module.name}<span>{shortcut}</span></div>
 							{#each sessions as s (s.id)}
@@ -371,6 +378,11 @@
 		gap: 1px;
 	}
 	.bdg {
+		display: none;
+	}
+
+	.compact .grip,
+	.compact :global(.hdr .tg) {
 		display: none;
 	}
 

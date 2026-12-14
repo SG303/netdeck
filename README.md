@@ -19,7 +19,9 @@ Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
   when), and export the result as an Excel protocol.
 - **Bandwidth calculator**: the existing
   [network-bandwidth-calculator](https://github.com/SG303/network-bandwidth-calculator),
-  embedded unchanged from a pinned commit.
+  embedded from a pinned commit. It uses German labels and the selected
+  theme. On narrow screens the sidebar temporarily switches to icons.
+  Opening the calculator in a separate window uses the English interface.
 
 Planned later: MAC address table compare before/after a switch migration,
 professional-services effort estimation, and a redundancy risk calculator.

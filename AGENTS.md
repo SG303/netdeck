@@ -23,6 +23,8 @@ personal data; English for everything in the repo; talk to me in German.
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
   `frontend/scripts/fetch-calculator.mjs` copies the bandwidth calculator
   from a pinned commit (checked by SHA-256) into `frontend/static/apps/`.
+  The same-origin iframe passes the theme via `data-netdeck`. Keep the
+  standalone link free of embed settings.
 - `scripts/smoke_test.py`: release smoke test of an installed netdeck.
 
 ## Commands

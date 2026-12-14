@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Embed the updated German bandwidth calculator with the selected theme,
+  switch port diagrams and per-client demand bars. The separate window
+  keeps the standalone English interface.
+- Use the icon sidebar on narrow screens while viewing the calculator.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added
