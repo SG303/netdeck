@@ -69,3 +69,21 @@ def test_proxy_headers_are_ignored(client):
         "/api/health", headers={"Host": "evil.example.com", "X-Forwarded-Host": "localhost:47800"}
     )
     assert r.status_code == 421
+
+
+def test_csp_hashes_cover_inline_scripts_in_any_case(tmp_path):
+    import base64
+    import hashlib
+
+    from netdeck.security import script_hashes
+
+    index = tmp_path / "index.html"
+    index.write_text(
+        '<SCRIPT>a()</SCRIPT><script src="x.js"></script><Script type="module">b()</script >',
+        encoding="utf-8",
+    )
+
+    def digest(code: str) -> str:
+        return "'sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode() + "'"
+
+    assert script_hashes(index) == [digest("a()"), digest("b()")]

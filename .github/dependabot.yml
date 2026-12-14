@@ -46,3 +46,8 @@ updates:
       npm:
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (native compiler) is not supported by typescript-eslint and
+      # svelte-check yet; re-enable once both support it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

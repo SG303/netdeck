@@ -278,9 +278,11 @@ def create_app(cfg: Config) -> FastAPI:
             return PlainTextResponse(
                 "The UI is not built. Run `npm run build` in frontend/.", status_code=503
             )
-        root = static_dir.resolve()
-        candidate = (static_dir / path).resolve()
-        if candidate.is_relative_to(root):
+        # Resolve first, then require the result to stay inside the UI directory.
+        root = os.path.realpath(static_dir)
+        resolved = os.path.realpath(os.path.join(root, path))
+        if resolved == root or resolved.startswith(root + os.sep):
+            candidate = Path(resolved)
             if candidate.is_dir() and (candidate / "index.html").is_file():
                 candidate = candidate / "index.html"
             if candidate.is_file():

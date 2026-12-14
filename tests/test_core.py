@@ -69,6 +69,18 @@ def test_spa_fallback_and_api_404(client):
     assert client.get("/../../etc/passwd").status_code in (200, 404)
 
 
+def test_ui_does_not_serve_files_outside_static_dir(cfg):
+    from conftest import make_client
+
+    (cfg.static_dir.parent / "secret.txt").write_text("secret", encoding="utf-8")
+    (cfg.static_dir / "ok.txt").write_text("fine", encoding="utf-8")
+    with make_client(cfg) as client:
+        assert client.get("/ok.txt").text == "fine"
+        for url in ("/..%2Fsecret.txt", "/%2e%2e/secret.txt", "/..%5Csecret.txt"):
+            r = client.get(url)
+            assert "secret" not in r.text
+
+
 def test_events_stream_is_registered(client):
     # The stream itself never ends; check the broker wiring instead.
     broker = client.app.state.core.broker
