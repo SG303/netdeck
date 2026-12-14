@@ -229,4 +229,6 @@ def run(cfg: Config, current: str, assume_yes: bool) -> int:
     spawn_helper(plan, workdir)
     if sys.platform == "win32":
         print("Installing in a separate window; netdeck opens when it is done.")
+    else:
+        print("Installing in the background; netdeck opens when it is done.")
     return 0

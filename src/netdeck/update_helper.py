@@ -102,7 +102,7 @@ def main(plan_path: str) -> int:
     if ok:
         print(f"netdeck {plan['version']} installed. Starting netdeck ...", flush=True)
         if not start_netdeck(plan):
-            print("netdeck did not start. Open it from the Start menu.", flush=True)
+            print("netdeck did not start. Open it from the Start menu or app menu.", flush=True)
         shutil.rmtree(plan["workdir"], ignore_errors=True)
         time.sleep(3)
         return 0

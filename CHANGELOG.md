@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Linux support: `netdeck setup` creates an app menu entry and optional autostart
+  (XDG desktop entries), the autostart switch and "open data folder" work in
+  **Einstellungen**, and the README describes the install on Linux and NixOS.
+
+### Changed
+
+- UI texts no longer assume Windows ("Beim Anmelden starten", "Systemmeldung").
+
 ## [0.2.1] - 2026-12-10
 
 ### Changed

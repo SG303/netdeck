@@ -1,9 +1,10 @@
-"""Single instance, background launch and Windows shortcuts.
+"""Single instance, background launch and desktop entries.
 
 `netdeck` (the launcher) checks whether a server already answers on the
 fixed port; if not, it starts one in the background without a console window
-and opens the app. `netdeck setup` creates the Start menu entry and, if
-chosen, an autostart entry in the user's Startup folder (no admin rights).
+and opens the app. `netdeck setup` creates the app menu entry and, if chosen,
+an autostart entry, all per user and without admin rights: Start menu and
+Startup folder shortcuts on Windows, XDG desktop entries on Linux.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -20,6 +22,9 @@ from pathlib import Path
 from netdeck.config import PORT
 
 SHORTCUT_NAME = "netdeck.lnk"
+DESKTOP_NAME = "netdeck.desktop"
+# Platforms where `netdeck setup` and the autostart switch work.
+DESKTOP_SUPPORTED = sys.platform in ("win32", "linux")
 
 
 def is_running(port: int = PORT, timeout: float = 1.0) -> bool:
@@ -185,30 +190,53 @@ def _python_no_console() -> str:
     return str(exe)
 
 
-# Windows shortcuts ------------------------------------------------------------
+# Desktop entries --------------------------------------------------------------
 
 
 def programs_dir() -> Path:
-    appdata = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-    return Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+    """Where the app menu entry goes."""
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+    return _xdg_dir("XDG_DATA_HOME", ".local/share") / "applications"
 
 
 def startup_dir() -> Path:
-    return programs_dir() / "Startup"
+    if sys.platform == "win32":
+        return programs_dir() / "Startup"
+    return _xdg_dir("XDG_CONFIG_HOME", ".config") / "autostart"
+
+
+def _xdg_dir(variable: str, default: str) -> Path:
+    value = os.environ.get(variable)
+    # The XDG spec ignores relative paths.
+    return Path(value) if value and Path(value).is_absolute() else Path.home() / default
+
+
+def _entry_name() -> str:
+    return SHORTCUT_NAME if sys.platform == "win32" else DESKTOP_NAME
 
 
 def autostart_path() -> Path:
-    return startup_dir() / SHORTCUT_NAME
+    return startup_dir() / _entry_name()
 
 
 def autostart_enabled() -> bool:
-    return sys.platform == "win32" and autostart_path().exists()
+    return DESKTOP_SUPPORTED and autostart_path().exists()
+
+
+def create_entry(path: Path, arguments: list[str], description: str) -> None:
+    """Create a launcher that runs this Python with the given arguments."""
+    if sys.platform == "win32":
+        create_shortcut(path, " ".join(arguments), description)
+    elif sys.platform == "linux":
+        create_desktop_entry(path, arguments, description)
+    else:
+        raise OSError("Desktop entries are only supported on Windows and Linux")
 
 
 def create_shortcut(path: Path, arguments: str, description: str) -> None:
     """Create a .lnk through the WScript.Shell COM object (built into Windows)."""
-    if sys.platform != "win32":
-        raise OSError("Shortcuts are only supported on Windows")
     path.parent.mkdir(parents=True, exist_ok=True)
     icon = Path(__file__).parent / "assets" / "netdeck.ico"
     script = (
@@ -237,10 +265,43 @@ def create_shortcut(path: Path, arguments: str, description: str) -> None:
     )
 
 
+def create_desktop_entry(path: Path, arguments: list[str], description: str) -> None:
+    """Write an XDG desktop entry (app menu and autostart on Linux desktops)."""
+    command = " ".join(_desktop_quote(a) for a in [_python_no_console(), *arguments])
+    lines = [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Name=netdeck",
+        f"Comment={description}",
+        f"Exec={command}",
+        "Terminal=false",
+        "Categories=Network;Utility;",
+        "StartupNotify=false",
+    ]
+    icon = Path(__file__).parent / "static" / "icons" / "icon.svg"
+    if icon.exists():
+        lines.append(f"Icon={icon}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _desktop_quote(arg: str) -> str:
+    """Quote one Exec argument as the Desktop Entry spec requires."""
+    arg = arg.replace("%", "%%")
+    if not any(c in arg for c in " \t\n\"'\\><~|&;$*?#()`"):
+        return arg
+    for c in ("\\", '"', "`", "$"):
+        arg = arg.replace(c, "\\" + c)
+    # The string escape rules of the spec apply on top, so double backslashes.
+    return '"' + arg.replace("\\", "\\\\") + '"'
+
+
 def set_autostart(enabled: bool) -> None:
     if enabled:
-        create_shortcut(
-            autostart_path(), "-m netdeck serve --no-browser", "netdeck beim Anmelden starten"
+        create_entry(
+            autostart_path(),
+            ["-m", "netdeck", "serve", "--no-browser"],
+            "netdeck beim Anmelden starten",
         )
     elif autostart_path().exists():
         autostart_path().unlink()
@@ -248,10 +309,27 @@ def set_autostart(enabled: bool) -> None:
 
 def setup(autostart: bool) -> list[Path]:
     created = []
-    menu = programs_dir() / SHORTCUT_NAME
-    create_shortcut(menu, "-m netdeck", "netdeck öffnen")
+    menu = programs_dir() / _entry_name()
+    create_entry(menu, ["-m", "netdeck"], "netdeck öffnen")
     created.append(menu)
     set_autostart(autostart)
     if autostart:
         created.append(autostart_path())
     return created
+
+
+def open_folder(path: Path) -> None:
+    """Show a folder in the file manager."""
+    if sys.platform == "win32":
+        os.startfile(path)  # type: ignore[attr-defined]
+        return
+    opener = shutil.which("xdg-open")
+    if opener is None:
+        raise OSError("xdg-open was not found")
+    subprocess.Popen(
+        [opener, str(path)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )

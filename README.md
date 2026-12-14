@@ -1,6 +1,6 @@
 # netdeck
 
-A personal cockpit for network engineering work: a local web app on a Windows laptop
+A personal cockpit for network engineering work: a local web app on a Windows or Linux laptop
 that bundles tools for migrations, presales and documentation in one place. It runs
 offline, listens on localhost only and keeps customer data on the laptop.
 
@@ -12,7 +12,8 @@ offline, listens on localhost only and keeps customer data on the laptop.
 Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
 
 - **Platform**: start page with open sessions and tools, settings with backups and
-  restore, installable as a PWA, Start menu entry and optional autostart on Windows.
+  restore, installable as a PWA, app menu entry and optional autostart on Windows
+  and Linux.
 - **Ping monitor** for migrations: capture which devices are reachable before a
   change, then see live which ones are still missing, which are back (and since
   when), and export the result as an Excel protocol.
@@ -27,7 +28,7 @@ The architecture is described in the
 [first comment of #1](https://github.com/SG303/netdeck/issues/1#issuecomment-7578442064);
 the UI concept and mockups are in [docs/mockups](docs/mockups/README.md).
 
-## Install and update (Windows)
+## Install and update
 
 netdeck is installed as a [uv](https://docs.astral.sh/uv/) tool from a wheel on the
 [GitHub releases](https://github.com/SG303/netdeck/releases) page. Installing needs
@@ -36,7 +37,7 @@ internet once; netdeck itself runs offline.
 ```powershell
 # install uv once: https://docs.astral.sh/uv/getting-started/installation/
 uv tool install --force https://github.com/SG303/netdeck/releases/download/vX.Y.Z/netdeck-X.Y.Z-py3-none-any.whl
-netdeck setup            # Start menu entry; asks whether to start netdeck at sign-in
+netdeck setup            # app menu entry; asks whether to start netdeck at sign-in
 ```
 
 Check the download against `SHA256SUMS` from the same release if you want to be
@@ -53,14 +54,38 @@ as `python -m uv`. netdeck 0.1.0 has no `update` command: update from it once by
 hand (end `pythonw.exe` in Task Manager, then run `uv tool install --force` with
 the new release URL).
 
-Then open **netdeck** from the Start menu. It starts the server in the background
+### Linux
+
+netdeck runs on any Linux distribution with a desktop that follows the freedesktop
+standards (GNOME, KDE, COSMIC, Xfce and others). Install it the same way as above,
+in a terminal:
+
+```sh
+# install uv once: https://docs.astral.sh/uv/getting-started/installation/
+uv tool install --force https://github.com/SG303/netdeck/releases/download/vX.Y.Z/netdeck-X.Y.Z-py3-none-any.whl
+netdeck setup
+```
+
+- `netdeck setup` writes `~/.local/share/applications/netdeck.desktop` (app menu)
+  and, with autostart, `~/.config/autostart/netdeck.desktop`. Without a desktop,
+  skip it and run `netdeck` or `netdeck serve`.
+- If `~/.local/bin` is not on `PATH`, run `uv tool update-shell` once.
+- Ping uses unprivileged ICMP sockets, which most distributions allow
+  (`net.ipv4.ping_group_range`); otherwise netdeck falls back to the system `ping`.
+- **NixOS**: the Python that uv downloads needs `programs.nix-ld.enable = true;` in
+  `configuration.nix`. Alternatively install with a Python from Nix
+  (`uv tool install --python python3.14 ...`).
+- Port 47800 lies in Linux's ephemeral port range. In rare cases an outgoing
+  connection holds it for a moment and netdeck does not start; start it again.
+
+Then open **netdeck** from the Start menu (Windows) or the app menu (Linux). It starts the server in the background
 (no console window) if it is not running yet and opens `http://localhost:47800`.
 In Edge or Chrome, use "Install app" to get netdeck as its own window.
 
 | Command | What it does |
 | --- | --- |
 | `netdeck` | Open the app; start the server in the background first if needed |
-| `netdeck setup [--autostart \| --no-autostart]` | Create the Start menu entry and, if chosen, the autostart entry |
+| `netdeck setup [--autostart \| --no-autostart]` | Create the app menu entry and, if chosen, the autostart entry |
 | `netdeck serve` | Run the server in the foreground (logs to the console) |
 | `netdeck stop` | Stop the running server cleanly |
 | `netdeck update [--yes]` | Install the latest release from GitHub (`--yes`: do not ask) |
@@ -93,8 +118,8 @@ Autostart can also be switched on and off in **Einstellungen**.
    TCP port unless it starts with 0, so `Dock 01` stays a name), or import a CSV file
    or an sshawk JSON result. Invalid and duplicate lines are listed and only skipped
    when you confirm it. At most 1024 targets per session and 2048 monitored in total.
-2. Monitoring starts at once: ICMP echo (through the Windows ICMP API, no admin
-   rights) or a TCP connect when a port is given. Interval 1 s (1–60 s), timeout 1 s;
+2. Monitoring starts at once: ICMP echo (no admin rights: the Windows ICMP API, on
+   Linux unprivileged ICMP sockets or the system `ping` command) or a TCP connect when a port is given. Interval 1 s (1–60 s), timeout 1 s;
    a target is down after 3 missed replies and up on the first reply.
 3. Shortly before the change, **Ausgangslage festhalten** (after three rounds).
    The view then groups targets into *Fehlt noch*, *Wieder da* and *Schon vorher
@@ -107,7 +132,7 @@ as a "nicht gemessen" gap and never counted as up or down.
 
 ## Development
 
-Development happens on Linux; the target is Windows. Needs uv, Node.js (LTS) and npm.
+Development happens on Linux; netdeck runs on Windows and Linux. Needs uv, Node.js (LTS) and npm.
 
 ```sh
 uv sync                              # Python environment
