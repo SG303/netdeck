@@ -18,6 +18,12 @@ personal data; English for everything in the repo; talk to me in German.
   (module contract and list), `lifecycle.py` (single instance, shortcuts, stop token),
   `update.py` and `update_helper.py` (`netdeck update`; the helper runs
   outside the uv tool environment, standard library only), `cli.py`. Modules in `src/netdeck/modules/<id>/`.
+- `src/netdeck/modules/mac/` and `frontend/src/routes/m/mac/`: offline MAC
+  comparison. Quick inputs stay transient. Saved plans use revision checks,
+  append-only captures and a frozen result at closure. Both customer formats
+  share an explicit field list. Keep raw imports and internal notes out of it.
+  netaddr provides offline vendor data, Pillow handles report logos and the
+  Playwright suite checks PDF text with the development dependency pypdf.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).

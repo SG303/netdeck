@@ -9,7 +9,7 @@ offline, listens on localhost only and keeps customer data on the laptop.
 
 ## What it does
 
-Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
+The available tools run locally on your laptop.
 
 - **Platform**: start page with open sessions and tools, settings with backups and
   restore, installable as a PWA, app menu entry and optional autostart on Windows
@@ -22,9 +22,10 @@ Phase 1 ([#1](https://github.com/SG303/netdeck/issues/1)) contains:
   embedded from a pinned commit. It uses German labels and the selected
   theme. On narrow screens the sidebar temporarily switches to icons.
   Opening the calculator in a separate window uses the English interface.
+- **MAC comparison** for switch replacements. Compare pasted tables on the spot
+  or keep a staged migration with reviewed findings and Excel and PDF reports.
 
-Planned later: MAC address table compare before/after a switch migration,
-professional-services effort estimation, and a redundancy risk calculator.
+Planned later: professional-services effort estimation and a redundancy risk calculator.
 
 The architecture is described in the
 [first comment of #1](https://github.com/SG303/netdeck/issues/1#issuecomment-7578442064);
@@ -131,6 +132,59 @@ Autostart can also be switched on and off in **Einstellungen**.
 
 Sessions resume after a restart or sleep; the time without measurements is shown
 as a "nicht gemessen" gap and never counted as up or down.
+
+## MAC comparison
+
+Open **MAC-Abgleich** from the sidebar or press Alt+4. No device access or
+credentials are needed. Use only the table output you intend to share with
+the local app.
+
+- **Schnellvergleich** compares two pasted tables or lists without creating a
+  record. Check the previews and select **Vergleichen**. Reset or leave the
+  tool to discard the inputs. **Als Migration speichern** keeps the inputs
+  and reviewed choices. Downloads and new ping sessions are separate actions.
+- **Migrationen → Neue Migration** saves a project. Add the old switches under
+  **Vorher**, then use **Messung erfassen** on each. Later add the new switches
+  or stacks under **Nachher**. You can reuse names across sides and add more
+  measurements to either side. Set the measurement time when pasting older
+  captures. The default is the time of entry.
+- **Etappe … auswerten** includes that stage in the comparison across switches.
+  Leave later stages pending. If baseline or replacement data is incomplete,
+  check the coverage warnings before drawing conclusions. Under **Projekt und
+  Zuordnungen**, map VLAN IDs and optionally enter full port paths such as
+  `Old/Gi1/0/1` and `New/GE1/0/2`. Without a port mapping, moves are informational.
+- **Aktueller Stand** uses the latest measurement per switch. **Seit Umbau**
+  also shows earlier sightings. The baseline combines all original captures,
+  retaining distinct MAC/VLAN pairs. An absent entry can simply have aged out.
+  Seeing a MAC proves neither reachability nor successful NAC authentication.
+- Review exceptions individually or in bulk. **Abschliessen** freezes the report
+  after confirmation. **Wieder öffnen** resumes evaluation. Saved plans include
+  raw imports, internal notes and measurement history in the local database and backups.
+
+### Input and reports
+
+Paste MAC tables from Cisco IOS/IOS-XE or NX-OS, Huawei VRP, Extreme EXOS or
+VOSS, HP ProCurve/ArubaOS-Switch, Aruba AOS-CX or HPE Comware. Layouts can vary
+between firmware versions. Verify the detected format, issue list and recognized
+rows. **Eigene Spalten** accepts one-based MAC, VLAN and port columns, with 0
+for missing optional columns. Plain lists support presence checks only.
+Inputs allow up to 12 million characters per MAC table, 6 million for ARP
+and 1 million for LLDP.
+
+Static client entries are included by default to retain NAC clients. Review
+suggested uplinks before confirming exclusions. Later captures of the same
+switch reuse the selection. Optional LLDP summaries with local port and
+neighbor role on one line can provide an additional hint. Paste an IPv4 ARP
+table to see associated addresses, then select rows or use all addresses to
+start a ping session. Vendor names come from the registry bundled with netaddr.
+Locally administered and unknown prefixes have no vendor label.
+
+**Excel exportieren** downloads a filterable workbook. **PDF drucken** opens
+the browser print dialog. Select Save as PDF and optionally include the detailed
+appendix. Both reports include customer comments and omit internal notes and
+raw console text. Configure optional branding under **Einstellungen** or
+override the defaults for a migration. Use PNG or JPEG logos up to 1 MB and
+2400 × 2400 pixels. Leave all branding fields blank for a neutral report.
 
 ## Development
 

@@ -1,0 +1,336 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import { api, download } from '#lib/api.ts';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import ReportBrand from '#lib/components/ReportBrand.svelte';
+	import { dayTime } from '#lib/format.ts';
+	import { toast } from '#lib/toast.svelte.ts';
+	import { base, emptyPlan, errorText, formats, states, type Brand, type Capture,
+		type Device, type Plan, type Report, type Saved } from './model';
+	import Import from './Import.svelte';
+	import Mappings from './Mappings.svelte';
+	import Print from './Print.svelte';
+	import Results from './Results.svelte';
+
+	let { mode }: { mode: string } = $props();
+	const quick = $derived(mode === 'quick');
+	let plan = $state<Plan>(emptyPlan());
+	let report = $state.raw<Report | null>(null);
+	let draft = $state<Plan>(emptyPlan());
+	let revision = $state(0);
+	let status = $state<Saved['status']>('prep');
+	const closed = $derived(status === 'closed');
+	let before = $state<Capture | null>(null);
+	let after = $state<Capture | null>(null);
+	let activeDevice = $state<number | null>(null);
+	let capturing = $state(false);
+	let capture = $state<Capture | null>(null);
+	let switchName = $state('');
+	let stage = $state('1');
+	let replacement = $state(false);
+	let peer = $state('');
+	let error = $state('');
+	let loading = $state(true);
+	let busy = $state(false);
+	let editing = $state(false);
+	let inputs = $state(true);
+	let reset = $state(0);
+	let appendix = $state(true);
+	let tables = $state.raw<Record<string,string[][]> | null>(null);
+	const stages = $derived([...new Set(plan.switches.map(s => s.stage))]);
+	const peers = $derived.by(() => {
+		if (activeDevice === null) return [];
+		const current = plan.switches[activeDevice];
+		return plan.switches.filter(s => s !== current && s.after === current.after)
+			.flatMap(s => s.captures.slice(-1));
+	});
+
+	function loaded(value: Saved) {
+		plan = value.plan;
+		report = value.report;
+		revision = value.revision;
+		status = value.status;
+	}
+
+	onMount(() => {
+		async function load() {
+			try {
+				if (quick || mode === 'new') {
+					plan.brand = await api.get<Brand>(base + '/brand');
+					if (quick) plan.name = 'Schnellvergleich';
+					else edit();
+				} else loaded(await api.get<Saved>(base + '/plans/' + mode));
+			} catch (e) { error = errorText(e); }
+			finally { loading = false; }
+		}
+		void load();
+	});
+
+	function edit() {
+		draft = $state.snapshot(plan);
+		if (quick) draft.name = '';
+		editing = true;
+	}
+
+	const endpoint = $derived(`${base}/plans/${mode}?revision=${revision}`);
+	async function save(value: Plan, action: 'save' | 'close' | 'create' | 'reopen' = 'save') {
+		if (busy) return false;
+		busy = true;
+		error = '';
+		try {
+			if (action === 'create') {
+				const saved = await api.post<Saved>(base + '/plans', value);
+				await goto('/m/mac?plan=' + saved.id);
+			} else if (quick) {
+				report = await api.post<Report>(base + '/compare', value);
+				plan = value;
+				inputs = false;
+			} else if (action === 'reopen') {
+				loaded(await api.post<Saved>(`${base}/plans/${mode}/reopen?revision=${revision}`));
+			} else {
+				loaded(await api.put<Saved>(endpoint + (action === 'close' ? '&close=true&confirm=true' : ''), value));
+				toast('Migration gespeichert');
+			}
+			editing = false;
+			activeDevice = null;
+			capture = null;
+			return true;
+		} catch (e) {
+			error = errorText(e);
+			return false;
+		} finally { busy = false; }
+	}
+
+	function timed(source: Capture) {
+		return { ...source, time: source.time || new Date().toISOString() };
+	}
+
+	async function compare() {
+		if (!before || !after) return;
+		const switches = [before,after].map((c,i) => ({
+			name: i ? 'Nachher' : 'Vorher', after: !!i, stage: '1', peer: '', captures: [timed(c)]
+		}));
+		await save({ ...plan, active: ['1'], switches });
+	}
+
+	function clear() {
+		plan = { ...emptyPlan(), name: 'Schnellvergleich', brand: plan.brand };
+		report = null;
+		before = after = null;
+		draft = emptyPlan();
+		error = '';
+		inputs = true;
+		reset++;
+	}
+
+	async function addDevice() {
+		const device: Device = {name: switchName.trim(), stage: stage.trim(), after: replacement,
+			peer: replacement ? '' : peer, captures: []};
+		if (await save({ ...plan, switches: [...plan.switches, device] })) {
+			switchName = peer = '';
+		}
+	}
+
+	async function record() {
+		if (!capture || activeDevice === null) return;
+		const switches = [...plan.switches];
+		const device = switches[activeDevice];
+		switches[activeDevice] = { ...device, captures: [...device.captures, timed(capture)] };
+		await save({ ...plan, switches });
+	}
+
+	function toggleStage(stage: string) {
+		const active = plan.active.includes(stage) ? plan.active.filter(s => s !== stage) : [...plan.active, stage];
+		void save({ ...plan, active });
+	}
+
+	async function exportReport(print: boolean) {
+		const path = base + '/export?' + (quick ? '' : `id=${mode}&revision=${revision}&`);
+		error = '';
+		busy = true;
+		try {
+			if (!print) await download(path, 'netdeck-mac.xlsx', plan);
+			else {
+				tables = await api.post<Record<string,string[][]>>(path + 'print_view=true&appendix=' + appendix, plan);
+				await tick();
+				await document.querySelector<HTMLImageElement>('.mac-print img')?.decode();
+				window.addEventListener('afterprint', () => tables = null, { once: true });
+				window.print();
+			}
+		} catch (e) { error = errorText(e); }
+		finally { busy = false; }
+	}
+</script>
+
+{#if error}<div class="failure" role="alert">{error}</div>{/if}
+{#if loading}
+	<div class="empty">Wird geladen …</div>
+{:else if quick || revision || mode === 'new'}
+	<div class="work">
+		{#if quick}
+			<div class="toolbar spread">
+				<h1>Schnellvergleich</h1>
+				<div class="toolbar">
+					<button class="btn out" disabled={busy} onclick={clear}>Zurücksetzen</button>
+					{#if report && !inputs}
+						<button class="btn out" onclick={() => inputs = true}>Eingaben ändern</button>
+						<button class="btn pri" onclick={edit}>Als Migration speichern</button>
+					{/if}
+				</div>
+			</div>
+			<p class="s">Beide Seiten einfügen und prüfen. Ohne Speichern werden die Eingaben beim Verlassen verworfen.</p>
+			<div hidden={!inputs}>
+				{#key reset}
+					<div class="pair">
+						<Import label="Vorher" bind:result={before} />
+						<Import label="Nachher" bind:result={after} />
+					</div>
+				{/key}
+				<details class="block">
+					<summary>VLAN- und Portzuordnungen</summary>
+					<Mappings bind:ports={plan.ports} bind:vlans={plan.vlans} />
+				</details>
+				<div class="toolbar">
+					<span class="s">Statische Einträge auf Client-Ports zählen mit, auch bei NAC.</span>
+					<div class="spacer"></div>
+					<button class="btn pri" disabled={!before || !after || busy} onclick={compare}>Vergleichen</button>
+				</div>
+			</div>
+		{:else if mode === 'new'}
+			<button class="btn pri" onclick={edit}>Neue Migration</button>
+		{:else}
+			<div class="toolbar spread">
+				<h1>{plan.name}</h1>
+				<div class="toolbar">
+					<span class="ss {closed ? 'done' : status === 'active' ? 'run' : 'prep'}"></span>{states[status]}
+					{#if closed}
+						<button class="btn out" disabled={busy} onclick={() => {
+							if (confirm('Migration wieder öffnen und erneut auswerten?')) void save(plan,'reopen');
+						}}>Wieder öffnen</button>
+					{:else}
+						<button class="btn out" onclick={edit}>Projekt und Zuordnungen</button>
+						<button class="btn" disabled={busy || !report?.rows.length} onclick={() => {
+							if (confirm(`Migration abschliessen? ${report?.unresolved} ungeklärte Einträge, ${report?.warnings.length} Hinweise. Der Stand wird eingefroren.`)) void save(plan,'close');
+						}}>Abschliessen</button>
+					{/if}
+				</div>
+			</div>
+			<p class="s">{[plan.customer,plan.day,plan.brand.technician].filter(Boolean).join(' · ')}</p>
+			{#if plan.notes}<p class="s">Intern · {plan.notes}</p>{/if}
+			<section class="block">
+				<div class="toolbar spread">
+					<h2>Switches · {plan.switches.length}</h2>
+					{#if !closed}
+						{#each stages as s (s)}
+							<button class="btn out" disabled={busy} onclick={() => toggleStage(s)}>
+								Etappe {s} {plan.active.includes(s) ? 'zurückstellen' : 'auswerten'}
+							</button>
+						{/each}
+					{/if}
+				</div>
+				{#if !closed}
+					<form class="toolbar" onsubmit={e => { e.preventDefault(); void addDevice(); }}>
+						<input class="input" aria-label="Switch-Name" placeholder="Switch oder Stack" maxlength="120" bind:value={switchName} />
+						<select class="input" aria-label="Seite" bind:value={replacement}>
+							<option value={false}>Vorher</option><option value={true}>Nachher</option>
+						</select>
+						<label>Etappe <input class="input short" maxlength="120" bind:value={stage} /></label>
+						{#if !replacement}
+							<input class="input" aria-label="Zugeordneter Switch" placeholder="Neuer Switch (optional)" bind:value={peer} maxlength="120" />
+						{/if}
+						<button class="btn pri" disabled={busy || !stage.trim() || !switchName.trim()}>Switch hinzufügen</button>
+					</form>
+				{/if}
+				{#if plan.switches.length}
+					<div class="scroller">
+						<table>
+							<thead><tr><th>Switch</th><th>Seite</th><th>Etappe</th><th>Messungen</th><th>Letzte Messung</th><th></th></tr></thead>
+							<tbody>
+								{#each plan.switches as sw,i (i)}
+									{@const last = sw.captures.map(c => c.time).sort().at(-1)}
+									<tr><td><b>{sw.name}</b> {sw.peer ? '→ ' + sw.peer : ''}</td>
+										<td>{sw.after ? 'Nachher' : 'Vorher'}</td><td>{sw.stage} · {plan.active.includes(sw.stage) ? 'aktiv' : 'ausstehend'}</td>
+										<td>{sw.captures.length}</td><td>{last ? dayTime(last) : 'Ausstehend'}</td>
+										<td class="tr">{#if !closed}
+											<button class="link" onclick={() => { error = ''; capture = null; activeDevice = i; capturing = true; }}>Messung erfassen</button>
+										{/if}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{:else}
+					<p class="s">Lege zuerst die bisherigen Switches an und erfasse pro Switch die Ausgangslage.</p>
+				{/if}
+			</section>
+		{/if}
+
+		{#if report && (!quick || !inputs)}
+			{#each report.warnings as warning,i (i)}<p class="notice">{warning}</p>{/each}
+			{#if report.history.length}
+				<details class="block">
+					<summary>Messverlauf · {report.history.length} Erfassungen</summary>
+					{#each report.history as c,i (i)}
+						<p>{c.time} · {c.name} ({c.after ? 'Nachher' : 'Vorher'}) · {formats[c.format]} · {c.count} Einträge ·
+							{c.skipped} ausgelassen {c.status === 'partial' ? '· Unvollständig' : ''} {c.excluded ? '· Ohne ' + c.excluded : ''}
+							{#if c.current}<span class="tag">Aktuell</span>{/if}
+						</p>
+					{/each}
+				</details>
+			{/if}
+			{#if report.rows.length}
+				<div class="toolbar block">
+					<b>{report.unresolved} ungeklärt</b>
+					<div class="spacer"></div>
+					<label><input type="checkbox" bind:checked={appendix} /> PDF mit technischem Anhang</label>
+					<button class="btn out" disabled={busy} onclick={() => exportReport(true)}>PDF drucken</button>
+					<button class="btn pri" disabled={busy} onclick={() => exportReport(false)}>Excel exportieren</button>
+				</div>
+				{#key report}
+					<Results {report} {plan} {closed} {save} />
+				{/key}
+			{/if}
+		{/if}
+	</div>
+{/if}
+
+<Dialog bind:open={editing} wide title={revision ? 'Projekt und Zuordnungen' : 'Neue Migration'}>
+	<div class="scroll-form">
+		<div class="fields">
+			<label>Projektname<input class="input" bind:value={draft.name} maxlength="120" /></label>
+			<label>Kunde<input class="input" bind:value={draft.customer} maxlength="500" /></label>
+			<label>Datum<input type="date" class="input" bind:value={draft.day} /></label>
+			<label>Interne Notizen<input class="input" bind:value={draft.notes} maxlength="500" /></label>
+		</div>
+		<div class="block">
+			<h2>Berichtsvorlage · optional</h2>
+			<ReportBrand bind:brand={draft.brand} />
+		</div>
+		<Mappings bind:vlans={draft.vlans} bind:ports={draft.ports} />
+		{#if error}<p class="down">{error}</p>{/if}
+	</div>
+	{#snippet actions()}
+		<button class="btn" onclick={() => editing = false}>Abbrechen</button>
+		<button class="btn pri" disabled={busy || !draft.name.trim() || !draft.day} onclick={() => save(draft, revision ? 'save' : 'create')}>Migration speichern</button>
+	{/snippet}
+</Dialog>
+{#if activeDevice !== null && capturing}
+	{@const sw = plan.switches[activeDevice]}
+	<Dialog bind:open={capturing} wide title="Messung · {sw.name}">
+		<div class="scroll-form">
+			<Import label={sw.after ? 'Nachher' : 'Vorher'} previous={sw.captures.at(-1)} {peers} bind:result={capture} />
+			{#if error}<p class="down">{error}</p>{/if}
+		</div>
+		{#snippet actions()}
+			<button class="btn" onclick={() => capturing = false}>Abbrechen</button>
+			<button class="btn pri" disabled={!capture || busy} onclick={record}>Messung speichern</button>
+		{/snippet}
+	</Dialog>
+{/if}
+{#if tables}<Print {tables} logo={plan.brand.logo} />{/if}
+
+<style>
+	.short { width: 85px; }
+	form { margin-top: 14px; }
+</style>
