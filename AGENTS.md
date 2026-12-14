@@ -2,8 +2,8 @@
 
 Personal network-engineering cockpit: a local web app (one Python process
 serving a JSON API and a bundled SvelteKit UI) that runs natively on my
-Windows work laptop, listens on loopback only and works offline. Used only by
-me. Public repo.
+Windows work laptop and on Linux desktops, listens on loopback only and works
+offline. Used only by me. Public repo.
 
 Follows the SG303 baseline v2 (`sgstack/global/AGENTS.md`,
 `sgstack/baseline/tools.md`). If you cannot read those: work on a branch,
@@ -56,8 +56,9 @@ release with `SHA256SUMS`. Never move or reuse a tag.
 
 - Spec and architecture: issue #1 and its first comment (the one-time
   architecture decision). Read both before working on the platform.
-- Target runtime is native Windows (installed with `uv tool install`);
-  development happens on Linux. Keep the code OS-neutral and the Windows CI
+- Target runtimes are native Windows and Linux desktops (installed with `uv
+  tool install`); development happens on Linux. Desktop integration on Linux
+  uses XDG desktop entries. Keep the code OS-neutral and the Windows CI
   green. Do not depend on systemd, journald or WSL.
 - Fixed origin `http://localhost:47800`; listen on `127.0.0.1` and `::1` only.
   The PWA and its browser storage are bound to this origin, so do not change

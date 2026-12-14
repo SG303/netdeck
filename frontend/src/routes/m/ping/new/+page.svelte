@@ -78,10 +78,10 @@
 		</div>
 		<div class="tg2"><span>Ton, wenn ein Gerät zurück ist</span><Switch bind:checked={sound} label="Ton" /></div>
 		<div class="tg2">
-			<span>Windows-Meldung</span>
+			<span>Systemmeldung</span>
 			<Switch
 				bind:checked={notify}
-				label="Windows-Meldung"
+				label="Systemmeldung"
 				onchange={async (on) => {
 					if (on) notify = await requestNotificationPermission();
 				}}

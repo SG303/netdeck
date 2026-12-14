@@ -10,7 +10,7 @@
 		<Mark big />
 		<h1>netdeck läuft nicht</h1>
 		<p>
-			Starte netdeck über das Windows-Startmenü. Solange netdeck nicht läuft, wird nicht gemessen.
+			Starte netdeck über das Startmenü (Windows) oder das App-Menü (Linux). Solange netdeck nicht läuft, wird nicht gemessen.
 			Offene Sitzungen laufen danach weiter, die Lücke erscheint als «nicht gemessen».
 		</p>
 		<div class="act">

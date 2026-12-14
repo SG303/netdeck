@@ -123,7 +123,7 @@
 			<h2>Allgemein</h2>
 			<div class="rows">
 				<div class="set">
-					<div><div class="l">Darstellung</div><div class="d">Folgt sonst der Einstellung von Windows.</div></div>
+					<div><div class="l">Darstellung</div><div class="d">Folgt sonst der Systemeinstellung.</div></div>
 					<div class="seg" role="radiogroup" aria-label="Darstellung">
 						{#each themes as t (t.id)}
 							<button type="button" role="radio" aria-checked={ui.theme === t.id} class:on={ui.theme === t.id} onclick={() => setTheme(t.id)}>{t.label}</button>
@@ -132,17 +132,17 @@
 				</div>
 				<div class="set">
 					<div>
-						<div class="l">Mit Windows starten</div>
+						<div class="l">Beim Anmelden starten</div>
 						<div class="d">
 							{system?.autostart.supported
-								? 'Legt eine Verknüpfung im Autostart-Ordner an.'
-								: 'Nur unter Windows verfügbar.'}
+								? 'Legt einen Eintrag im Autostart-Ordner an.'
+								: 'Nur unter Windows und Linux verfügbar.'}
 						</div>
 					</div>
 					{#if system}
 						<Switch
 							checked={system.autostart.enabled}
-							label="Mit Windows starten"
+							label="Beim Anmelden starten"
 							disabled={!system.autostart.supported}
 							onchange={setAutostart}
 						/>
@@ -202,8 +202,8 @@
 					<span class="val">
 						{system?.data_dir_display ?? ''}
 						<button type="button" class="btn sq" title="Pfad kopieren" aria-label="Pfad kopieren" onclick={() => system && copy(system.data_dir)}><Icon name="copy" /></button>
-						{#if system?.platform === 'win32'}
-							<button type="button" class="btn sq" title="Im Explorer öffnen" aria-label="Im Explorer öffnen" onclick={() => api.post('/api/system/open-data-dir')}><Icon name="folder" /></button>
+						{#if system?.autostart.supported}
+							<button type="button" class="btn sq" title="Im Dateimanager öffnen" aria-label="Im Dateimanager öffnen" onclick={() => api.post('/api/system/open-data-dir')}><Icon name="folder" /></button>
 						{/if}
 					</span>
 				</div>

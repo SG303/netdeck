@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> None:
         help="data directory (default: %%LOCALAPPDATA%%\\netdeck)",
     )
 
-    p_setup = sub.add_parser("setup", help="create the Start menu entry (Windows)")
+    p_setup = sub.add_parser("setup", help="create the app menu entry (Windows, Linux)")
     group = p_setup.add_mutually_exclusive_group()
     group.add_argument(
         "--autostart",
@@ -233,8 +233,8 @@ def main(argv: list[str] | None = None) -> None:
     if command == "open":
         sys.exit(launch(cfg))
     if command == "setup":
-        if sys.platform != "win32":
-            print("netdeck setup creates Windows shortcuts and only runs on Windows.")
+        if not lifecycle.DESKTOP_SUPPORTED:
+            print("netdeck setup creates app menu entries and only runs on Windows and Linux.")
             sys.exit(1)
         autostart = args.autostart
         if autostart is None:

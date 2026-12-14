@@ -170,7 +170,7 @@ def create_app(cfg: Config) -> FastAPI:
             "platform": sys.platform,
             "dev": cfg.dev,
             "autostart": {
-                "supported": sys.platform == "win32",
+                "supported": lifecycle.DESKTOP_SUPPORTED,
                 "enabled": lifecycle.autostart_enabled(),
             },
             "backup": {
@@ -182,8 +182,8 @@ def create_app(cfg: Config) -> FastAPI:
 
     @app.put("/api/system/autostart")
     async def autostart(body: AutostartBody) -> dict:
-        if sys.platform != "win32":
-            raise HTTPException(409, "Autostart gibt es nur unter Windows.")
+        if not lifecycle.DESKTOP_SUPPORTED:
+            raise HTTPException(409, "Autostart gibt es nur unter Windows und Linux.")
         try:
             await asyncio.to_thread(lifecycle.set_autostart, body.enabled)
         except Exception as exc:
@@ -192,9 +192,12 @@ def create_app(cfg: Config) -> FastAPI:
 
     @app.post("/api/system/open-data-dir")
     async def open_data_dir(body: EmptyBody) -> dict:
-        if sys.platform != "win32":
-            raise HTTPException(409, "Nur unter Windows verfügbar.")
-        os.startfile(cfg.data_dir)  # type: ignore[attr-defined]
+        if not lifecycle.DESKTOP_SUPPORTED:
+            raise HTTPException(409, "Nur unter Windows und Linux verfügbar.")
+        try:
+            lifecycle.open_folder(cfg.data_dir)
+        except OSError as exc:
+            raise HTTPException(500, f"Datenordner konnte nicht geöffnet werden: {exc}") from exc
         return {"ok": True}
 
     @app.post("/api/system/shutdown", status_code=202)
