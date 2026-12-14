@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### Added
 
 - Linux support: `netdeck setup` creates an app menu entry and optional autostart
@@ -57,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/SG303/netdeck/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/SG303/netdeck/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SG303/netdeck/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SG303/netdeck/releases/tag/v0.1.0
