@@ -3,6 +3,7 @@
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import ReportBrand from '#lib/components/ReportBrand.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/toast.svelte.ts';
@@ -149,6 +150,12 @@
 					{/if}
 				</div>
 			</div>
+		</section>
+
+		<section class="blk">
+			<h2>MAC-Abgleich · optionale Berichtsvorlage</h2>
+			<p class="s">Gilt für neue Vergleiche und Migrationen. Für neutrale Berichte alle Felder leer lassen.</p>
+			<ReportBrand defaults />
 		</section>
 
 		<section class="blk">

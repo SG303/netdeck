@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	// Stroke icons in the Lucide style used by the mockups (bundled, 24 px grid).
 	const ICONS: Record<string, string> = {
+		network: '<rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>',
 		home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
 		activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
 		gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/>',

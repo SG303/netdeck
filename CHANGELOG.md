@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Compare pasted MAC tables or address lists offline, track staged switch
+  migrations, review VLAN and port changes, send selected ARP addresses to
+  the Ping Monitor and export customer reports to Excel or PDF (#16).
+
 ## [0.4.0] - 2026-12-14
 
 ### Changed

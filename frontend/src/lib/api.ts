@@ -49,11 +49,11 @@ export const api = {
 };
 
 /** POST that returns a file and saves it under the name from Content-Disposition. */
-export async function download(path: string, fallbackName: string): Promise<void> {
+export async function download(path: string, fallbackName: string, body: unknown = {}): Promise<void> {
 	const response = await fetch(path, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: '{}'
+		body: JSON.stringify(body)
 	});
 	if (!response.ok) throw new ApiError(response.status, await errorText(response));
 	const match = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '');

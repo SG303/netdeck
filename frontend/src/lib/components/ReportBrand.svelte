@@ -1,0 +1,62 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api } from '../api';
+	import { toast } from '../toast.svelte';
+	import { base, emptyPlan, errorText, type Brand } from '../../routes/m/mac/model';
+
+	let { brand = $bindable(emptyPlan().brand), defaults = false }: {
+		brand?: Brand; defaults?: boolean;
+	} = $props();
+	let error = $state('');
+	onMount(() => {
+		if (defaults) void api.get<Brand>(base + '/brand').then(value => brand = value)
+			.catch((e: unknown) => error = errorText(e));
+	});
+
+	async function save() {
+		try {
+			await api.put(base + '/brand', brand);
+			error = '';
+			toast('Berichtsvorlage gespeichert');
+		} catch (e) { error = errorText(e); }
+	}
+	function upload(file?: File) {
+		if (!file) return;
+		error = '';
+		if (!['image/png','image/jpeg'].includes(file.type) || file.size > 1_000_000) {
+			error = 'PNG oder JPEG bis 1 MB auswählen.';
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => {
+			const image = new Image();
+			image.onload = () => {
+				if (image.width > 2400 || image.height > 2400) error = 'Maximal 2400 × 2400 Pixel.';
+				else brand.logo = image.src;
+			};
+			image.onerror = () => error = 'Ungültiges Logo.';
+			if (typeof reader.result === 'string') image.src = reader.result;
+		};
+		reader.readAsDataURL(file);
+	}
+</script>
+
+<div class="brand">
+	<label>Firma<input class="input" bind:value={brand.company} maxlength="500" /></label>
+	<label>Techniker<input class="input" bind:value={brand.technician} maxlength="500" /></label>
+	<label>Fusszeile<input class="input" bind:value={brand.footer} maxlength="500" /></label>
+	<label>Logo (PNG, JPEG)<input type="file" accept="image/png,image/jpeg" onchange={e => upload(e.currentTarget.files?.[0])} /></label>
+	{#if brand.logo}
+		<img src={brand.logo} alt="Firmenlogo" />
+		<button class="btn out" onclick={() => brand.logo = ''}>Logo entfernen</button>
+	{/if}
+</div>
+{#if error}<p class="down">{error}</p>{/if}
+{#if defaults}<button class="btn out" onclick={save}>Berichtsvorlage speichern</button>{/if}
+
+<style>
+	.brand { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 12px; margin: 12px 0; }
+	label { display: grid; min-width: 0; gap: 4px; color: var(--t2); }
+	input { max-width: 100%; }
+	img { max-width: 140px; max-height: 60px; }
+</style>
