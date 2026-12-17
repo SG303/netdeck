@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>netdeck – Desk · Übersicht (Variante C: Triage-Bänder)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --chrome:#101113;
+  --surface:#17181b;
+  --raised:#1d1e22;
+  --hover:#202126;
+  --well:#131417;
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.12);
+  --t1:#e8e9ec;
+  --t2:#9c9ea7;
+  --t3:#6f727b;
+  --up:#4cb782;
+  --down:#ef5f5a;
+  --warn:#e0a643;
+  --star:#e5b54c;
+  --accent:#6c8cf5;
+  --on-accent:#fff;
+  --mono:"Cascadia Mono","SF Mono",Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#060708;display:flex;justify-content:center;min-height:100vh}
+.canvas{
+  width:1440px;height:900px;background:var(--chrome);color:var(--t1);
+  display:grid;grid-template-columns:224px 1fr;overflow:hidden;
+  font:400 13px/1.4 "Inter",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11";-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.i{width:16px;height:16px;flex:none}
+.i.sm{width:14px;height:14px}
+.i.xs{width:13px;height:13px}
+
+/* Sidebar */
+.side{display:flex;flex-direction:column;padding:10px 8px 12px 10px;gap:1px;min-width:0}
+.ws{display:flex;align-items:center;gap:9px;height:36px;padding:0 8px;font-weight:600;font-size:13.5px;margin-bottom:10px}
+.mark{width:20px;height:20px;border-radius:5px;background:var(--raised);border:1px solid var(--line-strong);
+  display:grid;grid-template-columns:repeat(3,3px);gap:2px;place-content:center}
+.mark i{width:3px;height:3px;border-radius:.5px;background:var(--t3)}
+.mark i:nth-child(2),.mark i:nth-child(6){background:var(--up)}
+.it{height:30px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:6px;color:var(--t2);font-weight:500;min-width:0}
+.it:hover{background:var(--hover)}
+.it .i{color:var(--t3)}
+.it.on{background:var(--raised);color:var(--t1)}
+.it.on .i{color:var(--t1)}
+.it .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .cnt{margin-left:auto;color:var(--warn);font-weight:500;font-size:12px}
+.foot{margin-top:auto}
+.ver{color:var(--t3);font-size:12px;padding:8px 8px 0}
+
+/* Inset */
+.inset{
+  margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.hdr{
+  height:46px;flex:none;display:flex;align-items:center;gap:8px;
+  padding:0 14px 0 18px;border-bottom:1px solid var(--line);
+}
+.tg{margin-left:-4px;margin-right:2px}
+.crumb b{color:var(--t1);font-weight:600}
+.vsep{width:1px;height:18px;background:var(--line-strong);margin:0 4px}
+.tabs{display:inline-flex;align-items:center;gap:2px}
+.vt{height:26px;padding:0 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-weight:500;border:1px solid transparent}
+.vt:hover{color:var(--t1)}
+.vt.on{color:var(--t1);background:var(--raised);border-color:var(--line-strong)}
+.vt .num{color:var(--t3);font-size:11.5px;font-weight:400}
+.spacer{flex:1}
+.btn{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;color:var(--t2);font-weight:500;font-size:12.5px;white-space:nowrap;border:1px solid transparent}
+.btn:hover{background:var(--hover);color:var(--t1)}
+.btn.out{border-color:var(--line-strong);color:var(--t1)}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.sq{width:28px;padding:0;justify-content:center}
+.btn.sel{color:var(--t1);background:var(--raised)}
+.btn.pri .kbd{color:rgba(255,255,255,.88);border-color:rgba(255,255,255,.28)}
+.kbd{font-family:var(--mono);font-size:10.5px;color:var(--t3);border:1px solid var(--line-strong);border-radius:4px;padding:0 4px;line-height:16px}
+
+/* Three Horizontal Urgency Bands */
+.deck{
+  flex:1;
+  min-height:0;
+  display:grid;
+  grid-template-rows:204px 368px 266px;
+}
+.band{
+  display:grid;
+  min-height:0;
+  border-bottom:1px solid var(--line);
+}
+.band:last-child{border-bottom:0}
+.band-1{grid-template-columns:1.22fr 1fr}
+.band-2{grid-template-columns:1.36fr 1fr}
+.band-3{grid-template-columns:.72fr 1.28fr}
+
+.cell{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.cell:first-child{border-right:1px solid var(--line)}
+.cell.collapsed .cell-body{display:none}
+.cell.collapsed .chev{transform:rotate(-90deg)}
+
+.chdr{
+  height:34px;flex:none;width:100%;display:flex;align-items:center;gap:8px;
+  padding:0 14px;background:var(--raised);border-bottom:1px solid var(--line);
+  font-weight:500;font-size:12.5px;color:var(--t1);text-align:left;
+}
+.chdr:hover{background:var(--hover)}
+.chdr .chev{width:13px;height:13px;color:var(--t3);transition:transform .12s ease}
+.chdr .cnt{color:var(--t3);font-weight:400;font-size:12px}
+.chdr .r{margin-left:auto;color:var(--t3);font-size:11.5px;font-weight:400;display:inline-flex;align-items:center;gap:8px}
+.cell-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+
+/* Band 1: Fokus + Nachfassen */
+.fokus-cell .chdr{background:linear-gradient(90deg,color-mix(in srgb,var(--star) 12%,var(--raised)) 0%,var(--raised) 50%)}
+.frow{
+  height:42px;display:grid;grid-template-columns:16px minmax(0,1fr) auto 18px;
+  align-items:center;gap:10px;padding:0 16px 0 18px;border-bottom:1px solid var(--line);
+  border-left:2px solid color-mix(in srgb,var(--star) 55%,transparent);
+}
+.frow:last-child{border-bottom:0}
+.frow:hover{background:var(--hover)}
+.frow.done .ft{text-decoration:line-through;color:var(--t3)}
+.fcol{min-width:0;display:flex;flex-direction:column;gap:1px}
+.ft{font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm{font-size:11.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;flex:none;color:transparent}
+.chk.checked{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk.wait{border-color:var(--warn);border-style:dashed;color:var(--warn)}
+.cust{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:600;background:var(--raised);border:1px solid var(--line-strong);color:var(--t2)}
+.cust.daily{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+
+.nfrow{
+  height:56px;display:grid;grid-template-columns:15px minmax(0,1fr) auto;
+  align-items:center;gap:10px;padding:0 16px 0 14px;border-bottom:1px solid var(--line);
+}
+.nfrow:last-child{border-bottom:0}
+.nfrow:hover{background:var(--hover)}
+.nfrow.overdue{border-left:2px solid var(--down);background:color-mix(in srgb,var(--down) 5.5%,transparent)}
+.nfrow.today{border-left:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 5%,transparent)}
+.nfrow.later{border-left:2px solid transparent}
+.badge{font-size:11px;font-weight:500;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.badge.overdue{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent);border:1px solid color-mix(in srgb,var(--down) 32%,transparent)}
+.badge.today{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent)}
+.badge.later{color:var(--t2);background:var(--raised);border:1px solid var(--line)}
+.pill-due{color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent);border-radius:4px;padding:1px 6px;font-weight:500}
+
+/* Band 2: Tagesnotiz (Wide) + Aktive Projekte (Detailed Phases) */
+.daily-hdr{
+  height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:var(--raised);border-bottom:1px solid var(--line);
+}
+.daily-btn{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:12.5px;color:var(--t1)}
+.daily-btn .chev{width:13px;height:13px;color:var(--t3);transition:transform .12s ease}
+.day-nav{display:inline-flex;align-items:center;gap:2px;margin-left:4px;border:1px solid var(--line-strong);border-radius:6px;padding:1px;background:var(--surface)}
+.day-nav button{width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--t2)}
+.day-nav .dlabel{padding:0 7px;font-size:12px;font-weight:500;color:var(--t1)}
+.today-tag{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:1px 6px;border-radius:4px;font-size:11px;font-weight:500}
+.vim-tag{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent);border:1px solid color-mix(in srgb,var(--up) 28%,transparent);border-radius:4px;padding:1px 6px}
+.save-st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t3)}
+.save-st i{width:6px;height:6px;border-radius:50%;background:var(--up);display:inline-block}
+
+.d-editor{
+  flex:1;min-height:0;background:var(--well);padding:14px 20px;
+  display:flex;flex-direction:column;gap:7px;overflow:hidden;font-size:13px;line-height:1.52;
+}
+.md-h{font-size:13px;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:8px}
+.md-t{font-family:var(--mono);font-size:11px;color:var(--t3);font-weight:500}
+.md-p{color:var(--t2)}
+.md-p strong{color:var(--t1);font-weight:600}
+.md-c{font-family:var(--mono);font-size:11.5px;color:var(--t1);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.md-task{display:flex;align-items:center;gap:8px;color:var(--t1)}
+.md-task.done{color:var(--t3);text-decoration:line-through}
+.md-pre{font-family:var(--mono);font-size:11.5px;line-height:1.45;color:var(--t2);background:var(--chrome);border:1px solid var(--line);border-radius:6px;padding:8px 11px;white-space:pre;overflow:hidden}
+.md-pre .hl{color:var(--t1)}
+.md-pre .ok{color:var(--up)}
+.md-cur{display:block;margin:2px -8px 0;padding:4px 8px;border-radius:5px;background:color-mix(in srgb,var(--accent) 9%,transparent);border-left:2px solid var(--accent);font-family:var(--mono);font-size:12px;color:var(--t1);white-space:pre}
+.star-inline{width:13px;height:13px;color:var(--star);vertical-align:-2px;margin-left:3px;display:inline-block}
+.md-syn{color:var(--t3)}
+.caret{display:inline-block;width:1.5px;height:14px;background:var(--accent)}
+
+/* Detailed Phase Breakdown in Aktive Projekte */
+.pblk{padding:14px 16px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+.pblk:last-child{border-bottom:0}
+.pblk:hover{background:var(--hover)}
+.ptop{display:flex;align-items:center;gap:8px}
+.pname{font-weight:600;color:var(--t1);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcount{margin-left:auto;font-weight:600;color:var(--t1);font-size:12.5px}
+.pcount span{color:var(--t3);font-weight:400;margin-left:4px;font-size:11.5px}
+.ph-bars{display:flex;flex-direction:column;gap:5px}
+.ph-row{display:grid;grid-template-columns:108px 1fr 42px;align-items:center;gap:10px;font-size:11.5px}
+.ph-lbl{color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-lbl.done{color:var(--up)}
+.ph-track{height:5px;border-radius:999px;background:var(--raised);overflow:hidden}
+.ph-fill{height:100%;border-radius:999px;background:var(--accent)}
+.ph-fill.done{background:var(--up)}
+.ph-val{text-align:right;color:var(--t3);font-size:11px}
+
+/* Band 3: Liegengeblieben + 2-Column Zuletzt bearbeitet */
+.st-row{
+  height:58px;display:grid;grid-template-columns:14px minmax(0,1fr) auto;
+  align-items:center;gap:9px;padding:0 14px;border-bottom:1px solid var(--line);
+}
+.st-row:last-child{border-bottom:0}
+.st-row:hover{background:var(--hover)}
+.age{font-size:11px;font-weight:500;color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid color-mix(in srgb,var(--warn) 25%,transparent);border-radius:4px;padding:1px 6px;white-space:nowrap}
+
+.rec-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  flex:1;
+}
+.rec-col{display:flex;flex-direction:column}
+.rec-col:first-child{border-right:1px solid var(--line)}
+.rrow{
+  height:46px;display:grid;grid-template-columns:14px 34px minmax(0,1fr) 54px;
+  align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid var(--line);font-size:12px;
+}
+.rrow:last-child{border-bottom:0}
+.rrow:hover{background:var(--hover)}
+.rrow .rc{font-size:11px;font-weight:600;color:var(--t3)}
+.rrow .rt{color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow:hover .rt{color:var(--t1)}
+.rrow .tm{text-align:right;color:var(--t3);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="canvas" data-theme="dark">
+  <aside class="side">
+    <div class="ws"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="lbl">netdeck</span></div>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Start</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Ping-Monitor</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></svg><span class="lbl">Bandbreitenrechner</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg><span class="lbl">MAC-Abgleich</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></svg><span class="lbl">Bestandesaufnahme</span></a>
+    <a class="it on" href="dashboard-c.html"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="lbl">Desk</span><span class="cnt">2</span></a>
+    <div class="foot">
+      <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Einstellungen</span></a>
+      <div class="ver">Version 0.5.0</div>
+    </div>
+  </aside>
+
+  <section class="inset">
+    <header class="hdr">
+      <button class="btn sq tg sel" title="Seitenleiste: Symbole oder Text · Ctrl+B"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <div class="crumb"><b>Desk</b></div>
+      <span class="vsep"></span>
+      <nav class="tabs">
+        <a class="vt on" href="dashboard-c.html">Übersicht</a>
+        <a class="vt" href="notes.html">Notizen <span class="num">28</span></a>
+        <a class="vt" href="tasks.html">Tasks <span class="num">11</span></a>
+      </nav>
+      <div class="spacer"></div>
+      <span style="color:var(--t2);font-size:12px;margin-right:6px">Do, 17. Dez 2026</span>
+      <span class="kbd">Alt+Q</span>
+      <a class="btn out" href="editor.html"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Notiz</a>
+      <button class="btn pri"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Task <span class="kbd">Alt+N</span></button>
+    </header>
+
+    <div class="deck">
+      <!-- BAND 1: Urgent Today (Fokus | Nachfassen) -->
+      <div class="band band-1">
+        <section class="cell fokus-cell" id="blk-fokus">
+          <button class="chdr" data-toggle="blk-fokus">
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg>
+            <span>Fokus</span>
+            <span class="cnt">4</span>
+            <span class="r">Priorität heute</span>
+          </button>
+          <div class="cell-body">
+            <div class="frow">
+              <button class="chk" data-chk><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+              <div class="fcol"><a class="ft" href="editor.html">Wartungsfenster mit Standortleitung bestätigen</a><span class="fm">Core-Migration Standort West · Vorbereitung · CHA-1234</span></div>
+              <span class="cust">KNT</span>
+              <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg>
+            </div>
+            <div class="frow">
+              <button class="chk" data-chk><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+              <div class="fcol"><a class="ft" href="editor.html">PoE-Budget auf sw-dist-02 (192.0.2.22) nachrechnen</a><span class="fm">WLAN-Ausbau Lagerhalle Nord · Allgemein · SR-5712</span></div>
+              <span class="cust">BLU</span>
+              <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg>
+            </div>
+            <div class="frow">
+              <button class="chk wait" data-chk><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 8.5V12l2.5 1.5"/></svg></button>
+              <div class="fcol"><a class="ft" href="editor.html">Firewall-Regelwerk für Standort Ost freigeben</a><span class="fm">Task-Notiz · Wartend · Nachfassen Mo, 21.12. · SR-5678</span></div>
+              <span class="cust">KNT</span>
+              <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg>
+            </div>
+            <div class="frow">
+              <button class="chk" data-chk><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+              <div class="fcol"><span class="ft">SSH-Schlüssel für Jump-Host 192.0.2.5 rotieren</span><span class="fm">Tagesnotiz 17.12.2026 · Ohne Kunde</span></div>
+              <span class="cust daily">Heute</span>
+              <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg>
+            </div>
+          </div>
+        </section>
+
+        <section class="cell" id="blk-follow">
+          <button class="chdr" data-toggle="blk-follow">
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="i sm" style="color:var(--warn)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>Nachfassen</span>
+            <span class="cnt">3</span>
+            <span class="r"><span class="pill-due">2 fällig</span></span>
+          </button>
+          <div class="cell-body">
+            <a class="nfrow overdue" href="editor.html">
+              <svg class="i sm" style="color:var(--down)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>
+              <div class="fcol"><span class="ft">SFP+ Transceiver beim Lieferanten nachfassen</span><span class="fm">KNT · CHA-1234 · T. Meier</span></div>
+              <span class="badge overdue">15.12. · 2 T. überfällig</span>
+            </a>
+            <a class="nfrow today" href="editor.html">
+              <svg class="i sm" style="color:var(--warn)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <div class="fcol"><span class="ft">Freigabe VLAN 420 für Lager-Scanner abholen</span><span class="fm">ORX · SR-5690 · L. Brunner</span></div>
+              <span class="badge today">Heute fällig</span>
+            </a>
+            <a class="nfrow later" href="editor.html">
+              <svg class="i sm" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <div class="fcol"><span class="ft">Firewall-Regelwerk für Standort Ost freigeben</span><span class="fm">KNT · SR-5678 · M. Keller</span></div>
+              <span class="badge later">Mo, 21.12.</span>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <!-- BAND 2: Active Workspace (Tagesnotiz | Aktive Projekte) -->
+      <div class="band band-2">
+        <section class="cell" id="blk-daily">
+          <div class="daily-hdr">
+            <button class="daily-btn" data-toggle="blk-daily">
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <svg class="i sm" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>Tagesnotiz</span>
+            </button>
+            <div class="day-nav">
+              <button title="Vorherige Tagesnotiz">‹</button>
+              <span class="dlabel">Do, 17.12.2026</span>
+              <button title="Nächste Tagesnotiz">›</button>
+            </div>
+            <span class="today-tag">Heute</span>
+            <span class="kbd">Alt+Q</span>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+              <span class="save-st"><i></i>Gespeichert</span>
+              <span class="vim-tag">VIM · NORMAL</span>
+            </div>
+          </div>
+          <div class="cell-body d-editor">
+            <div class="md-h"><span class="md-t">08:35</span> Call mit M. Keller (KNT)</div>
+            <p class="md-p">Uplink auf <span class="md-c">sw-core-01</span> (<span class="md-c">192.0.2.10</span>) Interface <span class="md-c">Te1/1/4</span> läuft nach SFP-Tausch ohne CRC-Fehler. Wartungsfenster Standort West provisorisch <strong>Sa 06:00–09:00</strong>.</p>
+            <div class="md-task done"><span class="chk checked"><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg></span><span>BGP-Peers auf rt-wan-01 kontrollieren</span></div>
+            <div class="md-task"><span class="chk"></span><span>SSH-Schlüssel für Jump-Host <span class="md-c">192.0.2.5</span> rotieren<svg class="star-inline" viewBox="0 0 24 24" fill="currentColor" aria-label="Fokus-Stern"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg></span></div>
+            <div class="md-task"><span class="chk"></span><span>netdeck Backup-Pfad auf neuem Laptop prüfen</span></div>
+
+            <div class="md-h" style="margin-top:4px"><span class="md-t">11:10</span> PoE-Budget BLU Lagerhalle Nord</div>
+            <pre class="md-pre"><span class="hl">sw-dist-02# show power inline | include Gi1/0/1</span>
+Gi1/0/14  auto   <span class="ok">on</span>   24.8W  AP-2OG-07   Class 4   |  Restbudget: 112 W
+Gi1/0/15  auto   <span class="ok">on</span>   18.2W  AP-2OG-08   Class 4   |  Reserve-PSU einplanen</pre>
+            <p class="md-p">L. Brunner (ORX) wegen <strong>VLAN 420</strong> nicht erreicht – Erinnerung bleibt auf heute.</p>
+            <div class="md-cur"><span class="md-syn">- [ ] </span>Rückruf an S. Weber wegen <span class="md-syn">**</span>SR-5712<span class="md-syn">**</span> (Kanalplan Lager)<span class="caret"></span></div>
+          </div>
+        </section>
+
+        <section class="cell" id="blk-proj">
+          <button class="chdr" data-toggle="blk-proj">
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="i sm" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>
+            <span>Aktive Projekte</span>
+            <span class="cnt">2</span>
+            <span class="r">Phasen-Fortschritt</span>
+          </button>
+          <div class="cell-body">
+            <a class="pblk" href="editor.html">
+              <div class="ptop"><span class="cust">KNT</span><span class="pname">Core-Migration Standort West</span><span class="pcount">23 / 48<span>48 %</span></span></div>
+              <div class="ph-bars">
+                <div class="ph-row"><span class="ph-lbl done">✓ Planung</span><div class="ph-track"><div class="ph-fill done" style="width:100%"></div></div><span class="ph-val">8 / 8</span></div>
+                <div class="ph-row"><span class="ph-lbl">Vorbereitung</span><div class="ph-track"><div class="ph-fill" style="width:86%"></div></div><span class="ph-val">12 / 14</span></div>
+                <div class="ph-row"><span class="ph-lbl">Migration</span><div class="ph-track"><div class="ph-fill" style="width:17%"></div></div><span class="ph-val">3 / 18</span></div>
+                <div class="ph-row"><span class="ph-lbl">Nacharbeit</span><div class="ph-track"><div class="ph-fill" style="width:0%"></div></div><span class="ph-val">0 / 8</span></div>
+              </div>
+            </a>
+            <a class="pblk" href="editor.html">
+              <div class="ptop"><span class="cust">BLU</span><span class="pname">WLAN-Ausbau Lagerhalle Nord</span><span class="pcount">9 / 14<span>64 %</span></span></div>
+              <div class="ph-bars">
+                <div class="ph-row"><span class="ph-lbl done">✓ Ausleuchtung</span><div class="ph-track"><div class="ph-fill done" style="width:100%"></div></div><span class="ph-val">4 / 4</span></div>
+                <div class="ph-row"><span class="ph-lbl">Verkabelung</span><div class="ph-track"><div class="ph-fill" style="width:83%"></div></div><span class="ph-val">5 / 6</span></div>
+                <div class="ph-row"><span class="ph-lbl">Inbetriebnahme</span><div class="ph-track"><div class="ph-fill" style="width:0%"></div></div><span class="ph-val">0 / 4</span></div>
+              </div>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <!-- BAND 3: Maintenance & History (Liegengeblieben | Zuletzt bearbeitet 2-col) -->
+      <div class="band band-3">
+        <section class="cell" id="blk-stale">
+          <button class="chdr" data-toggle="blk-stale">
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="i sm" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3h14M5 21h14M7 3v4l5 5 5-5V3M7 21v-4l5-5 5 5v4"/></svg>
+            <span>Liegengeblieben</span>
+            <span class="cnt">3</span>
+            <span class="r">≥ 14 Tage</span>
+          </button>
+          <div class="cell-body">
+            <a class="st-row" href="editor.html">
+              <svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg>
+              <div class="fcol"><span class="ft">NTP-Stratum-Konzept bereinigen</span><span class="fm">ORX · 3 offene Tasks</span></div>
+              <span class="age">19 Tage</span>
+            </a>
+            <a class="st-row" href="editor.html">
+              <svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+              <div class="fcol"><span class="ft">Ersatz-Netzteil sw-core-01 abklären</span><span class="fm">VER · Task-Notiz · offen</span></div>
+              <span class="age">24 Tage</span>
+            </a>
+            <a class="st-row" href="editor.html">
+              <svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg>
+              <div class="fcol"><span class="ft">TACACS+ Fallback-Profil dokumentieren</span><span class="fm">KNT · 1 offener Task</span></div>
+              <span class="age">16 Tage</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="cell" id="blk-recent">
+          <button class="chdr" data-toggle="blk-recent">
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="i sm" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+            <span>Zuletzt bearbeitet</span>
+            <span class="cnt">10</span>
+            <span class="r">Notizen &amp; Task-Notizen</span>
+          </button>
+          <div class="cell-body rec-grid">
+            <div class="rec-col">
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">KNT</span><span class="rt">Core-Migration Standort West</span><span class="tm">14:18</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">BLU</span><span class="rt">WLAN-Ausbau Lagerhalle Nord</span><span class="tm">11:24</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="rc">KNT</span><span class="rt">SFP+ Transceiver beim Lieferanten nachfassen</span><span class="tm">09:42</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">ORX</span><span class="rt">BGP-Failover Testprotokoll rt-wan-01</span><span class="tm">Gestern</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="rc">KNT</span><span class="rt">Firewall-Regelwerk für Standort Ost freigeben</span><span class="tm">Gestern</span></a>
+            </div>
+            <div class="rec-col">
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">VER</span><span class="rt">Switch-Stack Firmware 17.12 Abnahme</span><span class="tm">15.12.</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="rc">ORX</span><span class="rt">Freigabe VLAN 420 für Lager-Scanner abholen</span><span class="tm">14.12.</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">BLU</span><span class="rt">DHCP-Relay Anpassung Subnetz 192.0.2.0/24</span><span class="tm">11.12.</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">KNT</span><span class="rt">SNMPv3 Monitoring-Template neue Core-Switche</span><span class="tm">09.12.</span></a>
+              <a class="rrow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="rc">VER</span><span class="rt">Patchliste Rack B2 Dokumentation</span><span class="tm">06.12.</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const el = document.getElementById(btn.dataset.toggle);
+    if (el) el.classList.toggle('collapsed');
+  });
+});
+document.querySelectorAll('[data-chk]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('checked');
+    btn.closest('.frow')?.classList.toggle('done');
+  });
+});
+</script>
+</body>
+</html>

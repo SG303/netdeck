@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>netdeck – Desk · Notizen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --chrome:#101113;
+  --surface:#17181b;
+  --raised:#1d1e22;
+  --hover:#202126;
+  --well:#131417;
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.12);
+  --t1:#e8e9ec;
+  --t2:#9c9ea7;
+  --t3:#6f727b;
+  --up:#4cb782;
+  --down:#ef5f5a;
+  --warn:#e0a643;
+  --star:#e5b54c;
+  --accent:#6c8cf5;
+  --on-accent:#fff;
+  --mono:"Cascadia Mono","SF Mono",Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#060708;display:flex;justify-content:center;min-height:100vh}
+.canvas{
+  width:1440px;height:900px;background:var(--chrome);color:var(--t1);
+  display:grid;grid-template-columns:224px 1fr;overflow:hidden;
+  font:400 13px/1.4 "Inter",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11";-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+.i{width:16px;height:16px;flex:none}
+.i.sm{width:14px;height:14px}
+.i.xs{width:13px;height:13px}
+
+/* Sidebar */
+.side{display:flex;flex-direction:column;padding:10px 8px 12px 10px;gap:1px;min-width:0}
+.ws{display:flex;align-items:center;gap:9px;height:36px;padding:0 8px;font-weight:600;font-size:13.5px;margin-bottom:10px}
+.mark{width:20px;height:20px;border-radius:5px;background:var(--raised);border:1px solid var(--line-strong);
+  display:grid;grid-template-columns:repeat(3,3px);gap:2px;place-content:center}
+.mark i{width:3px;height:3px;border-radius:.5px;background:var(--t3)}
+.mark i:nth-child(2),.mark i:nth-child(6){background:var(--up)}
+.it{height:30px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:6px;color:var(--t2);font-weight:500;min-width:0}
+.it:hover{background:var(--hover)}
+.it .i{color:var(--t3)}
+.it.on{background:var(--raised);color:var(--t1)}
+.it.on .i{color:var(--t1)}
+.it .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .cnt{margin-left:auto;color:var(--warn);font-weight:500;font-size:12px}
+.foot{margin-top:auto}
+.ver{color:var(--t3);font-size:12px;padding:8px 8px 0}
+
+/* Inset */
+.inset{
+  margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.hdr{
+  height:46px;flex:none;display:flex;align-items:center;gap:8px;
+  padding:0 14px 0 18px;border-bottom:1px solid var(--line);
+}
+.tg{margin-left:-4px;margin-right:2px}
+.crumb b{color:var(--t1);font-weight:600}
+.vsep{width:1px;height:18px;background:var(--line-strong);margin:0 4px}
+.tabs{display:inline-flex;align-items:center;gap:2px}
+.vt{height:26px;padding:0 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-weight:500;border:1px solid transparent}
+.vt:hover{color:var(--t1)}
+.vt.on{color:var(--t1);background:var(--raised);border-color:var(--line-strong)}
+.vt .num{color:var(--t3);font-size:11.5px;font-weight:400}
+.spacer{flex:1}
+.btn{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;color:var(--t2);font-weight:500;font-size:12.5px;white-space:nowrap;border:1px solid transparent}
+.btn:hover{background:var(--hover);color:var(--t1)}
+.btn.out{border-color:var(--line-strong);color:var(--t1)}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.sq{width:28px;padding:0;justify-content:center}
+.btn.sel{color:var(--t1);background:var(--raised)}
+.btn.pri .kbd{color:rgba(255,255,255,.88);border-color:rgba(255,255,255,.28)}
+.kbd{font-family:var(--mono);font-size:10.5px;color:var(--t3);border:1px solid var(--line-strong);border-radius:4px;padding:0 4px;line-height:16px}
+
+/* Search bar */
+.search-bar{
+  height:48px;flex:none;display:flex;align-items:center;gap:12px;
+  padding:0 18px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--raised) 35%,var(--surface));
+}
+.search-box{
+  flex:1;max-width:560px;height:32px;display:flex;align-items:center;gap:8px;
+  padding:0 8px 0 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line-strong));
+  background:var(--chrome);
+}
+.search-box input{
+  flex:1;background:none;border:0;outline:none;color:var(--t1);font-size:13px;font-family:var(--mono);
+}
+.search-clear{
+  height:20px;padding:0 6px;border-radius:4px;font-size:11.5px;color:var(--t2);
+  background:var(--raised);display:inline-flex;align-items:center;gap:4px;
+}
+.search-clear:hover{color:var(--t1);background:var(--hover)}
+.search-hint{font-size:12px;color:var(--t3);display:flex;align-items:center;gap:8px}
+.search-hint code{font-family:var(--mono);font-size:11.5px;color:var(--t2);background:var(--raised);padding:1px 5px;border-radius:4px}
+
+/* Filter toolbar */
+.fbar{
+  height:40px;flex:none;display:flex;align-items:center;gap:8px;
+  padding:0 18px;border-bottom:1px solid var(--line);
+}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:6px;padding:2px;gap:2px;background:var(--chrome)}
+.seg button{padding:1px 9px;border-radius:4px;color:var(--t2);font-weight:500;font-size:12px;line-height:20px}
+.seg button:hover{color:var(--t1)}
+.seg button.on{background:var(--raised);color:var(--t1)}
+.fchip{
+  height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;
+  border-radius:6px;border:1px solid var(--line-strong);color:var(--t2);font-size:12px;font-weight:500;
+}
+.fchip:hover{background:var(--hover);color:var(--t1)}
+.fchip.active{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 11%,transparent);color:var(--t1)}
+.fchip b{color:var(--t1);font-weight:500}
+.sort-lbl{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--t3);font-size:12px}
+.sort-lbl b{color:var(--t2);font-weight:500}
+
+/* List header */
+.grp{
+  height:32px;flex:none;display:flex;align-items:center;gap:10px;
+  padding:0 18px;background:var(--raised);border-bottom:1px solid var(--line);
+  font-size:12px;font-weight:500;color:var(--t2);
+}
+.grp b{color:var(--t1);font-weight:600}
+.grp .r{margin-left:auto;color:var(--t3);font-weight:400}
+
+/* Result rows with snippets */
+.nlist{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.nrow{
+  padding:11px 18px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.nrow:hover{background:var(--hover)}
+.nrow-top{
+  display:grid;
+  grid-template-columns:18px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+}
+.ntitle-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.ntitle{font-weight:600;font-size:13.5px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kind-pill{
+  font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;white-space:nowrap;
+  background:var(--raised);border:1px solid var(--line-strong);color:var(--t2);
+}
+.kind-pill.task{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.kind-pill.proj{color:var(--up);border-color:color-mix(in srgb,var(--up) 35%,transparent);background:color-mix(in srgb,var(--up) 10%,transparent)}
+.kind-pill.daily{color:var(--star);border-color:color-mix(in srgb,var(--star) 35%,transparent);background:color-mix(in srgb,var(--star) 10%,transparent)}
+
+.nmeta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t3);white-space:nowrap}
+.cust{
+  display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;
+  font-size:11px;font-weight:600;background:var(--raised);border:1px solid var(--line-strong);color:var(--t2);
+}
+.ticket{font-family:var(--mono);font-size:11.5px;color:var(--t2)}
+.st-pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2)}
+.st-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.st-dot.active{background:var(--up)}
+.st-dot.wait{background:var(--warn)}
+.st-dot.closed{background:var(--t3)}
+.mtime{width:86px;text-align:right;color:var(--t3)}
+
+.snippet{
+  padding-left:28px;
+  font-size:12.5px;
+  line-height:1.5;
+  color:var(--t2);
+  max-width:980px;
+}
+.snippet mark{
+  background:color-mix(in srgb,var(--accent) 24%,transparent);
+  color:var(--t1);
+  border-radius:3px;
+  padding:0 3px;
+  font-weight:500;
+}
+.snippet code{font-family:var(--mono);font-size:11.5px;color:var(--t1)}
+
+/* Compact list mode (when search cleared) */
+.compact-list{display:none;flex:1;min-height:0;overflow:hidden;flex-direction:column}
+.crow{
+  height:40px;display:grid;
+  grid-template-columns:18px minmax(0,1fr) 74px 56px 96px 88px 86px;
+  align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);
+}
+.crow:hover{background:var(--hover)}
+.crow .ctitle{font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.crow .tr{text-align:right;color:var(--t3);font-size:12px}
+
+.footbar{
+  height:30px;flex:none;margin-top:auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;border-top:1px solid var(--line);background:var(--well);font-size:11.5px;color:var(--t3);
+}
+</style>
+</head>
+<body>
+<div class="canvas" data-theme="dark">
+  <aside class="side">
+    <div class="ws"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="lbl">netdeck</span></div>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Start</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Ping-Monitor</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></svg><span class="lbl">Bandbreitenrechner</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg><span class="lbl">MAC-Abgleich</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></svg><span class="lbl">Bestandesaufnahme</span></a>
+    <a class="it on" href="dashboard-a.html"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="lbl">Desk</span><span class="cnt">2</span></a>
+    <div class="foot">
+      <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Einstellungen</span></a>
+      <div class="ver">Version 0.5.0</div>
+    </div>
+  </aside>
+
+  <section class="inset">
+    <header class="hdr">
+      <button class="btn sq tg sel" title="Seitenleiste: Symbole oder Text · Ctrl+B"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <div class="crumb"><b>Desk</b></div>
+      <span class="vsep"></span>
+      <nav class="tabs">
+        <a class="vt" href="dashboard-a.html">Übersicht</a>
+        <a class="vt on" href="notes.html">Notizen <span class="num">28</span></a>
+        <a class="vt" href="tasks.html">Tasks <span class="num">11</span></a>
+      </nav>
+      <div class="spacer"></div>
+      <a class="btn out" href="editor.html"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Neue Notiz</a>
+      <button class="btn pri"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Task <span class="kbd">Alt+N</span></button>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="search-bar">
+      <div class="search-box">
+        <svg class="i sm" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qInput" type="text" value="sw-core-01" aria-label="Notizen durchsuchen">
+        <button class="search-clear" id="toggleSearch" title="Suche leeren und alle Notizen anzeigen">× Leeren</button>
+      </div>
+      <div class="search-hint">
+        <span>Volltextsuche (ab 3 Zeichen): findet Teilstrings wie <code>0.2.1</code>, <code>Gi1/0/1</code>, <code>CHA-1234</code></span>
+      </div>
+    </div>
+
+    <!-- Filters: kind, type, status, customer, project -->
+    <div class="fbar">
+      <div class="seg" role="group" aria-label="Art filtern">
+        <button class="on">Alle</button>
+        <button>Notizen</button>
+        <button>Task-Notizen</button>
+        <button>Tagesnotizen</button>
+      </div>
+      <span class="vsep" style="height:16px"></span>
+      <button class="fchip">Typ: <b>Alle</b> <svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="fchip">Status: <b>Alle offenen</b> <svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="fchip">Kunde: <b>Alle</b> <svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="fchip" id="projFilter">
+        <svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/></svg>
+        Nur Projekte
+      </button>
+      <span class="sort-lbl">Sortiert nach <b>Zuletzt bearbeitet ↓</b></span>
+    </div>
+
+    <div class="grp" id="grpBar">
+      <span>Suchtreffer für <b>«sw-core-01»</b> · 6 Einträge</span>
+      <span class="r">Inkl. Tagesnotizen · Neueste zuerst</span>
+    </div>
+
+    <!-- Search Results with ~30-word Highlighted Snippets -->
+    <div class="nlist" id="searchResults">
+      <a class="nrow" href="editor.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--up)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">Core-Migration Standort West</span>
+            <span class="kind-pill proj">Projekt · 23/48</span>
+          </div>
+          <div class="nmeta">
+            <span class="cust">KNT</span>
+            <span class="ticket">CHA · CHA-1234</span>
+            <span class="st-pill"><span class="st-dot active"></span>Aktiv</span>
+            <span class="mtime">Heute 14:18</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … BGP-Nachbarschaft auf <mark>sw-core-01</mark> (<code>192.0.2.10</code>) und Interface <code>Te1/1/4</code> vor dem Wartungsfenster prüfen. Redundanter Pfad über <code>sw-core-02</code> (<code>192.0.2.11</code>) ist bereits vorbereitet und liefert stabile Lichtpegel von −2,4 dBm …
+        </p>
+      </a>
+
+      <a class="nrow" href="dashboard-a.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--star)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">Tagesnotiz 17.12.2026</span>
+            <span class="kind-pill daily">Tagesnotiz</span>
+          </div>
+          <div class="nmeta">
+            <span style="color:var(--t3)">Ohne Kunde</span>
+            <span class="mtime">Heute 14:15</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … 08:35 Call mit M. Keller (KNT): Uplink auf <mark>sw-core-01</mark> (<code>192.0.2.10</code>) Interface <code>Te1/1/4</code> läuft nach dem SFP-Tausch ohne CRC-Fehler. Wartungsfenster für Standort West bleibt provisorisch auf Samstag 06:00–09:00 …
+        </p>
+      </a>
+
+      <a class="nrow" href="editor.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">SFP+ Transceiver beim Lieferanten nachfassen</span>
+            <span class="kind-pill task">Task-Notiz</span>
+          </div>
+          <div class="nmeta">
+            <span class="cust">KNT</span>
+            <span class="ticket">CHA-1234</span>
+            <span class="st-pill" style="color:var(--down)"><span class="st-dot wait" style="background:var(--down)"></span>Wartend · 15.12.</span>
+            <span class="mtime">Heute 09:42</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … Zwei 10GBASE-LR Module für <mark>sw-core-01</mark> (Slot 1, Ports <code>Te1/1/4</code> und <code>Te1/1/5</code>) wurden am 08.12. bestellt. T. Meier wollte Versandbestätigung schicken, bisher keine Rückmeldung erhalten …
+        </p>
+      </a>
+
+      <a class="nrow" href="editor.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">SNMPv3 Monitoring-Template neue Core-Switche</span>
+            <span class="kind-pill">Notiz</span>
+          </div>
+          <div class="nmeta">
+            <span class="cust">KNT</span>
+            <span class="ticket">SR · SR-5640</span>
+            <span class="st-pill"><span class="st-dot active"></span>Aktiv</span>
+            <span class="mtime">09.12.2026</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … Standard-Konfiguration für AuthPriv (SHA-256 / AES-128) getestet auf <mark>sw-core-01</mark> und <code>sw-core-02</code>. Polling-Intervall auf 60 Sekunden gesetzt; Trap-Ziel zeigt auf Management-Server <code>192.0.2.50</code> …
+        </p>
+      </a>
+
+      <a class="nrow" href="editor.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">Ersatz-Netzteil <mark style="background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--t1);border-radius:3px;padding:0 2px">sw-core-01</mark> abklären</span>
+            <span class="kind-pill task">Task-Notiz</span>
+          </div>
+          <div class="nmeta">
+            <span class="cust">VER</span>
+            <span class="ticket">SR-5591</span>
+            <span class="st-pill"><span class="st-dot active" style="background:var(--accent)"></span>Offen</span>
+            <span class="mtime">23.11.2026</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … PSU 2 im Chassis von <mark>sw-core-01</mark> meldete am 22.11. Lüfter-Warnung (<code>FAN_LOW_RPM</code>). Seriennummer notiert, RMA-Status beim Hersteller prüfen und kaltes Ersatzgerät ins Lager legen …
+        </p>
+      </a>
+
+      <a class="nrow" href="editor.html">
+        <div class="nrow-top">
+          <svg class="i sm" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg>
+          <div class="ntitle-wrap">
+            <span class="ntitle">Abnahmeprotokoll Core-Redundanz Q3</span>
+            <span class="kind-pill">Notiz</span>
+          </div>
+          <div class="nmeta">
+            <span class="cust">KNT</span>
+            <span class="ticket">CHA · CHA-1102</span>
+            <span class="st-pill"><span class="st-dot closed"></span>Abgeschlossen</span>
+            <span class="mtime">18.09.2026</span>
+          </div>
+        </div>
+        <p class="snippet">
+          … Failover-Test durch gezieltes Trennen des Primär-Uplinks auf <mark>sw-core-01</mark>: Konvergenzzeit 140 ms, kein Paketverlust bei VoIP-Testanrufen. Protokoll durch M. Keller visiert und archiviert …
+        </p>
+      </a>
+    </div>
+
+    <!-- Unfiltered compact list (toggled when clearing search) -->
+    <div class="compact-list" id="allNotes">
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--up)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/></svg><span class="ctitle">Core-Migration Standort West <span class="kind-pill proj">Projekt · 23/48</span></span><span class="cust">KNT</span><span class="ticket">CHA</span><span class="ticket">CHA-1234</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">Heute 14:18</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--up)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/></svg><span class="ctitle">WLAN-Ausbau Lagerhalle Nord <span class="kind-pill proj">Projekt · 9/14</span></span><span class="cust">BLU</span><span class="ticket">SR</span><span class="ticket">SR-5712</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">Heute 11:24</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="ctitle">SFP+ Transceiver beim Lieferanten nachfassen <span class="kind-pill task">Task-Notiz</span></span><span class="cust">KNT</span><span class="ticket">—</span><span class="ticket">CHA-1234</span><span class="st-pill" style="color:var(--down)"><span class="st-dot wait" style="background:var(--down)"></span>Wartend</span><span class="tr">Heute 09:42</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="ctitle">BGP-Failover Testprotokoll rt-wan-01</span><span class="cust">ORX</span><span class="ticket">CHA</span><span class="ticket">CHA-1289</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">Gestern</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="ctitle">Firewall-Regelwerk für Standort Ost freigeben <span class="kind-pill task">Task-Notiz</span></span><span class="cust">KNT</span><span class="ticket">—</span><span class="ticket">SR-5678</span><span class="st-pill"><span class="st-dot wait"></span>Wartend</span><span class="tr">Gestern</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="ctitle">Switch-Stack Firmware 17.12 Abnahme</span><span class="cust">VER</span><span class="ticket">CHA</span><span class="ticket">CHA-1271</span><span class="st-pill"><span class="st-dot closed"></span>Abgeschlossen</span><span class="tr">15.12.2026</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span class="ctitle">Freigabe VLAN 420 für Lager-Scanner abholen <span class="kind-pill task">Task-Notiz</span></span><span class="cust">ORX</span><span class="ticket">—</span><span class="ticket">SR-5690</span><span class="st-pill" style="color:var(--warn)"><span class="st-dot wait"></span>Wartend</span><span class="tr">14.12.2026</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="ctitle">DHCP-Relay Anpassung Subnetz 192.0.2.0/24</span><span class="cust">BLU</span><span class="ticket">SR</span><span class="ticket">SR-5662</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">11.12.2026</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="ctitle">SNMPv3 Monitoring-Template neue Core-Switche</span><span class="cust">KNT</span><span class="ticket">SR</span><span class="ticket">SR-5640</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">09.12.2026</span></a>
+      <a class="crow" href="editor.html"><svg class="i xs" style="color:var(--t3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/></svg><span class="ctitle">NTP-Stratum-Konzept bereinigen</span><span class="cust">ORX</span><span class="ticket">SR</span><span class="ticket">SR-5584</span><span class="st-pill"><span class="st-dot active"></span>Aktiv</span><span class="tr">28.11.2026</span></a>
+    </div>
+
+    <div class="footbar">
+      <span>Tagesnotizen erscheinen in der Liste nur mit Filter «Tagesnotizen» oder als Suchtreffer.</span>
+      <span><span class="kbd">Alt+Q</span> Tagesnotiz · <span class="kbd">Alt+N</span> Neuer Task</span>
+    </div>
+  </section>
+</div>
+<script>
+const btn = document.getElementById('toggleSearch');
+const inp = document.getElementById('qInput');
+const sr = document.getElementById('searchResults');
+const all = document.getElementById('allNotes');
+const grp = document.getElementById('grpBar');
+let showingSearch = true;
+btn.addEventListener('click', () => {
+  showingSearch = !showingSearch;
+  if (showingSearch) {
+    inp.value = 'sw-core-01';
+    btn.textContent = '× Leeren';
+    sr.style.display = 'flex';
+    all.style.display = 'none';
+    grp.innerHTML = '<span>Suchtreffer für <b>«sw-core-01»</b> · 6 Einträge</span><span class="r">Inkl. Tagesnotizen · Neueste zuerst</span>';
+  } else {
+    inp.value = '';
+    inp.placeholder = 'Titel, Felder oder Text durchsuchen …';
+    btn.textContent = 'Beispiel-Suche';
+    sr.style.display = 'none';
+    all.style.display = 'flex';
+    grp.innerHTML = '<span>Alle Notizen &amp; Task-Notizen · <b>28</b></span><span class="r">Tagesnotizen ausgeblendet · Neueste zuerst</span>';
+  }
+});
+document.getElementById('projFilter').addEventListener('click', e => {
+  e.currentTarget.classList.toggle('active');
+});
+</script>
+</body>
+</html>

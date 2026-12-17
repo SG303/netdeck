@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de-CH" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Tagesnotiz – Desk · netdeck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&amp;display=swap">
+<style>
+:root {
+  color-scheme:dark;
+  --chrome:#101113; --surface:#17181b; --raised:#1d1e22; --hover:#202126;
+  --line:rgb(255 255 255/.075); --edge:rgb(255 255 255/.13);
+  --ink:#e8e9ec; --sub:#a3a6b0; --quiet:#868a96; --up:#4cb782; --down:#ef756e;
+  --warn:#e0a643; --accent:#6c8cf5; --link:#91aaff;
+}
+[data-theme=light] {
+  color-scheme:light;
+  --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+  --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+  --ink:#1a1c21; --sub:#5d616b; --quiet:#70747f; --up:#1f8a55; --down:#c03a35;
+  --warn:#a25805; --accent:#4166e0; --link:#355ac7;
+}
+* {box-sizing:border-box; margin:0}
+body {width:1440px; height:900px; display:grid; grid-template-columns:224px 1fr;
+  background:var(--chrome); color:var(--ink); font:400 13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11"; -webkit-font-smoothing:antialiased}
+.i {width:16px; height:16px; flex:none; stroke:currentColor; stroke-width:1.65;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle}
+a {color:inherit; text-decoration:none}
+button,input,select {font:inherit; color:inherit; background:none; border:0; padding:0}
+button,a[href],select,summary,input[type=checkbox],label {cursor:pointer}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+button,.button,kbd,.flex,header,nav,summary,aside a,.brand,.pair {display:flex; align-items:center; gap:8px}
+aside {display:flex; flex-direction:column; padding:10px 8px 12px 10px; gap:1px}
+.brand {height:36px; padding:0 8px; font-size:13.5px; font-weight:600; margin-bottom:10px; gap:9px}
+aside a {height:30px; padding:0 8px; gap:10px; color:var(--sub); border-radius:6px; font-weight:500}
+aside a .i {color:var(--quiet)}
+aside .active {background:var(--raised); color:var(--ink)}
+aside .active .i {color:inherit}
+aside a:last-of-type {margin-top:auto}
+aside small {padding:5px 0 0 34px; color:var(--quiet); font-size:11px}
+main {margin:8px 8px 8px 0; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden}
+header {height:52px; padding:0 14px; border-bottom:1px solid var(--line); flex:none}
+header strong {font-size:14px; letter-spacing:-.3px; font-weight:600}
+nav {height:100%; margin-left:15px; gap:4px}
+nav a {height:100%; display:grid; align-items:center; padding:0 12px; position:relative; font-weight:500; color:var(--sub)}
+nav a[aria-current],nav a:hover {color:var(--ink)}
+nav a[aria-current]:after {content:""; position:absolute; inset:auto 9px -1px; height:2px; background:var(--accent)}
+button,.button {height:29px; padding:0 10px; border-radius:6px; font-size:12.5px; font-weight:500; gap:6px; white-space:nowrap}
+button:hover,.button:hover,aside a:hover {background:var(--hover)}
+.square {width:28px; justify-content:center; padding:0; color:var(--sub)}
+.out {border:1px solid var(--edge)}
+button.primary {color:#fff; background:var(--accent)}
+.primary kbd {border-color:#ffffff52; color:#fff; margin-left:4px}
+kbd {padding:0 5px; height:18px; border:1px solid var(--edge); border-radius:4px; color:var(--sub); font:500 11px Inter,system-ui,sans-serif}
+.end {margin-left:auto}
+.sub,small {color:var(--sub)}
+small {font-size:12px}
+.quiet {color:var(--quiet)}
+.good {color:var(--up)}
+.warn {color:var(--warn)}
+.late {color:var(--down)}
+.link {color:var(--link)}
+h1 {font-size:22px; font-weight:600; letter-spacing:-.65px; line-height:1.3}
+h2 {font-size:16px; font-weight:600; letter-spacing:-.35px}
+b {font-weight:550}
+summary {list-style:none; font-weight:600; letter-spacing:-.22px; font-size:15px; gap:9px}
+summary::-webkit-details-marker {display:none}
+summary>.i:first-child {width:14px; color:var(--quiet)}
+summary:hover>.i:first-child {color:var(--ink)}
+details:not([open])>summary>.i:first-child {transform:rotate(-90deg)}
+.count {color:var(--quiet); font-size:12px; font-weight:500; letter-spacing:0}
+input[type=checkbox] {appearance:none; width:15px; height:15px; flex:none; border:1.4px solid var(--quiet); border-radius:4px; display:grid; place-items:center}
+input[type=checkbox]:checked {background:var(--sub); border-color:transparent}
+input[type=checkbox]:checked:before {content:""; width:7px; height:4px; border:solid var(--surface); border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg)}
+input[type=checkbox]:hover {border-color:var(--accent)}
+.star {position:relative; display:grid; place-items:center; color:var(--quiet); height:26px; width:24px}
+.star input {position:absolute; opacity:0; inset:0; width:100%; height:100%}
+.star:has(:focus-visible) {outline:2px solid var(--accent)}
+.star input:checked+.i {color:var(--warn); fill:currentColor}
+code,pre,.mono {font-family:Consolas,"Liberation Mono",monospace}
+code {font-size:.93em; border-radius:4px; background:var(--line); padding:2px 5px}
+.tag {font-size:11px; font-weight:550; letter-spacing:.25px; color:var(--sub); line-height:18px; padding:0 5px; border:1px solid var(--edge); border-radius:4px}
+.split {display:grid; flex:1; min-height:0}
+.rail {border-left:1px solid var(--line); background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
+.scroll {overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent}
+.pair {gap:6px; font-size:12px; font-weight:450; letter-spacing:0}
+.pair .i {width:14px; height:14px}
+
+.phases {display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+.phase {display:flex; flex-direction:column; gap:7px}
+.phase small {display:flex; justify-content:space-between; font-size:12px}
+.phase small span {color:var(--ink)}
+.strip {display:flex; gap:3px}
+.strip i {flex:1; height:7px; border-radius:1.5px; background:var(--edge)}
+.strip .filled {background:var(--accent)}
+.strip.complete .filled {background:var(--up)}
+
+.grid {display:flex; flex-direction:column; flex:1; min-height:0}
+.split {grid-template-columns:59% 1fr}
+.column {padding:0 32px}
+.rail {padding:0 24px}
+details {padding-bottom:17px}
+details+details {border-top:1px solid var(--line)}
+details:not([open]) {padding-bottom:0}
+summary {height:53px}
+summary .end:hover {color:var(--link)}
+.daily {display:flex; flex-direction:column; padding-bottom:0}
+.daily summary {font-size:14px; font-weight:550}
+.daily kbd {margin-left:2px}
+.date {gap:10px; margin:5px 0 23px}
+.date .sub {font-size:21px; letter-spacing:-.6px; font-weight:400}
+.date .flex {gap:2px}
+.date button {border:1px solid var(--edge)}
+.journal {font-size:14px; line-height:1.7; letter-spacing:-.12px; caret-color:var(--link); outline:none}
+.entry {display:grid; grid-template-columns:79px 1fr; padding-bottom:20px; position:relative}
+.entry:not(:last-child):before {content:""; position:absolute; left:61px; top:16px; bottom:0; border-left:1px solid var(--edge)}
+.entry time {font-size:12px; color:var(--quiet); line-height:24px; position:relative}
+.entry+.entry time:before {position:absolute; content:""; top:0; left:61px; height:9px; border-left:1px solid var(--edge)}
+.entry time:after {position:absolute; content:""; left:58px; top:9px; width:5px; height:5px; border-radius:50%; border:1px solid var(--quiet)}
+.now time {color:var(--link)}
+.now time:after {background:var(--accent); border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}
+.entry p {margin-top:4px}
+.entry s {color:var(--quiet)}
+.entry:last-child {padding-bottom:0}
+.writing {height:27px}
+.journal:not(:focus) .writing span {border-left:2px solid var(--link)}
+.saved {height:43px; color:var(--quiet); font-size:11.5px}
+.project {display:block; padding:6px 0 19px}
+.project+.project {border-top:1px solid var(--line); padding-top:18px}
+.project .flex {gap:11px; font-size:14px; margin-bottom:12px}
+.project:hover b:first-of-type {color:var(--link)}
+.project .end {font-size:13px}
+.focusrow {display:grid; align-items:center; column-gap:12px; grid-template-columns:16px 1fr 24px; min-height:58px}
+.focusrow b {font-size:14px; letter-spacing:-.1px}
+.focusrow+.focusrow {border-top:1px solid var(--line)}
+.source {font-size:12px; color:var(--sub); display:flex; gap:8px; align-items:center}
+.source span {font-weight:550; font-size:11px; padding-right:8px; border-right:1px solid var(--edge)}
+.source:hover {color:var(--link)}
+.focusrow:has(>input:checked) b {text-decoration:line-through; color:var(--quiet)}
+.line {display:flex; align-items:center; height:34px; gap:11px; border-radius:5px; padding:0 6px; margin:0}
+.line:hover,.focusrow:hover {background:var(--hover)}
+.line small:not(.end) {min-width:29px; font-size:11.5px}
+.waiting .line {height:38px}
+.waiting .line .pair {width:75px; font-weight:550}
+.waiting .ink {color:var(--ink)}
+.waiting .line.late,.waiting .line.warn {background:color-mix(in srgb,currentColor 6%,transparent); margin-bottom:3px}
+.more {padding:0}
+.more summary {font-size:12px; color:var(--sub); height:32px; font-weight:450; letter-spacing:0}
+
+.column {display:flex; flex-direction:column}
+.daily[open] {flex:1}
+.daily[open]::details-content {display:flex; flex-direction:column; flex:1}
+.saved {margin-top:auto}
+.projects {padding:0 0 6px}
+.rail {padding-top:5px}
+.focus summary {font-size:18px; height:53px}
+.focusrow>input {grid-row:1/3}
+.focusrow b {align-self:end; padding-bottom:1px}
+.focusrow .star {grid-column:3; grid-row:1/3}
+.source {grid-row:2; grid-column:2; align-self:start; padding-top:2px}
+.stage,.ticket {display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></symbol>
+<symbol id="network" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="desk" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-10h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.4 7 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8zM14 3v6h5M8 13h8m-8 4h5"/></symbol>
+<symbol id="task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+</svg>
+<aside><div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17181b"/><path d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21" fill="none" stroke="#e8e9ec" stroke-width="3.6" stroke-linejoin="round"/><path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z" fill="#6c8cf5"/><path d="M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5"/></svg>
+netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#home"/></svg>Start</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#activity"/></svg>Ping-Monitor</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#gauge"/></svg>Bandbreitenrechner</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#network"/></svg>MAC-Abgleich</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clipboard"/></svg>Bestandesaufnahme</a>
+<a class="active" href="dashboard-a.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#settings"/></svg>Einstellungen</a>
+<small>Version 0.6.0</small></aside>
+<main>
+<header>
+<button class="square" title="Seitenleiste umschalten (Ctrl+B)" aria-label="Seitenleiste umschalten (Ctrl+B)"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-left"/></svg></button><strong>Desk</strong>
+<nav><a href="dashboard-a.html" aria-current="page">Dashboard</a><a href="notes.html">Notizen</a><a href="tasks.html">Tasks</a></nav>
+<span class="end"></span>
+<button class="out"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#edit"/></svg>Neue Notiz</button>
+<button class="primary"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Neuer Task <kbd>Alt+N</kbd></button>
+<button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
+</header>
+<div class="split"><div class="column scroll"><details open class="daily"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Tagesnotiz<kbd>Alt+Q</kbd></summary>
+
+<div class="date flex"><h1>Donnerstag, 17. Dezember</h1><span class="sub">2026</span>
+<div class="end flex"><button class="square" title="Vorheriger Tag" aria-label="Vorheriger Tag"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#left"/></svg></button><button class="square" title="Nächster Tag" aria-label="Nächster Tag"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg></button></div></div>
+<div class="journal" id="heute" contenteditable="true" spellcheck="false" aria-label="Tagesnotiz bearbeiten" role="textbox" aria-multiline="true">
+<div class="entry"><time>08:15</time><div><b>KNT · Übergabe vom Betrieb</b>
+<p>Beide Uplinks auf <code>sw-core-01</code> sind seit 06:40 stabil.</p>
+<p class="flex"><input aria-label="Task erledigen" type="checkbox" checked><s>Messwerte ins Ticket übertragen</s></p></div></div>
+<div class="entry"><time>10:30</time><div><b>BLU · Rundgang im Lager</b>
+<p>Ab Regal 12 bricht der Empfang ab. AP näher ans Tor?</p>
+<p class="flex"><input aria-label="Task erledigen" type="checkbox">Fotos vom Gang C ablegen</p></div></div>
+<div class="entry now"><time>14:05</time><div><b>Test vor dem Wechsel</b>
+<p>Gateway <code>192.0.2.10</code> antwortet über beide Pfade.</p><p class="writing"><span></span></p></div></div>
+</div>
+<div class="saved pair sub"><svg class="i good" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>Gespeichert<span class="end">Markdown</span></div>
+</details>
+<details open class="projects"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Aktive Projekte<span class="count">2</span></summary>
+<a class="project" href="editor.html">
+<div class="flex"><span class="tag">KNT</span><b>Core-Wechsel Nord</b><small class="quiet">CHA-1234</small><b class="end">23 / 48</b></div>
+<div class="phases"><div class="phase"><small>Planung<span>8 / 8</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Umstellung<span>12 / 24</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="phase"><small>Abnahme<span>3 / 16</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a><a class="project" href="editor.html">
+<div class="flex"><span class="tag">BLU</span><b>WLAN im Lager</b><small class="quiet">CHA-1208</small><b class="end">14 / 22</b></div>
+<div class="phases"><div class="phase"><small>Ausleuchtung<span>6 / 6</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Montage<span>8 / 10</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div></div><div class="phase"><small>Messung<span>0 / 6</span></small><div class="strip "><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a>
+</details>
+</div><div class="rail scroll"><details open class="focus"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Fokus<span class="count">3</span><a class="end pair sub" href="tasks.html">Alle Tasks <svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg></a></summary>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Uplinks am Ersatzgerät prüfen</b><a href="editor.html" class="source"><span>KNT</span>Core-Wechsel Nord</a>
+<small class="stage">Umstellung</small><small class="ticket">CHA-1234</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Position für AP 12 festlegen</b><a href="editor.html" class="source"><span>BLU</span>WLAN im Lager</a>
+<small class="stage">Montage</small><small class="ticket">CHA-1208</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Testzugang für Betrieb einrichten</b><a href="editor.html" class="source"><span>ORX</span>Gastnetz</a>
+<small class="stage">Abnahme</small><small class="ticket">SR-5678</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+
+</details>
+<details open class="waiting"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Nachfassen<span class="count">3</span><span class="pair end warn">2 fällig</span></summary>
+<a href="tasks.html" class="line late"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Gestern</span><span class="tag">BLU</span><span class="ink">Liefertermin für Halterungen</span></a><a href="tasks.html" class="line warn"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Heute</span><span class="tag">KNT</span><span class="ink">Freigabe für das Wartungsfenster</span></a><a href="tasks.html" class="line sub"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>21.12.</span><span class="tag">ORX</span><span class="ink">Rückmeldung zum Testzugang</span></a>
+</details>
+<details open class="stale"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Liegengeblieben<span class="count">2</span></summary>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Portplan Ost<small class="end">seit 16 Tagen</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>BLU</small>SFP-Reserve klären<small class="end">seit 23 Tagen</small></a>
+
+</details>
+<details open class="recent"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Zuletzt bearbeitet<span class="count">10</span></summary>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>KNT</small>Core-Wechsel Nord<small class="end">13:56</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>KNT</small>Freigabe für das Wartungsfenster<small class="end">13:42</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>BLU</small>WLAN im Lager<small class="end">11:25</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Gastnetz<small class="end">09:12</small></a>
+<details class="more"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>6 weitere anzeigen</summary><a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>BLU</small>Liefertermin für Halterungen<small class="end">Gestern</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>ORX</small>Rückmeldung zum Testzugang<small class="end">Gestern</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>KNT</small>Verkabelung im Verteiler<small class="end">15.12.</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>BLU</small>AP-Liste<small class="end">14.12.</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>KNT</small>Uplink-Messung<small class="end">11.12.</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Switch-Inventar<small class="end">10.12.</small></a>
+</details>
+</details>
+</div></div>
+</main>
+</body>
+</html>

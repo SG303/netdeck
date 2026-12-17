@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>netdeck – Desk · Core-Migration Standort West</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --chrome:#101113;
+  --surface:#17181b;
+  --raised:#1d1e22;
+  --hover:#202126;
+  --well:#131417;
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.12);
+  --t1:#e8e9ec;
+  --t2:#9c9ea7;
+  --t3:#6f727b;
+  --up:#4cb782;
+  --down:#ef5f5a;
+  --warn:#e0a643;
+  --star:#e5b54c;
+  --accent:#6c8cf5;
+  --on-accent:#fff;
+  --mono:"Cascadia Mono","SF Mono",Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#060708;display:flex;justify-content:center;min-height:100vh}
+.canvas{
+  width:1440px;height:900px;background:var(--chrome);color:var(--t1);
+  display:grid;grid-template-columns:224px 1fr;overflow:hidden;
+  font:400 13px/1.4 "Inter",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11";-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.i{width:16px;height:16px;flex:none}
+.i.sm{width:14px;height:14px}
+.i.xs{width:13px;height:13px}
+
+/* Sidebar */
+.side{display:flex;flex-direction:column;padding:10px 8px 12px 10px;gap:1px;min-width:0}
+.ws{display:flex;align-items:center;gap:9px;height:36px;padding:0 8px;font-weight:600;font-size:13.5px;margin-bottom:10px}
+.mark{width:20px;height:20px;border-radius:5px;background:var(--raised);border:1px solid var(--line-strong);
+  display:grid;grid-template-columns:repeat(3,3px);gap:2px;place-content:center}
+.mark i{width:3px;height:3px;border-radius:.5px;background:var(--t3)}
+.mark i:nth-child(2),.mark i:nth-child(6){background:var(--up)}
+.it{height:30px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:6px;color:var(--t2);font-weight:500;min-width:0}
+.it:hover{background:var(--hover)}
+.it .i{color:var(--t3)}
+.it.on{background:var(--raised);color:var(--t1)}
+.it.on .i{color:var(--t1)}
+.it .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .cnt{margin-left:auto;color:var(--warn);font-weight:500;font-size:12px}
+.foot{margin-top:auto}
+.ver{color:var(--t3);font-size:12px;padding:8px 8px 0}
+
+/* Inset */
+.inset{
+  margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.hdr{
+  height:46px;flex:none;display:flex;align-items:center;gap:8px;
+  padding:0 12px 0 18px;border-bottom:1px solid var(--line);
+}
+.tg{margin-left:-4px;margin-right:2px}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--t2);font-weight:500;min-width:0;white-space:nowrap}
+.crumb a:hover{color:var(--t1)}
+.crumb b{color:var(--t1);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.crumb .i{width:13px;height:13px;color:var(--t3)}
+.spacer{flex:1}
+.vsep{width:1px;height:18px;background:var(--line-strong);margin:0 2px}
+.btn{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;color:var(--t2);font-weight:500;font-size:12.5px;white-space:nowrap;border:1px solid transparent}
+.btn:hover{background:var(--hover);color:var(--t1)}
+.btn.out{border-color:var(--line-strong);color:var(--t1)}
+.btn.warn-out{border-color:color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.btn.sq{width:28px;padding:0;justify-content:center}
+.btn.sel{color:var(--t1);background:var(--raised)}
+.kbd{font-family:var(--mono);font-size:10.5px;color:var(--t3);border:1px solid var(--line-strong);border-radius:4px;padding:0 4px;line-height:16px}
+
+.save-badge{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;
+  border-radius:6px;background:color-mix(in srgb,var(--up) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--up) 25%,transparent);
+  color:var(--up);font-size:12px;font-weight:500;
+}
+.save-badge i{width:6px;height:6px;border-radius:50%;background:var(--up);display:inline-block}
+
+/* Live toggleable full-width conflict banner */
+.conflict-live{
+  display:none;
+  align-items:center;
+  gap:10px;
+  padding:9px 20px;
+  background:color-mix(in srgb,var(--down) 12%,var(--surface));
+  border-bottom:1px solid color-mix(in srgb,var(--down) 35%,transparent);
+  font-size:12.5px;
+}
+.conflict-live.show{display:flex}
+.conflict-live strong{color:var(--t1);font-weight:600}
+.conflict-live span{color:var(--t2)}
+.conflict-live .acts{margin-left:auto;display:flex;gap:8px}
+.cbtn{height:26px;padding:0 10px;border-radius:5px;font-size:12px;font-weight:500;border:1px solid var(--line-strong);background:var(--raised);color:var(--t1)}
+.cbtn:hover{background:var(--hover)}
+.cbtn.keep{border-color:color-mix(in srgb,var(--down) 50%,transparent);background:color-mix(in srgb,var(--down) 18%,transparent);color:#fff}
+
+/* Editor + Right Properties Layout (matches 04-live.html) */
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 316px}
+.ed-col{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+/* Note Fields Header */
+.meta-hdr{
+  padding:16px 28px 13px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.title-line{
+  font-size:21px;
+  font-weight:600;
+  letter-spacing:-.015em;
+  color:var(--t1);
+  line-height:1.25;
+}
+.fields-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+.field{
+  height:26px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0 8px;
+  border-radius:6px;
+  background:var(--raised);
+  border:1px solid var(--line);
+  font-size:12px;
+}
+.field:hover{border-color:var(--line-strong)}
+.field .fk{color:var(--t3);font-weight:400}
+.field .fv{color:var(--t1);font-weight:500}
+.field .fv.mono{font-family:var(--mono);font-size:11.5px}
+.st-dot{width:7px;height:7px;border-radius:50%;background:var(--up);display:inline-block}
+.proj-field{
+  height:26px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:0 8px 0 9px;
+  border-radius:6px;
+  background:color-mix(in srgb,var(--accent) 10%,var(--raised));
+  border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  font-size:12px;
+  font-weight:500;
+  color:var(--t1);
+}
+.sw{width:26px;height:15px;border-radius:999px;background:var(--accent);position:relative;display:inline-block}
+.sw::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+
+/* Live-preview Markdown Canvas */
+.ed-body{
+  flex:1;
+  min-height:0;
+  background:var(--well);
+  padding:18px 28px 14px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  font-size:13.5px;
+  line-height:1.58;
+}
+.md-p{color:var(--t2)}
+.md-p strong{color:var(--t1);font-weight:600}
+.md-c{
+  font-family:var(--mono);font-size:12px;color:var(--t1);
+  background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 5px;
+}
+.md-h2{
+  font-size:15.5px;font-weight:600;color:var(--t1);letter-spacing:-.01em;
+  padding-bottom:4px;border-bottom:1px solid var(--line);margin-top:4px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.md-h2 .ph-badge{font-size:11px;font-weight:500;color:var(--t3)}
+.md-task{display:flex;align-items:center;gap:10px;color:var(--t1)}
+.md-task.done{color:var(--t3);text-decoration:line-through}
+.chk{
+  width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line-strong);
+  display:inline-flex;align-items:center;justify-content:center;flex:none;color:transparent;
+}
+.chk.checked{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Promoted Task Reference Link (Decision 11a) */
+.md-ref{
+  display:flex;align-items:center;gap:9px;color:var(--t2);
+}
+.md-bullet{width:15px;text-align:center;color:var(--t3);font-size:15px;line-height:1}
+.ref-chip{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:2px 9px 2px 7px;border-radius:6px;
+  background:color-mix(in srgb,var(--accent) 10%,var(--raised));
+  border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  color:var(--t1);font-size:13px;font-weight:500;
+}
+.ref-chip:hover{background:color-mix(in srgb,var(--accent) 16%,var(--raised))}
+.ref-chip .ref-st{
+  font-size:11px;font-weight:500;padding:1px 6px;border-radius:4px;
+  color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent);
+}
+.ref-chip .ref-id{font-family:var(--mono);font-size:10.5px;color:var(--t3)}
+
+/* Active cursor line (CodeMirror live preview raw syntax reveal) */
+.md-cur{
+  display:block;margin:1px -12px;padding:4px 12px;
+  border-radius:5px;background:color-mix(in srgb,var(--accent) 9%,transparent);
+  border-left:2px solid var(--accent);font-family:var(--mono);font-size:12.5px;color:var(--t1);white-space:pre;
+}
+.star-inline{width:14px;height:14px;color:var(--star);vertical-align:-2px;margin-left:4px;display:inline-block}
+.md-syn{color:var(--t3)}
+.caret{display:inline-block;width:1.5px;height:15px;background:var(--accent);margin-left:1px}
+
+/* Inline CLI Screenshot Placeholder */
+.img-frame{
+  margin-top:4px;
+  border:1px solid var(--line-strong);
+  border-radius:7px;
+  background:#0c0e11;
+  overflow:hidden;
+  max-width:690px;
+}
+.img-bar{
+  height:24px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px;background:#14171c;border-bottom:1px solid rgba(255,255,255,.07);
+  font-family:var(--mono);font-size:10.5px;color:var(--t3);
+}
+.img-dots{display:inline-flex;gap:5px}
+.img-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);display:block}
+.img-cli{
+  padding:10px 14px;
+  font-family:var(--mono);
+  font-size:11.5px;
+  line-height:1.48;
+  color:#b6c0cf;
+  white-space:pre;
+}
+.img-cli .cmd{color:#e8e9ec;font-weight:600}
+.img-cli .ok{color:#4cb782}
+.img-cli .dim{color:#6f727b}
+
+/* Editor status bar with Vim indicator */
+.ed-status{
+  height:28px;flex:none;display:flex;align-items:center;gap:12px;
+  padding:0 18px;border-top:1px solid var(--line);background:var(--surface);
+  font-size:11.5px;color:var(--t3);
+}
+.vim-ind{
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.04em;
+  color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);
+  border:1px solid color-mix(in srgb,var(--up) 30%,transparent);
+  border-radius:4px;padding:1px 7px;
+}
+
+/* Right Context Inspector */
+.props{
+  border-left:1px solid var(--line);
+  padding:14px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  overflow:hidden;
+}
+.psec h3{font-size:11.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;display:flex;justify-content:space-between}
+.psec h3 span{color:var(--t1);font-weight:600;text-transform:none;letter-spacing:0}
+.pbar{height:5px;border-radius:999px;background:var(--raised);overflow:hidden;display:flex;gap:2px;margin-bottom:9px}
+.pbar i{height:100%;border-radius:999px;display:block;background:var(--accent)}
+.pbar i.done{background:var(--up)}
+.ph-row{display:flex;justify-content:space-between;align-items:center;height:24px;font-size:12px;color:var(--t2)}
+.ph-row.done{color:var(--up)}
+.ph-row b{font-weight:500;color:var(--t1)}
+.hr{height:1px;background:var(--line)}
+
+.kv{display:grid;grid-template-columns:86px 1fr;align-items:center;height:25px;font-size:12px}
+.kv .k{color:var(--t3)}
+.kv .v{color:var(--t2);font-weight:500}
+
+.link-item{
+  padding:7px 9px;border-radius:6px;background:var(--raised);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:3px;font-size:12px;
+}
+.link-item b{color:var(--t1);font-weight:500}
+.link-item span{color:var(--down);font-size:11px}
+
+/* Conflict Banner Preview Card (always visible for design review + interactive toggle) */
+.conflict-preview{
+  margin-top:auto;
+  border-radius:7px;
+  border:1px solid color-mix(in srgb,var(--down) 38%,transparent);
+  background:color-mix(in srgb,var(--down) 9%,var(--raised));
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.cp-tag{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--down);
+}
+.cp-msg{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--t2)}
+.cp-msg strong{color:var(--t1);display:block;margin-bottom:2px}
+.cp-btns{display:flex;gap:6px;flex-wrap:wrap}
+.cp-btns button{
+  height:24px;padding:0 8px;border-radius:5px;font-size:11.5px;font-weight:500;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--t1);
+}
+.cp-btns button.pri{
+  border-color:color-mix(in srgb,var(--down) 45%,transparent);
+  background:color-mix(in srgb,var(--down) 20%,var(--surface));
+}
+.cp-try{
+  align-self:flex-start;font-size:11.5px;color:var(--accent);font-weight:500;
+}
+.cp-try:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="canvas" data-theme="dark">
+  <aside class="side">
+    <div class="ws"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="lbl">netdeck</span></div>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Start</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Ping-Monitor</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></svg><span class="lbl">Bandbreitenrechner</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg><span class="lbl">MAC-Abgleich</span></a>
+    <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></svg><span class="lbl">Bestandesaufnahme</span></a>
+    <a class="it on" href="dashboard-a.html"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="lbl">Desk</span><span class="cnt">2</span></a>
+    <div class="foot">
+      <a class="it" href="#"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Einstellungen</span></a>
+      <div class="ver">Version 0.5.0</div>
+    </div>
+  </aside>
+
+  <section class="inset">
+    <header class="hdr">
+      <button class="btn sq tg sel" title="Seitenleiste: Symbole oder Text · Ctrl+B"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <div class="crumb">
+        <a href="dashboard-a.html">Desk</a>
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 6 6 6-6 6"/></svg>
+        <a href="notes.html">Notizen</a>
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 6 6 6-6 6"/></svg>
+        <b>Core-Migration Standort West</b>
+      </div>
+      <div class="spacer"></div>
+      <span class="save-badge" id="saveBadge"><i></i>Gespeichert</span>
+      <button class="btn out" title="Als Text kopieren (Titel, Kunde · Ticket, Markdown)">
+        <svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        Kopieren
+      </button>
+      <button class="btn sq" title="Weitere Aktionen (Löschen)">
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+      </button>
+      <span class="vsep"></span>
+      <button class="btn sq sel" title="Details ein/aus · Ctrl+Alt+B"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </header>
+
+    <!-- Live toggleable full-width conflict banner (Decision 17) -->
+    <div class="conflict-live" id="conflictLive">
+      <svg class="i" style="color:var(--down)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>
+      <div><strong>Diese Notiz wurde anderswo geändert.</strong> <span>Deine lokalen Änderungen bleiben erhalten, bis du entscheidest.</span></div>
+      <div class="acts">
+        <button class="cbtn" data-dismiss>Neu laden</button>
+        <button class="cbtn keep" data-dismiss>Meine Version behalten</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <!-- Main Editor Column -->
+      <div class="ed-col">
+        <!-- Note Fields (Title, Type, Customer, Ticket, Person, Status, Project switch) -->
+        <div class="meta-hdr">
+          <div class="title-line">Core-Migration Standort West</div>
+          <div class="fields-row">
+            <button class="field"><span class="fk">Typ</span><span class="fv mono">CHA</span></button>
+            <button class="field"><span class="fk">Kunde</span><span class="fv">KNT</span></button>
+            <button class="field"><span class="fk">Ticket</span><span class="fv mono">CHA-1234</span></button>
+            <button class="field"><span class="fk">Person</span><span class="fv">M. Keller</span></button>
+            <button class="field"><span class="fk">Status</span><span class="st-dot"></span><span class="fv">Aktiv</span></button>
+            <button class="proj-field" title="Als Projekt auf der Übersicht anzeigen">
+              <span>Projekt</span>
+              <span class="sw"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live-Preview Markdown Body -->
+        <div class="ed-body">
+          <p class="md-p">
+            Ablösung des bestehenden Core-Paars durch redundanten Stack <span class="md-c">sw-core-01</span> (<span class="md-c">192.0.2.10</span>) und <span class="md-c">sw-core-02</span> (<span class="md-c">192.0.2.11</span>). Zeitfenster mit Standortleitung für Samstag 06:00–09:00 abgestimmt.
+          </p>
+
+          <div class="md-h2"><span>Vorbereitung</span><span class="ph-badge">Phase · 12 / 14</span></div>
+          <div class="md-task done">
+            <span class="chk checked"><svg class="i xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg></span>
+            <span>Backup aller Switch-Konfigurationen und MAC-Tabellen erstellen</span>
+          </div>
+          <div class="md-task">
+            <span class="chk"></span>
+            <span>Wartungsfenster mit Standortleitung bestätigen<svg class="star-inline" viewBox="0 0 24 24" fill="currentColor" aria-label="Fokus-Stern"><polygon points="12 2.5 15 8.8 21.8 9.7 16.8 14.4 18.1 21.2 12 17.9 5.9 21.2 7.2 14.4 2.2 9.7 9 8.8 12 2.5"/></svg></span>
+          </div>
+          <div class="md-ref">
+            <span class="md-bullet">•</span>
+            <a class="ref-chip" href="tasks.html" title="Verknüpfte Task-Notiz öffnen (desk:9f3c2a1b)">
+              <svg class="i xs" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9"/><rect x="4" y="8" width="12" height="12" rx="2"/></svg>
+              <span>SFP+ Transceiver beim Lieferanten nachfassen</span>
+              <span class="ref-st">Wartend · 15.12.</span>
+              <span class="ref-id">desk:9f3c</span>
+            </a>
+          </div>
+          <div class="md-cur"><span class="md-syn">- [ ] </span>BGP-Nachbarschaft auf <span class="md-syn">**</span>sw-core-01<span class="md-syn">**</span> (<span class="md-syn">`</span>192.0.2.10<span class="md-syn">`</span>) und <span class="md-syn">`</span>Te1/1/4<span class="md-syn">`</span> prüfen<span class="caret"></span></div>
+
+          <div class="md-h2"><span>Migration &amp; Verifikation</span><span class="ph-badge">Phase · 3 / 18</span></div>
+          <div class="md-task">
+            <span class="chk"></span>
+            <span>Uplink <span class="md-c">Te1/1/4</span> Lichtpegel vor und nach Umschaltung dokumentieren</span>
+          </div>
+
+          <!-- Inline CLI Screenshot Placeholder -->
+          <div class="img-frame" aria-label="Eingebetteter CLI-Screenshot">
+            <div class="img-bar">
+              <span class="img-dots"><i></i><i></i><i></i></span>
+              <span>images/a8f4c19d7b3e…e29b.png · PNG · 142 KB</span>
+            </div>
+            <pre class="img-cli"><span class="cmd">sw-core-01# show ip bgp summary</span>
+<span class="dim">BGP router identifier 192.0.2.10, local AS number 65100</span>
+Neighbor        V    AS   MsgRcvd  MsgSent  Up/Down   State/PfxRcd
+192.0.2.1       4  65010    14820    14791  12d04h    <span class="ok">142</span>
+192.0.2.2       4  65010    14818    14790  12d04h    <span class="ok">142</span>
+<span class="cmd">sw-core-01# show interfaces Te1/1/4 transceiver</span>
+Port      Temp     Voltage   Tx Power   Rx Power   Status
+Te1/1/4   34.2 C   3.28 V    -2.1 dBm   -2.4 dBm   <span class="ok">OK (10GBASE-LR)</span></pre>
+          </div>
+
+          <div class="md-h2" style="margin-top:8px"><span>Nacharbeit</span><span class="ph-badge">Phase · 0 / 8</span></div>
+          <div class="md-task">
+            <span class="chk"></span>
+            <span>Abnahmeprotokoll und aktualisierte Rack-Dokumentation an M. Keller senden</span>
+          </div>
+          <div class="md-task">
+            <span class="chk"></span>
+            <span>Temporäre ACL auf <span class="md-c">fw-edge-01</span> (<span class="md-c">192.0.2.254</span>) nach 48 h zurückbauen</span>
+          </div>
+        </div>
+
+        <!-- Bottom Editor Status Line -->
+        <div class="ed-status">
+          <span class="vim-ind">VIM · NORMAL</span>
+          <span>Zeile 14, Spalte 68</span>
+          <span>UTF-8 · LF</span>
+          <span>Live-Vorschau</span>
+          <span style="margin-left:auto"><span class="kbd">Alt+Q</span> Tagesnotiz · <span class="kbd">Alt+N</span> Neuer Task</span>
+        </div>
+      </div>
+
+      <!-- Right Context Panel -->
+      <aside class="props">
+        <div class="psec">
+          <h3>Projekt-Fortschritt <span>23 / 48</span></h3>
+          <div class="pbar"><i class="done" style="width:17%"></i><i style="width:31%"></i></div>
+          <div class="ph-row done"><span>✓ Planung</span><b>8 / 8</b></div>
+          <div class="ph-row"><span>Vorbereitung</span><b>12 / 14</b></div>
+          <div class="ph-row"><span>Migration &amp; Verifikation</span><b>3 / 18</b></div>
+          <div class="ph-row"><span>Nacharbeit</span><b>0 / 8</b></div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="psec">
+          <h3>Verknüpfte Task-Notizen <span>1</span></h3>
+          <a class="link-item" href="tasks.html">
+            <b>SFP+ Transceiver beim Lieferanten nachfassen</b>
+            <span>Wartend · Nachfassen 15.12. (2 T. überfällig)</span>
+          </a>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="psec">
+          <h3>Metadaten</h3>
+          <div class="kv"><span class="k">Art</span><span class="v">Notiz (Projekt)</span></div>
+          <div class="kv"><span class="k">Revision</span><span class="v" style="font-family:var(--mono)">14</span></div>
+          <div class="kv"><span class="k">Geändert</span><span class="v">Heute 14:18</span></div>
+          <div class="kv"><span class="k">Erstellt</span><span class="v">02.12.2026</span></div>
+          <div class="kv"><span class="k">Bilder</span><span class="v">1 · 142 KB (lokal)</span></div>
+        </div>
+
+        <!-- Conflict Banner State Preview (always visible in mockup + live toggle) -->
+        <div class="conflict-preview">
+          <div class="cp-tag">
+            <span>Zustand: Konflikt-Banner (HTTP 409)</span>
+          </div>
+          <div class="cp-msg">
+            <svg class="i sm" style="color:var(--down);margin-top:2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>
+            <div>
+              <strong>Diese Notiz wurde anderswo geändert.</strong>
+              Lokaler Text bleibt erhalten; nichts wird still überschrieben.
+            </div>
+          </div>
+          <div class="cp-btns">
+            <button>Neu laden</button>
+            <button class="pri">Meine Version behalten</button>
+          </div>
+          <button class="cp-try" id="toggleConflict">↑ Im Editor oben einblenden</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+<script>
+const live = document.getElementById('conflictLive');
+const toggleBtn = document.getElementById('toggleConflict');
+const saveBadge = document.getElementById('saveBadge');
+function setConflict(show) {
+  live.classList.toggle('show', show);
+  toggleBtn.textContent = show ? '↑ Im Editor ausblenden' : '↑ Im Editor oben einblenden';
+  saveBadge.innerHTML = show
+    ? '<i style="background:var(--down)"></i>Nicht gespeichert'
+    : '<i></i>Gespeichert';
+  saveBadge.style.color = show ? 'var(--down)' : '';
+  saveBadge.style.borderColor = show ? 'color-mix(in srgb,var(--down) 35%,transparent)' : '';
+  saveBadge.style.background = show ? 'color-mix(in srgb,var(--down) 10%,transparent)' : '';
+}
+toggleBtn.addEventListener('click', () => setConflict(!live.classList.contains('show')));
+document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => setConflict(false)));
+</script>
+</body>
+</html>
