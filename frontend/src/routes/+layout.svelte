@@ -7,13 +7,16 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { LayoutProps } from './$types';
 	import { api } from '#lib/api.ts';
+	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Mark from '#lib/components/Mark.svelte';
 	import Offline from '#lib/components/Offline.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import { desk } from '#lib/desk.svelte.ts';
 	import { connect, connection, subscribe } from '#lib/events.svelte.ts';
 	import { openSessions, startPingState, totalMissing } from '#lib/ping.svelte.ts';
 	import { title } from '#lib/title.svelte.ts';
+	import { toast } from '#lib/toast.svelte.ts';
 	import type { ModuleInfo } from '#lib/types.ts';
 	import {
 		SIDEBAR_DEFAULT,
@@ -126,6 +129,29 @@
 		}
 	}
 
+	// Capture phase: these work before an editor (or its Vim mode) sees the key.
+	// AltGr reports Ctrl+Alt on Windows and is left alone.
+	function onDeskKey(event: KeyboardEvent) {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		if (event.code !== 'KeyQ' && event.code !== 'KeyN') return;
+		event.preventDefault();
+		event.stopPropagation();
+		if (event.repeat) return;
+		desk.newTask = event.code === 'KeyN';
+		if (event.code === 'KeyQ') {
+			desk.focus = true;
+			if (path !== '/m/desk') void goto('/m/desk');
+		}
+	}
+
+	let taskTitle = $state('');
+	function createTask(event: SubmitEvent) {
+		event.preventDefault();
+		toast(`Prototyp: «${taskTitle.trim() || 'Ohne Titel'}» wird nicht gespeichert`);
+		taskTitle = '';
+		desk.newTask = false;
+	}
+
 	function startResize(event: PointerEvent) {
 		event.preventDefault();
 		dragging = true;
@@ -165,7 +191,7 @@
 	const sidebarWidth = $derived(icons ? SIDEBAR_ICONS : ui.sidebarWidth);
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} />
 
 <div
 	class="canvas"
@@ -259,8 +285,20 @@
 	</main>
 </div>
 <Toast />
+<Dialog bind:open={desk.newTask} title="Neuer Task">
+	<form id="new-task" onsubmit={createTask}>
+		<input class="input task" bind:value={taskTitle} aria-label="Titel" placeholder="Titel" />
+	</form>
+	{#snippet actions()}
+		<button type="button" class="btn out" onclick={() => (desk.newTask = false)}>Abbrechen</button>
+		<button type="submit" class="btn pri" form="new-task">Task erstellen</button>
+	{/snippet}
+</Dialog>
 
 <style>
+	.task {
+		width: 100%;
+	}
 	.canvas {
 		height: 100vh;
 		display: grid;
