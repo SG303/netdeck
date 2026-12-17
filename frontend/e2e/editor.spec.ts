@@ -13,6 +13,12 @@ test('create a personal workflow, try an answer, export and import definitions',
 	const field = (name: string) => page.getByLabel(name, { exact: true });
 	await page.goto('/m/survey');
 	await page.getByRole('link', { name: 'Bibliothek' }).click();
+	const name = field('Vorlagenname');
+	const original = await name.inputValue();
+	await name.fill('Entwurf');
+	await expect(button('Speichern')).toBeEnabled();
+	await name.fill(original);
+	await expect(button('Speichern')).toBeDisabled();
 	await button('Fragen').click();
 	await button('+ Neu').click();
 	await field('Fragetext').fill('Nutzen Sie Terminals?');

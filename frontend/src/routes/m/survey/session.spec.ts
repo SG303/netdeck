@@ -44,3 +44,14 @@ test('a queued confirmation runs before a decision on the previous facts', async
 	expect(patch.mock.calls[1][1]).not.toHaveProperty('reviews');
 	expect(session.pending).toBe(false);
 });
+
+test('only a successful promotion removes the question from the session', async () => {
+	const saved = initial();
+	saved.promotable = ['first', 'second'];
+	const session = new Session('1', saved);
+	vi.spyOn(api, 'post').mockRejectedValueOnce(Error('offline')).mockResolvedValueOnce({ id: 'first' });
+	await expect(session.addQuestion(undefined, false, 'first')).rejects.toThrow('offline');
+	expect(session.promotable).toEqual(['first', 'second']);
+	await session.addQuestion(undefined, false, 'first');
+	expect(session.promotable).toEqual(['second']);
+});

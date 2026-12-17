@@ -79,6 +79,9 @@ class Database:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._lock = threading.RLock()
+        # Keep Windows directory swaps clear of open photo handles without
+        # blocking unrelated writes while reading a file.
+        self.file_swap = threading.Lock()
         self.restoring = False
         self._writer = connect(path, shared=True)
         self._writer.execute("PRAGMA journal_mode = WAL")

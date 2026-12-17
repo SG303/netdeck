@@ -63,7 +63,7 @@
 		{#each photos as [id,p],i (id)}
 			<div class="entry" class:zoom={zoom===id}>
 				<button class="preview" aria-label="Bildgrösse wechseln" onclick={()=>zoom=zoom===id?'':id}>
-					<img loading="lazy" src={session.url+'/photos/'+id} alt={p.caption||options[p.target]} style:transform={'rotate('+p.rotation+'deg)'}/>
+					<img loading="lazy" src={session.url+'/photos/'+id+'?generation='+session.generation} alt={p.caption||options[p.target]} style:transform={'rotate('+p.rotation+'deg)'}/>
 				</button>
 				<div>
 					<b>{options[p.target]}</b>

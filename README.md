@@ -310,6 +310,10 @@ under `modules/survey`. Identical optimized images share one file. Captions,
 order, rotation and customer approval belong to each attachment. Approval
 starts off and resets when you change the caption or destination.
 
+The browser can reuse photos from its private cache for an hour, or a year
+for a completed version. Restoring a backup changes the photo URLs.
+Deleting a project does not clear the browser cache.
+
 Each full backup includes the optimized images. Deleting the last reference
 releases a file locally. Existing backups retain it until they rotate out.
 An interrupted restore rolls back the database and files together on startup.

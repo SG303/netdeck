@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Render catalog entries as text in the offline preview. Reduce repeated
+  catalog work and let writes continue during assessment and photo reads.
+  Hide the promotion button after saving a question to the library and
+  allow an object and its photos to be removed together (#23).
 - Keep copied site facts pending until confirmed, recover from obsolete
   advisor actions and concurrent edits, and guard photo backups and stale
   tabs across restores. Preserve library customizations during updates.

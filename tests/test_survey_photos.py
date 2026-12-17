@@ -41,6 +41,7 @@ def test_photo_normalization_approval_and_restore(client, cfg):
     photo = response.json()["photo"]
     assert not photo["approved"] and photo["rotation"] == 0
     image_url = url + "/photos/" + A
+    assert client.get(image_url).headers["cache-control"] == "no-store"
     raw = client.get(image_url).content
     with Image.open(io.BytesIO(raw)) as im:
         assert im.size == (1024, 2560) and not im.getexif()
@@ -58,6 +59,8 @@ def test_photo_normalization_approval_and_restore(client, cfg):
     save(client, url, 6, photos={B: None})
     assert not list(cfg.module_dir("survey").glob("*.jpg"))
     assert client.post("/api/backups/restore", json={"name": name}).is_success
+    assert client.get(image_url + "?generation=0").status_code == 409
+    assert client.get(image_url + "?generation=1").content == raw
     restored = client.get(url).json()["data"]["photos"]
     assert client.request("DELETE", url + "?revision=5&generation=0", json={}).status_code == 409
     assert client.patch(url, json={"revision": 5, "objects": {RACK: None}}).status_code == 422
@@ -202,7 +205,9 @@ def test_missing_version_photo_rejected_in_both_directions(client, cfg):
         )
     with pytest.raises(backup.BackupError):
         backup.restore_backup(client.app.state.core.db, cfg, partial)
-    assert client.get(url + "/photos/" + A + "?version=1").is_success
+    archived = client.get(url + "/photos/" + A + "?version=1&generation=0")
+    assert archived.is_success
+    assert archived.headers["cache-control"] == "private, max-age=31536000, immutable"
 
 
 def test_restore_generation_survives_restart(cfg):
@@ -273,3 +278,45 @@ def test_cli_restores_before_migrating_a_damaged_live_database(cfg, monkeypatch)
     assert cli.restore(cfg, cfg.backup_dir / name) == 0
     with make_client(cfg) as client:
         assert not client.get(url).json()["data"]["photos"]
+
+
+def test_remove_photo_and_target_together(client):
+    url = create(client)
+    save(client, url, 1, sites={A: "Site"}, objects={RACK: dict(site=A, kind="rack", name="R")})
+    assert upload(client, url, 2, target="object:" + RACK).is_success
+    assert client.patch(url, json=dict(revision=3, objects={RACK: None})).status_code == 422
+    save(client, url, 3, objects={RACK: None}, photos={A: None})
+    data = client.get(url).json()["data"]
+    assert not data["photos"] and not data["objects"]
+
+
+def test_photo_read_allows_writes_and_checks_generation(client, monkeypatch):
+    url = create(client)
+    assert upload(client, url, 1).is_success
+    image = url + "/photos/" + A + "?generation=0"
+    db = client.app.state.core.db
+    original = Path.read_bytes
+    entered, release = threading.Event(), threading.Event()
+
+    def paused(path):
+        if path.suffix == ".jpg":
+            entered.set()
+            assert release.wait(5)
+        return original(path)
+
+    def write():
+        with db.exclusive():
+            db.advance_generation()
+
+    monkeypatch.setattr(Path, "read_bytes", paused)
+    with ThreadPoolExecutor(2) as executor:
+        reader = executor.submit(client.get, image)
+        try:
+            assert entered.wait(5)
+            executor.submit(write).result(timeout=2)
+        finally:
+            release.set()
+        assert reader.result().status_code == 409
+    fresh = client.get(url + "/photos/" + A + "?generation=1")
+    assert fresh.headers["cache-control"] == "private, max-age=3600"
+    assert client.get(image).status_code == 409

@@ -12,7 +12,7 @@ from netdeck.brand import defaults
 
 from . import personal, photos, reports, reuse
 from .inventory import Margins, Record, check_objects
-from .library import bundled, pinned
+from .library import bundled, pinned, remember
 from .model import Answer, Changes, Create, Fields, initial, validate_answer
 from .rules import Evaluation
 from .validate import OBJECT_RELATIONS, SCOPE_RELATIONS, STATE_TESTS, TESTS
@@ -39,12 +39,12 @@ def save_margins(request: Request, margins: Margins):
 def catalog(request: Request):
     db = request.app.state.core.db
     generation = db.generation
-    revision, definitions = personal.current(db, bundled())
     issue = ""
     try:
-        personal.combine(bundled(), definitions)
+        revision, definitions, _ = personal.saved(db, bundled())
     except HTTPException as exc:
         # Keep the editor accessible for genuine, incompatible customizations.
+        revision, definitions = personal.current(db, bundled())
         issue = exc.detail
     photos.guard(db, generation)
     return dict(
@@ -99,9 +99,8 @@ def preview(request: Request, draft: personal.Preview):
 
 @router.get("/templates")
 def templates(request: Request):
-    return personal.combine(
-        bundled(), personal.current(request.app.state.core.db, bundled())[1]
-    ).data["templates"]
+    _, _, lib = personal.saved(request.app.state.core.db, bundled())
+    return lib.data["templates"]
 
 
 @router.get("/projects")
@@ -123,8 +122,7 @@ def projects(request: Request):
 def create(request: Request, data: reuse.Start):
     db = request.app.state.core.db
     generation = db.generation
-    revision, definitions = personal.current(db, bundled())
-    lib = personal.combine(bundled(), definitions)
+    revision, _, lib = personal.saved(db, bundled())
     try:
         fields = initial(Create(**data.model_dump(exclude={"reuse"})), lib)
         fields.plan.margins = Margins.model_validate(
@@ -157,6 +155,7 @@ def create(request: Request, data: reuse.Start):
         ).lastrowid
         if data.reuse:
             reuse.store(conn, project, data.reuse, prepared)
+    remember(lib)
     return {"id": project}
 
 
@@ -164,12 +163,12 @@ def read_project(db, project):
     with db.read() as conn:
         conn.execute("BEGIN")
         row = conn.execute(
-            """SELECT p.revision,p.fields,p.blocked,l.content FROM survey_projects p
-         JOIN survey_libraries l ON p.library=l.digest WHERE p.id=?""",
+            """SELECT revision,fields,blocked,library FROM survey_projects WHERE id=?""",
             (project,),
         ).fetchone()
         if not row:
             raise HTTPException(404, "Bestandesaufnahme nicht gefunden.")
+        lib = pinned(conn, row["library"])
         sites = {
             v["id"]: v["name"]
             for v in conn.execute(
@@ -213,7 +212,7 @@ def read_project(db, project):
         photos=images,
         tasks=tasks,
     )
-    return row["revision"], pinned(row["content"]), data, set(json.loads(row["blocked"]))
+    return row["revision"], lib, data, set(json.loads(row["blocked"]))
 
 
 @router.post("/projects/{project}/questions")
@@ -271,16 +270,17 @@ def add_question(request: Request, project: int, addition: personal.Addition):
                 "DELETE FROM survey_libraries WHERE digest NOT IN "
                 "(SELECT library FROM survey_projects UNION SELECT library FROM survey_versions)"
             )
+    if addition.question:
+        remember(lib)
     return {"id": q["id"]}
 
 
 @router.get("/projects/{project}")
 def get(request: Request, project: int, edit: bool = False):
     db = request.app.state.core.db
-    with db.exclusive():
-        generation = db.generation
-        photos.guard(db, generation)
-        revision, lib, data, blocked = read_project(db, project)
+    generation = db.generation
+    photos.guard(db, generation)
+    revision, lib, data, blocked = read_project(db, project)
     if data["fields"]["status"] == "closed":
         frozen = load_version(db, project, 0)
         photos.guard(db, generation)
@@ -312,6 +312,7 @@ def get(request: Request, project: int, edit: bool = False):
             and key not in saved
             and lib.questions[key]["scope"] == "project"
         ]
+    photos.guard(db, generation)
     return result
 
 
@@ -466,6 +467,9 @@ def patch(request: Request, project: int, changes: Changes):
                 raise ValueError("Foto nicht gefunden.")
             if photo:
                 photos.check_target(photo.target, lib, data)
+                data["photos"][key] = photo.model_dump()
+            else:
+                del data["photos"][key]
         pos = fields.position
         if (
             (
@@ -650,24 +654,33 @@ def get_photo(
     request: Request, project: int, photo: str, version: int = 0, generation: int | None = None
 ):
     core = request.app.state.core
-    with core.db.exclusive() as conn:
-        photos.guard(core.db, generation)
-        if version:
-            row = conn.execute(
-                "SELECT digest FROM survey_version_photos WHERE project=? AND id=? AND number=?",
-                (project, photo, version),
-            ).fetchone()
-        else:
-            row = conn.execute(
-                "SELECT digest FROM survey_photos WHERE project=? AND id=?", (project, photo)
-            ).fetchone()
-        if not row or len(row[0]) != 64 or set(row[0]) - set("0123456789abcdef"):
-            raise HTTPException(404, "Foto nicht gefunden.")
+    db = core.db
+    current = db.generation if generation is None else generation
+    photos.guard(db, current)
+    if version:
+        row = db.query_one(
+            "SELECT digest FROM survey_version_photos WHERE project=? AND id=? AND number=?",
+            (project, photo, version),
+        )
+    else:
+        row = db.query_one(
+            "SELECT digest FROM survey_photos WHERE project=? AND id=?", (project, photo)
+        )
+    if not row or len(row[0]) != 64 or set(row[0]) - set("0123456789abcdef"):
+        raise HTTPException(404, "Foto nicht gefunden.")
+    with db.file_swap:
+        photos.guard(db, current)
         try:
             content = (core.cfg.files_dir / "survey" / (row[0] + ".jpg")).read_bytes()
         except FileNotFoundError as exc:
             raise HTTPException(404, "Bilddatei nicht gefunden.") from exc
-    return Response(content, media_type="image/jpeg")
+    photos.guard(db, current)
+    headers = {}
+    if generation is not None:
+        headers["Cache-Control"] = (
+            "private, max-age=31536000, immutable" if version else "private, max-age=3600"
+        )
+    return Response(content, media_type="image/jpeg", headers=headers)
 
 
 class Revision(Record):

@@ -26,23 +26,31 @@
 	let incoming = $state.raw<Personal>();
 	const originals = new SvelteMap<string, Definition>();
 	for (const k of keys) for (const x of standard[k]) originals.set(x.id, x);
+	// Imports replace the library. During editing only the selected definition changes.
+	const custom = new SvelteMap<string, string>();
+	const defaults = new Map([...originals].map(([key, item]) => [key, JSON.stringify(item)]));
+	function track(item: Definition) {
+		const json = JSON.stringify(item);
+		if (defaults.get(item.id) === json) custom.delete(item.id);
+		else custom.set(item.id, json);
+	}
+	function trackAll(personal: Personal) {
+		custom.clear();
+		for (const k of keys) for (const item of personal[k] ?? []) track(item);
+	}
+	untrack(() => trackAll(config.personal));
+	let baseline = $state.raw(new Map(custom));
 	function personal(library: Library) {
 		const data: Personal = { format_version: '1.2' };
-		for (const k of keys) {
-			const list: Definition[] = [];
-			for (const entry of library[k]) if (JSON.stringify(entry) !== JSON.stringify(originals.get(entry.id))) list.push(entry);
-			Object.assign(data, { [k]: list });
-		}
+		for (const k of keys) Object.assign(data, { [k]: library[k].filter(entry => custom.has(entry.id)) });
 		return data;
 	}
-	const diff = $derived(personal(lib));
-	const custom = $derived(new Set(keys.flatMap(k => diff[k]?.map(x => x.id) ?? [])));
-	let baseline = $state(untrack(() => JSON.stringify(personal(lib))));
 	let known = $state.raw(untrack(() => new Set(keys.flatMap(k => lib[k].map(x => x.id)))));
-	const dirty = $derived(JSON.stringify(diff) !== baseline);
-	const draft = $derived({ revision, generation: config.generation, personal: diff });
+	const dirty = $derived(custom.size !== baseline.size || [...custom].some(([key, json]) => baseline.get(key) !== json));
+	const draft = $derived({ revision, generation: config.generation, personal: personal(lib) });
 	const index = $derived(lib[section].findIndex(x => x.id === id));
 	const selected = $derived(lib[section][index]);
+	$effect(() => { if (selected) track(selected); });
 	const matches = $derived(lib[section].filter(x => (!filter || (filter === 'mine' ? custom.has(x.id) : !custom.has(x.id))) && (title(x) + ' ' + x.id).toLowerCase().includes(query.trim().toLowerCase())));
 	const related = $derived(lib.rules.filter(r => r.conditions.some(c => c.question === id) || r.actions.some(a => a.target === id)));
 	function go(k: Section, key?: string) {
@@ -64,6 +72,7 @@
 	function reset() {
 		const original = originals.get(id);
 		const items: Definition[] = lib[section];
+		custom.delete(id);
 		if (original) items.splice(index, 1, structuredClone(original));
 		else { items.splice(index, 1); go(section); }
 		resetting = false;
@@ -71,7 +80,7 @@
 	async function save() {
 		busy = true; error = message = '';
 		try {
-			const snapshot = JSON.stringify(diff);
+			const snapshot = new Map(custom);
 			const result = await api.put<{ revision: number }>(base + '/library', draft);
 			revision = result.revision; baseline = snapshot;
 			known = new Set(keys.flatMap(k => lib[k].map(x => x.id)));
@@ -93,7 +102,8 @@
 	}
 	function apply() {
 		if (!incoming) return;
-		lib = merged(standard, incoming); const first = keys.find(k => incoming?.[k]?.length) ?? 'templates'; go(first, incoming[first]?.[0]?.id); importing = false; message = 'Import geprüft. Zum Übernehmen die Bibliothek speichern.';
+		lib = merged(standard, incoming); trackAll(incoming);
+		const first = keys.find(k => incoming?.[k]?.length) ?? 'templates'; go(first, incoming[first]?.[0]?.id); importing = false; message = 'Import geprüft. Zum Übernehmen die Bibliothek speichern.';
 	}
 	beforeNavigate(({ cancel }) => { if (dirty && !window.confirm('Ungespeicherte Änderungen an der Bibliothek verwerfen?')) cancel(); });
 </script>

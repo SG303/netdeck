@@ -4,7 +4,9 @@
 	import { categories, disclosures, empty, label, type Answer, type Library, type Question, type Row, type Task, newTask, type Value } from './model';
 	import type { Session } from './session.svelte';
 
-	let { q, context, session, lib, topic, row, qs, jump, editTask, showPhotos }: {
+	let { q, context, session, lib, knowledge, sources, photoTargets, topic, row, qs, jump, editTask, showPhotos }: {
+		knowledge: Record<string, Library['knowledge'][number]>; sources: Record<string, Library['sources'][number]>;
+		photoTargets: Set<string>;
 		showPhotos: (target: string) => void; row: Row; qs: Record<string, Question>; jump: (key: string) => void; editTask: (task: Task) => void;
 		q: Question; context: string; session: Session; lib: Library; topic: string;
 	} = $props();
@@ -13,15 +15,17 @@
 	const site = $derived(q.scope === 'site' && context !== 'project');
 	const inherited = $derived(site && !data.answers[key]);
 	const a = $derived(data.answers[inherited ? 'project:' + q.id : key] ?? empty);
-	const hints = $derived(lib.knowledge.filter(k => q.knowledge.includes(k.id)));
-	const sources = $derived(lib.sources.filter(s => q.sources.includes(s.id) || hints.some(h => h.sources.includes(s.id))));
+	const hints = $derived(q.knowledge.map(id => knowledge[id]));
+	const references = $derived([...new Set([...q.sources, ...hints.flatMap(h => h.sources)])].map(id => sources[id]));
 	const classes: Record<string, string> = { best_practice: 'Empfehlung', technical_prerequisite: 'Technische Voraussetzung', vendor_recommendation: 'Herstellerempfehlung', personal_experience: 'Erfahrungswert' };
 	const states = { unanswered: 'Offen', answered: 'Erfasst', unknown: 'Unbekannt', na: 'Nicht zutreffend', clarify: 'Abklären' };
 
-	let promotion = $state('');
+	let promotion = $state(''), promoting = $state(false);
 	async function promote() {
+		promoting = true;
 		try { await session.addQuestion(undefined, false, q.id); promotion = 'In der Bibliothek gespeichert.'; }
 		catch (e) { promotion = e instanceof Error ? e.message : 'Frage prüfen.'; }
+		finally { promoting = false; }
 	}
 	function edit(patch: Partial<Answer>) {
 		session.answer(key, { ...a, ...patch });
@@ -57,17 +61,18 @@
 			{/each}
 		</select>
 		<label><input type="checkbox" checked={a.later} onchange={e=>edit({later:e.currentTarget.checked})}/>Später</label>
-		<button class="survey-task-link" onclick={()=>showPhotos('question:'+key)}>Fotos{Object.values(data.photos).some(p=>p.target==='question:'+key)?' •':''}</button>
+		<button class="survey-task-link" onclick={()=>showPhotos('question:'+key)}>Fotos{photoTargets.has('question:'+key)?' •':''}</button>
+		{#if promotion}<small>{promotion}</small>{/if}
 		{#if session.promotable.includes(q.id)}
-   {#if promotion}<small>{promotion}</small>{:else}<button class="survey-task-link" onclick={()=>void promote()}>In Bibliothek übernehmen</button>{/if}
-  {/if}
+			<button class="survey-task-link" disabled={promoting} onclick={()=>void promote()}>In Bibliothek übernehmen</button>
+		{/if}
   <button class="survey-task-link" onclick={()=>editTask(newTask(key,q.title))}>+ Pendenz</button>
-		{#if q.guidance || hints.length || sources.length}
+		{#if q.guidance || hints.length || references.length}
 			<details>
 				<summary>Gesprächshilfe</summary>
 				{#if q.guidance}<p>{q.guidance}</p>{/if}
 				{#each hints as hint (hint.id)}<p><b>{classes[hint.classification]} · {hint.title}</b> · {hint.text}</p>{/each}
-				{#each sources as source (source.id)}
+				{#each references as source (source.id)}
 					<a class="survey-ref" href={source.url} target="_blank" rel="noreferrer">{source.publisher} · {source.title} ↗ · geprüft am {source.checked_on}</a>
 				{/each}
 			</details>

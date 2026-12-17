@@ -24,6 +24,9 @@
 	const qs = $derived(Object.fromEntries(lib.questions.map(q => [q.id, q])));
 	const topics = $derived(Object.fromEntries(lib.topics.map(t => [t.id, t.title])));
 	const data = $derived(session.data);
+	const knowledge = $derived(Object.fromEntries(lib.knowledge.map(k => [k.id, k])));
+	const sources = $derived(Object.fromEntries(lib.sources.map(s => [s.id, s])));
+	const photoTargets = $derived(new Set(Object.values(data.photos).map(p => p.target)));
 	const fields = $derived(data.fields);
 	const pos = $derived(fields.position);
 	const ev = $derived(session.evaluation);
@@ -317,7 +320,7 @@
 					<p class="survey-summary s">Objektfragen erscheinen im jeweiligen Arbeitsbereich. Lege dafür unter «Standorte & Objekte» z. B. ein Rack an.</p>
 				{/if}
 				{#each matches as row (row.context+':'+row.id)}
-					<Question {session} {showPhotos} {lib} {row} {qs} {jump} {editTask} q={qs[row.id]} topic={topics[qs[row.id].topic]} context={row.context}/>
+					<Question {session} {showPhotos} {knowledge} {sources} {photoTargets} {lib} {row} {qs} {jump} {editTask} q={qs[row.id]} topic={topics[qs[row.id].topic]} context={row.context}/>
 				{:else}
 					<div class="survey-empty">
 						<h3>Keine passenden Fragen</h3>

@@ -1,6 +1,8 @@
 """Personal definitions, simulation and preservation of pinned project data."""
 
+from contextlib import contextmanager
 from copy import deepcopy
+from unittest.mock import Mock
 
 from netdeck.modules.survey import routes
 from netdeck.modules.survey.library import Library, bundled
@@ -324,3 +326,49 @@ def test_update_rebases_saved_overrides_without_reusing_retired_ids(client, monk
     assert any(saved_note["id"] in q["knowledge"] for q in lib["questions"])
     assert client.put(URL, json=draft(client)).is_success
     assert any(n["id"] == key for n in client.get(old).json()["library"]["knowledge"])
+
+
+def test_library_cache_reuses_saved_definitions_but_not_restored_revision(client, monkeypatch):
+    body = draft(client)
+    backup = client.post("/api/backups", json={}).json()["name"]
+    body["personal"]["questions"] = [question("before")]
+    assert client.put(URL, json=body).is_success
+    combine = Mock(wraps=routes.personal.combine)
+    monkeypatch.setattr(routes.personal, "combine", combine)
+    assert client.get("/api/m/survey/templates").is_success
+    assert client.get(URL).is_success
+    url = create(client)
+    assert combine.call_count == 1
+    db = client.app.state.core.db
+    first = routes.read_project(db, int(url.split("/")[-1]))[1]
+    assert "personal.questions.before" in first.questions
+    assert client.post("/api/backups/restore", json={"name": backup}).is_success
+    body = draft(client)
+    body["personal"]["questions"] = [question("after")]
+    assert client.put(URL, json=body).is_success
+    new = create(client)
+    library = routes.read_project(db, int(new.split("/")[-1]))[1]
+    assert "personal.questions.after" in library.questions
+    assert "personal.questions.before" not in library.questions
+
+
+def test_warm_project_reads_skip_library_content_and_writer_lock(client, monkeypatch):
+    url = create(client)
+    assert client.get(url).is_success
+    db = client.app.state.core.db
+    original = db.read
+    queries = []
+
+    @contextmanager
+    def trace():
+        with original() as conn:
+            conn.set_trace_callback(queries.append)
+            yield conn
+
+    exclusive = Mock(wraps=db.exclusive)
+    monkeypatch.setattr(db, "read", trace)
+    monkeypatch.setattr(db, "exclusive", exclusive)
+    assert client.get(url).is_success
+    exclusive.assert_not_called()
+    save(client, url, 1, fields={"notes": "changed"})
+    assert queries and not any("survey_libraries" in sql for sql in queries)

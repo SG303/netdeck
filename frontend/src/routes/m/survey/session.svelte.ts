@@ -84,6 +84,7 @@ export class Session {
 	async addQuestion(question?: Question, publish = false, promote?: string) {
 		if (!await this.flush()) throw Error(this.error);
 		await api.post(this.url + '/questions', { question, publish, promote, revision: this.revision, generation: this.generation });
+		if (promote) this.promotable = this.promotable.filter(id => id !== promote);
 		if (question) window.location.reload();
 	}
 

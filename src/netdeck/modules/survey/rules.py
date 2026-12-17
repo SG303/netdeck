@@ -95,6 +95,9 @@ class Evaluation:
         self.fields = fields
         self.sites = list(sites) or ["project"]
         self.objects = objects
+        self.by_kind = defaultdict(list)
+        for key, obj in objects.items():
+            self.by_kind[obj["kind"]].append(key)
         self.answers = answers
         self.blocked = blocked
         self.reviews = reviews
@@ -115,7 +118,7 @@ class Evaluation:
             return ["project"]
         if q["scope"] == "site":
             return self.sites
-        return [k for k, v in self.objects.items() if v["kind"] == q["object_type"]]
+        return self.by_kind[q["object_type"]]
 
     def destinations(self, origin, q, relation=None):
         if q["scope"] == "project":

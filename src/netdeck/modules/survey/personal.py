@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import HTTPException
@@ -167,6 +168,7 @@ class Preview(Draft):
     answers: dict[str, Answer] = {}
 
 
+@lru_cache(maxsize=2)
 def fingerprints(lib):
     return {item["id"]: identity(item) for section in SECTIONS for item in lib.data[section]}
 
@@ -214,8 +216,25 @@ def _remap(definitions, renamed):
 
 def current(db, base):
     """Rebase stored overrides on read. Pinned projects and imports stay untouched."""
-    row = db.query_one("SELECT revision,definitions FROM survey_personal WHERE id=1")
-    definitions = json.loads(row["definitions"])
+    revision, raw = db.query_one("SELECT revision,definitions FROM survey_personal WHERE id=1")
+    return revision, _rebase(base, raw)
+
+
+def saved(db, base):
+    revision, raw = db.query_one("SELECT revision,definitions FROM survey_personal WHERE id=1")
+    return _saved(base, revision, raw)
+
+
+@lru_cache(maxsize=2)
+def _saved(base, revision, raw):
+    # A restore can reuse a revision with different overrides. Include the
+    # stored overrides in the key, never a mutable draft or the full catalog.
+    definitions = _rebase(base, raw)
+    return revision, definitions, combine(base, definitions)
+
+
+def _rebase(base, raw):
+    definitions = json.loads(raw)
     originals = definitions.pop("_originals", {})
     note_links = definitions.pop("_note_links", {})
     renamed = {}
@@ -260,7 +279,7 @@ def current(db, base):
             links = questions[qid]["knowledge"]
             links.extend(k for k in kept if k not in links)
         _remap(definitions, renamed)
-    return row["revision"], definitions
+    return definitions
 
 
 def write(conn, revision, definitions, base):

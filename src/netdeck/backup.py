@@ -277,7 +277,7 @@ def _publish_restore(db: Database, cfg: Config, staged: Path) -> None:
     """A durable rollback directory covers both swaps, including process interruption."""
     journal = cfg.data_dir / ".restore-pending"
     done = cfg.data_dir / ".restore-done"
-    with db.exclusive() as writer:
+    with db.file_swap, db.exclusive() as writer:
         if done.exists():
             shutil.rmtree(done)
         cfg.files_dir.mkdir(parents=True, exist_ok=True)
