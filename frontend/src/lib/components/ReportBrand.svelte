@@ -2,20 +2,22 @@
 	import { onMount } from 'svelte';
 	import { api } from '../api';
 	import { toast } from '../toast.svelte';
-	import { base, emptyPlan, errorText, type Brand } from '../../routes/m/mac/model';
+	import type { Brand } from '../brand';
 
-	let { brand = $bindable(emptyPlan().brand), defaults = false }: {
+	function errorText(e: unknown) { return e instanceof Error ? e.message : 'Berichtsvorlage prüfen.'; }
+
+	let { brand = $bindable({company:'', technician:'', footer:'', logo:''}), defaults = false }: {
 		brand?: Brand; defaults?: boolean;
 	} = $props();
 	let error = $state('');
 	onMount(() => {
-		if (defaults) void api.get<Brand>(base + '/brand').then(value => brand = value)
+		if (defaults) void api.get<Brand>('/api/brand').then(value => brand = value)
 			.catch((e: unknown) => error = errorText(e));
 	});
 
 	async function save() {
 		try {
-			await api.put(base + '/brand', brand);
+			await api.put('/api/brand', brand);
 			error = '';
 			toast('Berichtsvorlage gespeichert');
 		} catch (e) { error = errorText(e); }

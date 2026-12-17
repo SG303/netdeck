@@ -4,7 +4,9 @@ import json
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from .compare import Brand, Plan, evaluate
+from netdeck.brand import brand, save_brand
+
+from .compare import Plan, evaluate
 from .export import sections, workbook
 from .parse import Source, preview
 
@@ -16,15 +18,9 @@ def inspect(source: Source, peers: list[Source]):
     return preview(source, peers)
 
 
-@router.get("/brand")
-def brand(request: Request):
-    return request.app.state.core.settings.get("mac.brand") or Brand()
-
-
-@router.put("/brand")
-def save_brand(request: Request, brand: Brand):
-    request.app.state.core.settings.set("mac.brand", brand.model_dump())
-    return brand
+# Keep the original endpoints for previously loaded clients.
+router.get("/brand")(brand)
+router.put("/brand")(save_brand)
 
 
 def checked(plan: Plan):

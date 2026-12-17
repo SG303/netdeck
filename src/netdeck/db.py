@@ -79,9 +79,21 @@ class Database:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._lock = threading.RLock()
+        self.restoring = False
         self._writer = connect(path, shared=True)
         self._writer.execute("PRAGMA journal_mode = WAL")
         self._writer.execute("PRAGMA synchronous = NORMAL")
+        # Schema versions live in schema_versions. Reserve the SQLite header
+        # counter for invalidating clients across restores and restarts.
+        self.generation = self._writer.execute("PRAGMA user_version").fetchone()[0]
+
+    def advance_generation(self) -> None:
+        """Called under the writer lock, before committing a restore swap."""
+        generation = (
+            max(self.generation, self._writer.execute("PRAGMA user_version").fetchone()[0]) + 1
+        )
+        self._writer.execute(f"PRAGMA user_version = {generation}")
+        self.generation = generation
 
     def close(self) -> None:
         with self._lock:

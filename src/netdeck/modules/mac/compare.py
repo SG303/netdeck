@@ -1,47 +1,20 @@
 """Evaluate observations across the active stages of one migration."""
 
-import base64
-import io
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal, NamedTuple
 
 from netaddr import OUI, NotRegisteredError
-from PIL import Image
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
+
+from netdeck.brand import Brand
 
 from .parse import VERSION, Source, parse
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Text = Annotated[str, StringConstraints(max_length=500)]
 Vlan = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,3}$")]
-
-
-class Brand(BaseModel):
-    company: Text = ""
-    technician: Text = ""
-    footer: Text = ""
-    logo: str = Field(default="", max_length=1_500_000)
-
-    @field_validator("logo")
-    @classmethod
-    def validate_logo(cls, value: str) -> str:
-        if not value:
-            return ""
-        try:
-            prefix, encoded = value.split(",", 1)
-            if prefix not in {"data:image/png;base64", "data:image/jpeg;base64"}:
-                raise ValueError
-            with Image.open(
-                io.BytesIO(base64.b64decode(encoded, validate=True)), formats=["PNG", "JPEG"]
-            ) as image:
-                if image.width > 2400 or image.height > 2400:
-                    raise ValueError
-                image.load()
-        except (ValueError, OSError, Image.DecompressionBombError) as exc:
-            raise ValueError("Invalid logo") from exc
-        return value
 
 
 class Capture(Source):

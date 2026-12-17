@@ -1,0 +1,110 @@
+.survey p { line-height: 1.55; margin: 5px 0 10px }
+.survey .input { width: 100%; margin-top: 4px; font-size: 13px }
+.survey input[type=checkbox], .survey progress { accent-color: var(--accent) }
+.survey textarea.input { display: block; height: auto; resize: vertical; padding: 7px 10px; line-height: 1.5 }
+.survey .input:invalid { border-color: var(--down) }
+.survey small { display: block; font-size: 12px; margin-top: 3px; color: var(--t2) }
+.survey-form { display: grid; gap: 15px; max-width: 640px; margin: 24px auto 0 0 }
+.survey-form label, .survey-grid label { min-width: 0; color: var(--t2) }
+.survey-hint { padding: 12px 15px 4px; background: var(--raised); border-radius: 6px }
+.survey-project, .survey-line { display: flex; gap: 8px; align-items: center }
+.survey-line { flex-wrap: wrap }
+.survey-line .input { width: auto; max-width: 100%; flex: 1; margin: 0 }
+.survey-project { border-bottom: 1px solid var(--line); padding: 0 8px }
+.survey-project:hover { background: var(--hover) }
+.survey-project a { display: grid; align-items: center; grid-template-columns: 1fr auto auto; gap: 18px; flex: 1; min-width: 0; padding: 13px 0; overflow-wrap: anywhere }
+.survey-empty { padding: 42px 12px; color: var(--t2); text-align: center }
+.survey-empty a { color: var(--accent) }
+.survey-dialog { padding: 12px 24px 24px; overflow: auto }
+.survey-dialog .survey-form { margin: 0 auto }
+.survey-dialog h3 { margin: 20px 0 8px; font-size: 14px; color: var(--t1) }
+.survey-dialog .survey-line { margin: 12px 0 }
+.survey-place { padding: 12px 0; border-top: 1px solid var(--line) }
+.survey-place label { display: grid; grid-template-columns: 130px 1fr; align-items: center }
+.survey-place label:first-child { font-weight: 600 }
+.survey-choice { display: flex; align-items: center; gap: 16px; padding: 5px 0; border-top: 1px solid var(--line) }
+.survey-choice > :first-child { flex: 1; color: var(--t1) }
+.survey-choice .input { width: 170px; margin: 0 }
+.survey-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,215px),1fr)); gap: 8px 16px }
+.survey-choice label, .survey-choices label, .survey-tools label { display: flex; align-items: center; gap: 7px; cursor: pointer }
+.survey-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr)); gap: 12px; margin: 10px 0 }
+.survey-bar { overflow-x: auto; white-space: nowrap; height: 48px }
+.survey-bar input { width: 185px; min-width: 135px }
+.survey-bar select { min-width: 125px }
+.survey-work { display: flex; min-height: 0; flex: 1; position: relative }
+.survey-rail { width: 234px; flex: none; border-right: 1px solid var(--line); padding: 20px 14px; overflow: auto }
+.survey-rail .survey-keys { margin: 22px 8px; font-size: 11px }
+.survey-rail progress { display: block; width: 100%; height: 9px; margin: 8px 0 }
+.survey-rail .survey-line:nth-of-type(2) { font-size: 12px; color: var(--t2) }
+.survey-rail .survey-line button:hover { text-decoration: underline }
+.survey-rail h2 { margin: 23px 0 6px }
+.survey-rail .btn { width: 100%; margin-top: 7px; justify-content: center }
+.survey-topic { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 7px 8px; text-align: left; width: 100%; border-radius: 6px }
+.survey-topic span { font-size: 11px; color: var(--t2) }
+.survey-topic:hover { background: var(--hover) }
+.survey-topic.current { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent) }
+.survey-notes { border-left: 1px solid var(--line); padding: 12px; width: clamp(230px,22vw,360px); background: var(--surface); display: flex; flex-direction: column }
+.survey-notes textarea.input { flex: 1; resize: none }
+.survey-list { flex: 1; min-width: 0; overflow: auto; scrollbar-gutter: stable }
+.survey-sheet { max-width: 870px; margin: 0 auto; padding: 0 28px 45vh }
+.survey-summary { padding-top: 14px }
+.survey-question { padding: 20px 0; border-bottom: 1px solid var(--line) }
+.survey-question h3 { font-size: 15px; font-weight: 550; margin: 7px 0 10px; line-height: 1.45 }
+.survey-question summary, .survey-meta, .survey-tools, .survey-question details { color: var(--t2); font-size: 12px }
+.survey-question summary { cursor: pointer }
+.survey-question summary:hover { color: var(--t1) }
+.survey-meta span:first-child { color: var(--t1); font-weight: 500 }
+.survey-meta span+span::before { content: '·'; margin-right: 8px; color: var(--t3) }
+.survey-meta .survey-required { color: var(--accent) }
+.survey-tools { gap: 16px; margin: 11px 0 6px }
+.survey-tools select { color: var(--t2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 5px }
+.survey-question .btn.sel { color: var(--accent); border-color: currentColor }
+.survey-question input[type=number] { max-width: 170px }
+.survey-table { max-width: 100%; overflow: auto; margin: 0 0 8px }
+.survey-table table { width: 100%; text-align: left; border-spacing: 4px 2px }
+.survey-table th { vertical-align: bottom; font-size: 12px; font-weight: 500; color: var(--t2) }
+.survey-table .input { min-width: 138px; margin: 0 }
+.survey-table td:last-child { width: 30px }
+.survey-alert { background: var(--raised); padding: 12px 20px; border-bottom: 1px solid var(--warn); max-height: 40vh; overflow: auto; overflow-wrap: anywhere }
+.survey-alert p { margin: 7px 0 }
+@media(max-width: 1150px) {
+	.survey-rail { width: 205px; padding: 16px 10px }
+	.survey-notes { position: absolute; inset: 0 0 0 auto; width: 300px; box-shadow: var(--shadow) }
+	.survey-sheet { padding-inline: 18px }
+}
+
+.survey-advisor {
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	width: clamp(278px,22vw,375px);
+	background: var(--surface);
+	border-left: 1px solid var(--line);
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+}
+.survey-advisor.wide { width: auto; flex: 1; border: 0; font-size: 13px }
+.survey-advisor .ad-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--line) }
+.ad-head strong { font-size: 14px }
+.ad-head label { display: flex; gap: 6px; align-items: center; margin-top: 9px; color: var(--t2) }
+.ad-body { padding: 0 16px 30px; overflow: auto; min-height: 0 }
+.survey-advisor.wide :is(.ad-head,.ad-body) { padding-inline: max(22px,calc((100% - 820px)/2)) }
+.ad-body h3 { font-size: 13px; color: var(--t2); margin-top: 20px; font-weight: 550 }
+.ad-item { border-bottom: 1px solid var(--line); padding: 12px 0 }
+.ad-item p { margin: 5px 0 }
+.ad-item .btn { margin-top: 6px }
+.ad-item .warn { color: var(--warn) }
+.ad-item .down { color: var(--down) }
+.ad-item label { display: block; margin-top: 6px }
+.survey-reasons { margin: 7px 0; font-size: 12px; color: var(--t2) }
+.survey-reasons summary { cursor: pointer; color: var(--accent) }
+.survey-ref { text-align: left; display: block; padding-block: 4px; line-height: 1.5 }
+.survey-task-link:hover, .survey-ref:hover { color: var(--accent); text-decoration: underline }
+.survey-confirm { border-left: 2px solid var(--warn); padding: 8px 12px; margin: 10px 0; background: var(--raised) }
+.survey-confirm button { margin: 4px 0 0 6px }
+.survey-work:has(.survey-advisor:not(.wide)) .survey-sheet { padding-inline: 18px }
+@media(max-width:1120px) {
+	.survey-advisor:not(.wide) { width: 236px }
+	.survey-rail { width: 180px }
+	.survey-rail .btn { padding-inline: 4px; font-size: 12px }
+}

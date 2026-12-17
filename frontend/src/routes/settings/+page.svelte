@@ -153,8 +153,8 @@
 		</section>
 
 		<section class="blk">
-			<h2>MAC-Abgleich · optionale Berichtsvorlage</h2>
-			<p class="s">Gilt für neue Vergleiche und Migrationen. Für neutrale Berichte alle Felder leer lassen.</p>
+			<h2>Optionale Berichtsvorlage</h2>
+			<p class="s">Gilt für neue MAC-Vergleiche, Migrationen und laufende Bestandesaufnahmen. Für neutrale Berichte alle Felder leer lassen.</p>
 			<ReportBrand defaults />
 		</section>
 
@@ -190,7 +190,11 @@
 						<span class="q">{KIND[b.kind] ?? b.kind}</span>
 						<span class="tr q">{size(b.size)}</span>
 						<span class="tr">
-							<button type="button" class="btn" onclick={() => { restoring = b; restoreError = ''; restoreOpen = true; }}>Wiederherstellen…</button>
+							{#if b.incomplete}
+								<span class="down" title="Beim Sichern fehlten bereits lokale Fotos.">Unvollständig · Fotos fehlen</span>
+							{:else}
+								<button type="button" class="btn" onclick={() => { restoring = b; restoreError = ''; restoreOpen = true; }}>Wiederherstellen…</button>
+							{/if}
 						</span>
 					</div>
 				{/each}

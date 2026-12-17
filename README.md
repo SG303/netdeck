@@ -16,6 +16,7 @@
 - [Data, backups and logs](#data-backups-and-logs)
 - [Ping monitor](#ping-monitor)
 - [MAC comparison](#mac-comparison)
+- [Site assessments](#site-assessments)
 - [Development](#development)
 - [Status](#status)
 - [License](#license)
@@ -39,6 +40,12 @@ offline, listens on localhost only and keeps customer data on the laptop.
   Opening the calculator in a separate window uses the English interface.
 - **MAC comparison** for switch replacements. Compare pasted tables on the spot
   or keep a staged migration with reviewed findings and Excel and PDF reports.
+- **Site assessments** for LAN, WLAN and NAC projects. Prepare an interview,
+  record equipment, connections and photos, check capacity and review
+  outstanding requirements, rule-based findings and follow-up tasks. Build
+  personal templates and reuse selected facts from earlier assessments.
+  Review planning readiness, save versions and export customer reports,
+  Excel workbooks and outstanding requests.
 
 Planned later: professional-services effort estimation and a redundancy risk calculator.
 
@@ -200,6 +207,204 @@ appendix. Both reports include customer comments and omit internal notes and
 raw console text. Configure optional branding under **Einstellungen** or
 override the defaults for a migration. Use PNG or JPEG logos up to 1 MB and
 2400 × 2400 pixels. Leave all branding fields blank for a neutral report.
+
+## Site assessments
+
+Open **Bestandesaufnahme** from the home page or press Alt+5. Start a project
+with **Neue Aufnahme**. The 15 templates include a short first interview and
+a WLAN measurement brief. **Umfang** lets you choose topics, set a depth per
+topic, select current and target platforms and include or hide individual
+questions. Each project keeps its original catalog even after an update.
+Reducing depth hides answers while keeping them for later.
+
+Use **Projektwerte** for shared answers. Add sites and simple inventory objects
+in **Standorte & Objekte**. Select a site to record exceptions or choose
+**Projektwert übernehmen** to remove an override. Choose an object to answer
+its questions. Progress counts effective answers per site and existing object.
+Search and filters span the assessment. Mark questions **Später** to revisit
+them. The **Notizen** panel and question comments are internal.
+
+Changes save automatically. Ctrl+S saves immediately. Alt+Down and Alt+Up
+move between questions. Reopening a project restores the working position.
+If another tab saved first, compare edits before keeping your changes or
+loading the saved copy. Assessments are included in local backups.
+
+### Advisor and follow-up
+
+Rules in the project's pinned library add individual questions in their own
+phase. Select **Warum?** to see which answers triggered a follow-up and jump
+to a source question. Use **Fachberater** to show or hide the context panel.
+Expanding a topic or increasing depth requires your approval. A site-specific
+answer affects only that site. To target related equipment, select the rack
+and uplink connections on the switch under **Standorte & Objekte**.
+
+**Übersicht & Pendenzen** shows findings, missing documents, suggested tasks,
+accepted tasks and open follow-up questions across the assessment. Review
+conflicts and warnings, and give a reason when accepting a conflict. Changing
+the relevant facts invalidates a previous review. Select **Bearbeitete
+anzeigen** to revisit decisions or undo an expansion.
+
+Edit a suggestion before accepting it or use **+ Pendenz** on any question.
+Record responsibility, contact, deadline, priority and outcome. Accepted
+tasks remain in the project even when their trigger disappears. The task
+outcome and review reason are internal.
+
+Inactive answers stay on disk. When a rule makes a stored answer relevant
+again, confirm or change it before it counts or triggers more questions.
+Restoring the depth alone restores otherwise unchanged baseline answers.
+
+### Physical survey and capacity
+
+Open **Infrastruktur** to add a site and its inventory. Buildings, floors,
+rooms and racks are optional. Add a device directly to a rack for its values
+to contribute to that rack. Record identical devices as a quantity with
+per-unit properties. **Gruppe aufteilen** moves part of the quantity into
+another editable group. Existing connections, photos and tasks stay with the
+original. **Duplizieren** creates additional inventory and omits serial
+numbers, answers, tasks, photos and external connections. Use **+ Pendenz**
+on an object to track a site visit action. Before deleting an entry, review
+the count of answers (including hidden ones) and tasks that will be deleted
+with it. Move photos and resolve external links or child objects first.
+
+**Planungsgrundlagen** sets growth, project margins and the counting basis
+for managed devices and NAC endpoints. Each reserve starts at 20% and can
+be saved as a personal default for future assessments. A rack-specific
+value takes precedence. Use zero growth for a basis that already includes
+the forecast. Select a rack and expand a resource to inspect its inputs or
+override the result with a reason. Missing inputs stay open.
+
+- Access ports, PoE watts and rack units use one demand source per resource.
+  Add extra ports only if absent from the selected source. Endpoints sharing
+  a port group use the highest physical port count in that group. Power
+  demand still includes every device. Include zero watts for non-PoE devices
+  and zero rack units for equipment mounted elsewhere.
+- For ports, PoE and rack units, multiply the basis by the growth factor,
+  then by the reserve factor. Round the final requirement up to a whole
+  port, watt or rack unit. With 40 ports, 10% growth gives 44. Adding 20%
+  reserve gives 52.8, so the requirement is 53 ports. For total power in
+  watts and uplink counts, round demand up without either factor.
+- For full PoE continuity, the advisor checks the loss of one power supply
+  separately from normal operation. It subtracts the largest single-switch
+  loss from the rack budget. Verify the load distribution on individual
+  switches separately. For reduced operation, check critical devices against
+  the remaining supply. A missing budget is an open question.
+- A connection can join endpoints at different sites. Specify the optic at
+  each end or enter a dash where none is required. Each optic counts once
+  per connection at its end. The advisor flags matching physical paths for
+  links in the same redundancy group and site. Device and cabling tables
+  show each planned action under **Massnahme**. Planned removals no longer
+  contribute to uplink counts, optics or shared-path findings. Switch counts
+  apply until explicit uplinks are recorded, including planned removals.
+- Equipment counts exclude planned removals. Choose inventory, site answers
+  or manual counts for each population. Shared site answers count once.
+  An explicit license model divides the selected device count by devices
+  per license and rounds up. No product, price or effort is inferred.
+
+### Photos
+
+Use **Fotos** on the project, an object or a question. Choose the destination
+before importing. Drop files, browse or paste JPEG, PNG or WebP images up to
+20 MiB and 50 megapixels each. The original stays untouched. Netdeck keeps a
+metadata-free, correctly oriented JPEG up to 2560 pixels on its longest edge
+under `modules/survey`. Identical optimized images share one file. Captions,
+order, rotation and customer approval belong to each attachment. Approval
+starts off and resets when you change the caption or destination.
+
+Each full backup includes the optimized images. Deleting the last reference
+releases a file locally. Existing backups retain it until they rotate out.
+An interrupted restore rolls back the database and files together on startup.
+Backup and restore both check the files referenced by working assessments
+and completed versions. If an image is missing locally, a verified copy of
+the same image in the selected archive can complete the pre-restore safety
+copy. When restoring an older archive without that image, netdeck preserves
+the available files and database, records missing paths in the manifest and
+marks the safety copy as incomplete. Incomplete copies cannot be restored
+or shown as the latest successful backup. Regular backups still require all
+referenced images. The CLI checks and restores the selected archive before
+migrating the restored database.
+
+Reload stale assessment tabs after a restore, even
+if the application has since restarted.
+
+### Personal library
+
+Open **Bibliothek** from the assessment list. Search for a template, duplicate
+it and arrange its questions by dragging them or using the arrow buttons.
+Edit topics, questions, answer options, priorities and guidance. A rule can
+require all or any of its conditions. **Vorschau** runs the assessment rules
+with test answers at one example site, without saving a project.
+
+**Speichern** applies your changes to future assessments. **Neuerungen**
+lists added, changed and removed defaults. Unedited fields follow catalog
+updates. Customized retired defaults become personal entries with new IDs.
+Resolve incompatible edits in the library. Personal edits take precedence until
+you use **Zurücksetzen** to restore the current default. During an interview,
+use **+ Eigene Frage** for a project-specific question. You can add its
+definition to the library later without copying the answer or comments.
+
+**JSON exportieren** downloads saved personal definitions and overrides.
+Keep customer information out of the definitions themselves. An import
+validates the file before you load it as a draft. Saving this draft replaces
+the personal library. Export your current definitions first to keep a copy.
+
+### Reusing an assessment
+
+In **Neue Aufnahme**, select a previous assessment and choose the goals,
+constraints, sites, equipment, links, photos and compatible answers to copy.
+Required parent objects and connection endpoints are included automatically.
+The source stays unchanged. Private notes, contacts, manual corrections and
+follow-up tasks stay with the source. Copied photos start as internal again.
+
+Review the selected facts before the first calculation. Confirm or correct
+copied answers individually before they affect rules and progress. Conditional
+answers appear when their triggers apply. Confirm shared defaults separately
+from site overrides. Editing a comment or visibility alone leaves the fact
+pending.
+
+The [offline catalog preview](docs/survey/) is a separate single-site simulator.
+
+### Review and completion
+
+Open **Abschluss & Berichte** at any time. **Prüfung** separates interview
+progress from planning readiness. Expand a category or a domain to see the
+missing facts and conflicts. Follow a link to check the relevant question,
+inventory or advisor. Accepted risks retain their reasons.
+
+**Abschliessen** saves a read-only version. Unresolved gaps require explicit
+confirmation and stay visible. **Wieder öffnen** resumes editing. The next
+completion adds another version. **Versionen** lets you inspect previous
+reviews and export their original data, calculations, branding and photo
+appendices. Deleting an assessment deletes all its versions. The last
+reference to a photo can belong to a saved version.
+
+### Reports and customer requests
+
+In **Projekt**, enter an optional customer summary. Review goals, constraints,
+inventory labels and other customer-facing fields before sharing. The
+visibility setting under **Kommentar & Angaben** overrides each question's
+default. Undecided, inactive and unconfirmed answers are excluded from
+customer outputs. Calculations that depend on hidden answers are withheld.
+Comments, task outcomes, correction reasons and advisor findings stay internal.
+
+- **Berichte** previews the customer document. Select chapters and an
+  optional appendix of approved photos. **PDF drucken** opens the browser
+  print dialog after images load. Select Save as PDF. The optional report
+  branding under **Einstellungen** is shared with MAC comparison.
+- Choose **Formatiert** or **Nur Text** and copy the selected chapters or a
+  single chapter into an existing document. Formatted copy includes headings,
+  paragraphs and tables. Neither format copies images or local image links.
+- **Excel für Kunden** includes all customer tables regardless of chapter
+  selection. **Interne Ausgabe** adds internal answers, notes, findings
+  and tasks. New internal answer sheets include the origin of each fact.
+  Workbooks contain no photos.
+- **Kundenanfragen** lists outstanding customer-visible clarifications and
+  document requests. When assigning a task to the customer, explicitly
+  approve its description and deadline. Changing either resets approval.
+  Linked questions must also be
+  customer-visible. **Nicht in Kundenanfragen** in the internal review
+  explains exclusions, including unanswered questions with closed tasks.
+  Reopen a task and approve it if the customer still needs to respond.
+  Print the request list to PDF or download it as Excel.
 
 ## Development
 

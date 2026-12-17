@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Str
 from pydantic import BaseModel, Field
 
 from netdeck import __version__, backup, lifecycle
+from netdeck.brand import brand, save_brand
 from netdeck.config import Config, bundled_static_dir
 from netdeck.core import Core
 from netdeck.db import CORE_MIGRATIONS, Database, MigrationSet
@@ -43,6 +44,7 @@ def prepare_database(cfg: Config, mods: list[Module]) -> Database:
     cfg.ensure_dirs()
     existed = cfg.db_path.exists() and cfg.db_path.stat().st_size > 0
     db = Database(cfg.db_path)
+    backup.recover_restore(db, cfg)
     sets = migration_sets(mods)
     pending = db.pending_migrations(sets)
     if pending and existed:
@@ -129,6 +131,8 @@ def create_app(cfg: Config) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+    app.get("/api/brand")(brand)
+    app.put("/api/brand")(save_brand)
     app.state.broker = broker
     # Stop token for `netdeck stop`; the CLI's serve() publishes it in the data
     # directory and sets request_exit (see lifecycle.stop_server).
@@ -230,14 +234,17 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/backups", status_code=201)
     async def create_backup(body: EmptyBody, request: Request) -> dict:
         core = core_of(request)
-        info = await asyncio.to_thread(
-            backup.create_backup,
-            core.db,
-            cfg,
-            "manual",
-            "",
-            core.settings.get("backup.second_location") or "",
-        )
+        try:
+            info = await asyncio.to_thread(
+                backup.create_backup,
+                core.db,
+                cfg,
+                "manual",
+                "",
+                core.settings.get("backup.second_location") or "",
+            )
+        except backup.BackupError as exc:
+            raise HTTPException(422, str(exc)) from exc
         broker.publish("core.backups")
         return backup.as_dict(info)
 
@@ -247,20 +254,17 @@ def create_app(cfg: Config) -> FastAPI:
         path = cfg.backup_dir / Path(body.name).name
         if not path.is_file() or path.name != body.name:
             raise HTTPException(404, "Sicherung nicht gefunden.")
-        await stop_services(request.app.state.services)
+        if core.db.restoring:
+            raise HTTPException(409, "Wiederherstellung läuft bereits.")
+        core.db.restoring = True
         try:
-            await asyncio.to_thread(
-                backup.create_backup,
-                core.db,
-                cfg,
-                "restore",
-                f"vor Wiederherstellung von {path.name}",
-            )
+            await stop_services(request.app.state.services)
             await asyncio.to_thread(backup.restore_backup, core.db, cfg, path)
             core.db.migrate(migration_sets(mods))
         except backup.BackupError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
+            core.db.restoring = False
             request.app.state.services = await start_services(core)
         broker.publish("core.restored")
         return {"ok": True}

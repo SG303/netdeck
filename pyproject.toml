@@ -42,6 +42,12 @@ artifacts = ["src/netdeck/static"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/netdeck"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"docs/survey/library.json" = "netdeck/modules/survey/library.json"
+
+[tool.hatch.build.targets.sdist.force-include]
+"docs/survey/library.json" = "docs/survey/library.json"
+
 [tool.hatch.build.targets.sdist]
 exclude = ["frontend/node_modules", "frontend/test-results", "docs"]
 
