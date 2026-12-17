@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 ### Added
 
 - Review assessment gaps and planning readiness, freeze completed versions
@@ -117,7 +119,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/SG303/netdeck/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SG303/netdeck/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SG303/netdeck/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SG303/netdeck/compare/v0.2.1...v0.3.0
