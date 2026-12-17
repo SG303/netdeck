@@ -1,3 +1,5 @@
+import type { Brand } from '#lib/brand.ts';
+export type { Brand } from '#lib/brand.ts';
 export const base = '/api/m/mac';
 export const states = { prep: 'Vorbereitung', active: 'In Migration', closed: 'Abgeschlossen' };
 export const formats: Record<string, string> = {
@@ -6,7 +8,6 @@ export const formats: Record<string, string> = {
 	cx: 'Aruba AOS-CX', comware: 'HPE Comware', columns: 'Eigene Spalten'
 };
 
-export type Brand = { company: string; technician: string; footer: string; logo: string };
 export type Capture = {
 	raw: string; format: string; arp: string; lldp: string; time: string; columns: number[];
 	excluded: string[]; exclude_static: boolean; accepted: boolean; version?: number; status?: string;

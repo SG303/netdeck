@@ -1,7 +1,7 @@
 [project]
 name = "netdeck"
 version = "0.5.0"
-description = "Personal network-engineering cockpit: a local web app with a ping monitor for migrations and an embedded bandwidth calculator"
+description = "Local network engineering tools for ping monitoring, bandwidth calculations, MAC comparison and site assessments"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -41,6 +41,12 @@ artifacts = ["src/netdeck/static"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/netdeck"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"docs/survey/library.json" = "netdeck/modules/survey/library.json"
+
+[tool.hatch.build.targets.sdist.force-include]
+"docs/survey/library.json" = "docs/survey/library.json"
 
 [tool.hatch.build.targets.sdist]
 exclude = ["frontend/node_modules", "frontend/test-results", "docs"]

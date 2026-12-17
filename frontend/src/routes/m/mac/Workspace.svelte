@@ -57,7 +57,7 @@
 		async function load() {
 			try {
 				if (quick || mode === 'new') {
-					plan.brand = await api.get<Brand>(base + '/brand');
+					plan.brand = await api.get<Brand>('/api/brand');
 					if (quick) plan.name = 'Schnellvergleich';
 					else edit();
 				} else loaded(await api.get<Saved>(base + '/plans/' + mode));

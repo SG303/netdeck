@@ -24,6 +24,24 @@ personal data; English for everything in the repo; talk to me in German.
   share an explicit field list. Keep raw imports and internal notes out of it.
   netaddr provides offline vendor data, Pillow handles report logos and the
   Playwright suite checks PDF text with the development dependency pypdf.
+- `src/netdeck/modules/survey/` and `frontend/src/routes/m/survey/`: site
+  assessments. The wheel bundles `docs/survey/library.json` as a package
+  resource. Keep the editable checkout and wheel on this single source.
+  Run `uv run python docs/survey/prepare.py` after catalog changes. Projects
+  pin the complete library and use one revision per assessment. Validate
+  personal definitions and overrides in `survey/personal.py`. Never export
+  project records with library definitions. Keep selective copies in
+  `survey/reuse.py` and scope all object and photo IDs to the project.
+  Keep rule evaluation, reactivation and progress in `survey/rules.py`.
+  The standalone catalog preview simulates one site. Test changes against stored
+  assessments with multiple sites as well. Keep rack calculations in
+  `survey/sizing.py`. Photo files are immutable and named by the SHA-256
+  of their optimized content. Stage outside the module tree, publish under
+  the writer lock and test backup, restore and interrupted file swaps.
+  Preserve `survey_version_photos` during cleanup. Frozen assessments use
+  their own report and evaluation. Keep customer field selection for print,
+  clipboard, Excel and request lists in `survey/reports.py`. Shared branding
+  lives in `src/netdeck/brand.py` with a fallback to existing MAC defaults.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
@@ -77,7 +95,9 @@ release with `SHA256SUMS`. Never move or reuse a tag.
   frontend route folder under `/m/<id>/`. Modules import only the core, never
   each other. The core grows only when two modules need the same thing.
 - SQLite via stdlib `sqlite3`, no ORM; a single write path, short
-  transactions, migrations only after a successful backup.
+  transactions, migrations only after a successful backup. Schema versions
+  live in `schema_versions`. SQLite `user_version` persists the restore
+  generation for rejecting writes from stale assessment tabs.
 - Live updates use exactly one event stream per browser tab; modules never
   open their own.
 - No external requests at runtime (fonts, icons, scripts are bundled); keep

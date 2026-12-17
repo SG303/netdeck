@@ -6,6 +6,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Review assessment gaps and planning readiness, freeze completed versions
+  and reopen work without changing earlier reports. Print customer reports
+  and request lists to PDF, copy chapters and export customer or internal
+  Excel files. Share optional branding with MAC comparison (#22, stage 5).
+- Customize assessment templates, questions, rules and guidance, test them
+  with sample answers and exchange personal definitions as JSON. Add questions
+  during interviews and selectively reuse earlier assessments with explicit
+  confirmation of copied facts (#22, stage 4).
+- Capture site hierarchies, grouped equipment, links and optimized photos.
+  Check rack capacity, shared paths and license quantities, inspect the
+  calculation basis and record justified corrections (#22, stage 3).
+  Backups package images outside the writer lock and restore database
+  and module files together.
+- Explain automatic follow-up questions in the offline assessment advisor.
+  Review conflicts, approve topic expansions, link switches to racks and
+  uplinks, track missing documents and manage follow-up tasks (#22, stage 2).
+- Capture LAN, WLAN and NAC requirements in Bestandesaufnahme with adjustable
+  templates, site overrides, simple inventory objects, notes, progress and
+  automatic local saving with conflict detection (#22, stage 1).
+- Review the draft LAN, WLAN and NAC library offline with 15 short interview
+  agendas, expandable technical checklists and a rule simulator for cloud
+  migrations, power requirements and other dependencies (#22).
+
+### Fixed
+
+- Render catalog entries as text in the offline preview. Reduce repeated
+  catalog work and let writes continue during assessment and photo reads.
+  Hide the promotion button after saving a question to the library and
+  allow an object and its photos to be removed together (#23).
+- Keep copied site facts pending until confirmed, recover from obsolete
+  advisor actions and concurrent edits, and guard photo backups and stale
+  tabs across restores. Preserve library customizations during updates.
+  Correct assessment deletions, uplink counts and PoE checks, including
+  single supply failure. Clarify customer disclosures and request exclusions
+  and include answer origins in internal workbooks. Mark incomplete safety
+  copies when restoring older archives and reset task approval after a
+  deadline change (#22).
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

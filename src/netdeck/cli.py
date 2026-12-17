@@ -139,7 +139,8 @@ def stop(cfg: Config) -> int:
 
 
 def restore(cfg: Config, file: Path) -> int:
-    from netdeck.app import migration_sets, prepare_database
+    from netdeck.app import migration_sets
+    from netdeck.db import Database
     from netdeck.registry import modules
 
     if lifecycle.is_running(cfg.port):
@@ -148,9 +149,12 @@ def restore(cfg: Config, file: Path) -> int:
     if not file.is_file():
         print(f"File not found: {file}")
         return 1
-    db = prepare_database(cfg, modules())
+    # Restore verifies the input and snapshots the live state before replacement.
+    # Only the restored database needs migration.
+    cfg.ensure_dirs()
+    db = Database(cfg.db_path)
     try:
-        backup.create_backup(db, cfg, "restore", f"before restoring {file.name}")
+        backup.recover_restore(db, cfg)
         backup.restore_backup(db, cfg, file)
         db.migrate(migration_sets(modules()))
     except backup.BackupError as exc:

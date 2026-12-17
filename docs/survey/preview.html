@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Netdeck · Fragenbibliothek</title>
+<style>
+:root { color-scheme:light dark; --ui:var(--foreground,light-dark(#20222b,#e8ebf2));--sub:var(--muted-foreground,light-dark(#606777,#b5bac7));--line:var(--border,light-dark(#dfe2ea,#363b47));--panel:var(--card,light-dark(#fff,#1b1d23));--soft:var(--secondary,light-dark(#f4f6fa,#242833));--link:var(--chart-1,light-dark(#365ac4,#91adff));--flag:var(--warning,light-dark(#89530d,#efba65)); }
+* { box-sizing:border-box }
+body { margin:0 auto;max-width:1120px;font:14px/1.5 var(--font-sans,system-ui,sans-serif);color:var(--ui) }
+main { margin-block:12px 28px }
+button,select,input { font:inherit;color:inherit;min-width:0 }
+button,select,summary { cursor:pointer }
+button,select,.search { border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 10px }
+button:hover,select:hover,summary:hover { background:var(--soft) }
+button:disabled { opacity:.45;cursor:default }
+:focus-visible,.search:focus-within { outline:2px solid var(--link);outline-offset:2px }
+a,.text { color:var(--link) }
+.text { background:none;border:0;padding:5px;font-weight:550 }
+header,nav,footer,.row,.search,.tools,.more,.tabs { display:flex;align-items:center;gap:8px }
+header,footer,.row { justify-content:space-between;flex-wrap:wrap }
+header { margin-bottom:16px }
+.brand { display:flex;align-items:center;gap:9px;font-weight:650;font-size:16px;letter-spacing:-.4px }
+.brand svg { width:30px }
+.brand span { color:var(--sub);font-weight:450;letter-spacing:0 }
+.small,small,footer { font-size:12px;color:var(--sub) }
+nav { gap:2px;border-bottom:1px solid var(--line);flex-wrap:wrap;margin-bottom:14px }
+nav button { font-size:13px;padding:10px 11px;border:none;border-radius:5px 5px 0 0;color:var(--sub);background:none }
+nav button[aria-pressed=true] { color:var(--link);box-shadow:inset 0 -2px;font-weight:650 }
+nav b { font-size:11px;margin-left:4px;font-weight:500;font-variant-numeric:tabular-nums }
+.tools,.more { flex-wrap:wrap;font-size:13px }
+.search { flex:2 1 215px;gap:9px }
+.search svg { color:var(--sub);flex-shrink:0 }
+input[type=search] { flex:1;outline:0;border:0;background:none;padding:0;width:100% }
+select { flex:1 1 135px;max-width:240px;text-overflow:ellipsis }
+.more { padding:10px 0 0 }
+.more label { display:flex;gap:5px;align-items:center }
+input[type=checkbox] { accent-color:var(--link);width:15px;height:15px;margin:0 }
+.active { color:var(--link);border-color:var(--link) }
+.row { margin-block:15px 6px;font-size:12px;color:var(--sub) }
+.row b { color:var(--ui);font-size:13px }
+#list { border-block:1px solid var(--line) }
+details+details { border-top:1px solid var(--line) }
+summary { list-style:none;display:flex;align-items:center;gap:12px;padding:12px 9px;overflow-wrap:anywhere }
+summary::-webkit-details-marker { display:none }
+summary::after { content:'';flex:none;width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:5px }
+details[open] summary::after { transform:rotate(45deg) }
+details[open] { background:var(--soft);box-shadow:inset 3px 0 var(--link) }
+.num { width:32px;flex:none;color:var(--sub);font:12px var(--font-mono,monospace);text-align:center }
+.subject { flex:1;font-weight:540;min-width:0 }
+.subject small { display:block;font-weight:400;margin-bottom:2px }
+.tags { display:flex;gap:8px;align-items:center;color:var(--sub);font-size:12px }
+.flag { color:color-mix(in srgb,var(--flag) 66%,var(--ui));font-weight:550;white-space:nowrap }
+.badge { background:var(--soft);border:1px solid var(--line);padding:2px 7px;border-radius:5px;font-size:12px }
+.inner { margin-left:53px;padding:0 32px 16px 0;font-size:13px;overflow-wrap:anywhere }
+p { margin:7px 0 }
+h3 { font-size:13px;margin:14px 0 3px }
+ul { margin:0;padding-left:20px }
+li { margin-block:3px }
+code { font:12px var(--font-mono,monospace);color:var(--sub) }
+fieldset { border:0;padding:0;margin:0 }
+footer { margin:12px 0 }
+[hidden] { display:none!important }
+@media (min-width:820px) { main { margin:28px 20px } .tools { flex-wrap:nowrap } }
+@media (max-width:750px) {
+ .tags { flex-direction:column;max-width:145px;align-items:flex-end;text-align:right;gap:4px }
+ .num { display:none } summary { gap:8px } .inner { margin-left:10px;padding-right:12px }
+ nav button { padding:7px 6px } .brand {font-size:15px}
+ .tools .search { flex-basis:100% }
+}
+@media (max-width:575px) {
+ .tools select,.more select { max-width:none;flex-basis:30% }
+ .tools #extra { padding-inline:8px }
+ nav button { flex:1 0 29% } .tags { display:none }
+ .subject .mobile { display:block;margin:4px 0 0 }
+ .brand span { display:none }
+}
+@media (min-width:576px) { .subject .mobile { display:none } }
+
+#lab { font-size:13px;overflow-wrap:anywhere }
+#lab .topline {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#example {max-width:100%;flex:1 1 190px;font-weight:600}
+#lab .cols {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin-block:14px}
+#lab fieldset {margin-bottom:14px;min-width:0}
+#lab legend {padding:0;line-height:1.45;font-weight:600;margin-bottom:7px}
+#lab fieldset select {max-width:100%;font-size:12px}
+#lab .choices {display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+#lab .choices label {display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 7px;cursor:pointer}
+#lab .choices label:has(:checked) {border-color:var(--link);color:var(--link)}
+#lab .out {background:var(--soft);padding:16px;border-radius:var(--radius,10px);align-self:start}
+#hits {font-weight:650;font-size:15px}
+#verdict {color:var(--link)}
+.effect {padding-block:9px;border-top:1px solid var(--line);margin-top:6px}
+.effect button {margin-top:8px;font-size:12px;color:var(--link)}
+#nextBlock {border-top:1px solid var(--line);box-shadow:none;background:none}
+#nextBlock summary {font-weight:600;color:var(--link);padding-inline:0}
+input[type=checkbox] {flex-shrink:0}
+#preset {display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+#preset select {max-width:100%;flex:1 1 170px}
+#topic {max-width:100%}
+#preset button {font-size:13px}
+#lab small {display:block;margin-bottom:4px;white-space:normal}
+@media(max-width:620px){#lab .cols{grid-template-columns:minmax(0,1fr)} #lab .topline{gap:5px}}
+@media(min-width:820px){main{margin-inline:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#17181b"/><path d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21" fill="none" stroke="#e8e9ec" stroke-width="3.6"/><path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5"/></svg><span>netdeck /</span> Fragenbibliothek</div>
+<div class="small" id="version"></div>
+</header>
+<section id="loader" hidden><p>Lokale Bibliothek öffnen. Wähle die Datei <code>library.json</code> aus demselben Ordner.</p><input type="file" id="file" accept=".json"><p role="alert" id="error"></p></section>
+<section id="app" hidden>
+<nav aria-label="Inhalte"></nav>
+<section id="lab" hidden>
+<div class="topline"><select id="example" aria-label="Beispiel oder Regel"></select><button id="resetCase" class="text">Beispiel zurücksetzen</button></div>
+<p class="small">Ein Standort, ein Beispielobjekt. Ändere die Antworten, um die Folgen zu sehen. Hier wird nichts gespeichert.</p>
+<div class="cols">
+<div><div id="inputs"></div><details id="nextBlock"><summary id="nextCount"></summary><div id="nextInputs"></div></details></div>
+<section class="out" aria-live="polite"><div id="hits"></div><div id="verdict"></div><div id="effects"></div></section>
+</div></section>
+<section id="browse">
+<div class="tools">
+<label class="search"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5 5"/></svg><input id="find" type="search" aria-label="Bibliothek durchsuchen" placeholder="Frage, Begriff oder ID suchen …"></label>
+<select id="domain" aria-label="Fachbereich"></select>
+<select id="vendor" aria-label="Hersteller"></select>
+<button id="extra" aria-controls="filters" aria-expanded="false">Filter +</button>
+</div>
+<div id="preset" style="margin-top:10px"><select id="template" aria-label="Vorlage"></select><select id="phase" aria-label="Arbeitsphase"></select></div>
+<div id="agenda" class="row" hidden><span class="small" id="summary"></span><label><input id="additions" type="checkbox"> <span id="additionLabel"></span></label></div>
+<div class="more" id="filters" hidden>
+<select id="depth" aria-label="Erfassungstiefe"></select>
+<select id="scope" aria-label="Geltungsbereich"></select>
+<select id="topic" aria-label="Thema"></select>
+<label><input type="checkbox" id="required"> Pflichtfragen</label>
+<label><input type="checkbox" id="critical"> Planungskritisch</label>
+</div>
+<div class="row"><span id="info" aria-live="polite"></span><button class="text" id="reset">Zurücksetzen</button></div>
+<section id="list" aria-label="Treffer"></section>
+<footer><button id="prev">← Zurück</button><span id="page"></span><button id="next">Weiter →</button></footer>
+</section>
+</section>
+</main>
+<script type="application/json" id="catalog"><!--LIBRARY--></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+// Only static tag and attribute names. Strings passed to append are text nodes.
+function node(tag,attrs,...children){
+ const element=document.createElement(tag);
+ for(const [name,value] of Object.entries(attrs))element.setAttribute(name,value);
+ element.append(...children.flat(Infinity));
+ return element;
+}
+const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const parts = xs => xs.filter(Boolean).join(' · ');
+const paragraph = (label,value) => value ? node('p',{},node('strong',{},label),' ',value) : [];
+const group = (label,items) => items.length ? [node('h3',{},label),node('ul',{},items.map(s=>node('li',{},s)))] : [];
+const tabs = {questions:'Fragen',rules:'Regeln',knowledge:'Wissen',profiles:'Profile',templates:'Vorlagen',sources:'Quellen'};
+const depth = {compact:'Kompakt',standard:'Standard',detailed:'Detailliert'};
+const scopes = {project:'Projekt',site:'Standort',object:'Objekt'};
+const types = {boolean:'Ja / Nein',single_choice:'Einfachauswahl',multiple_choice:'Mehrfachauswahl',number:'Zahl',range:'Bereich',short_text:'Kurztext',long_text:'Langtext',date:'Datum',table:'Tabelle',object_reference:'Objektverweis',document_request:'Dokumentenanfrage'};
+const access = {internal:'Nur intern',review:'Vor Export entscheiden',customer:'Kundenbericht'};
+const categories = {current_state:'IST',target_state:'SOLL',constraint:'Rahmenbedingung'};
+const classes = {technical_prerequisite:'Technische Voraussetzung',vendor_recommendation:'Herstellerempfehlung',best_practice:'Bewährte Praxis',personal_experience:'Erfahrungswert'};
+const ops = {equals:'ist',contains:'enthält',not_contains:'enthält nicht',less_than:'kleiner als',unknown:'ist unbekannt',answered:'ist beantwortet',outstanding:'ist ausstehend'};
+const verbs = {activate_question:'Frage einblenden',activate_topic:'Thema vorschlagen',require_question:'Pflichtfrage',show_guidance:'Hinweis',request_document:'Anfordern',suggest_depth:'Vertiefung vorschlagen',suggest_task:'Pendenz vorschlagen',raise_finding:'Befund'};
+function start(data) {
+ if(data.metadata.format_version!=='1.2')throw new Error('format');
+ const {questions,knowledge,templates,rules,topics,domains,sources,metadata}=data;
+ const vendors=metadata.vendors,phases=metadata.phases;
+ const index=Object.fromEntries([...questions,...knowledge,...templates,...rules,...topics,...sources].map(o=>[o.id,o]));
+ const title = id => index[id].title || index[id].name;
+ const domainNames=Object.fromEntries(domains.map(d=>[d.id,d.title]));
+ const label = (a, v) => typeof v==='boolean' ? (v?'Ja':'Nein') : a.choices?.find(c=>c.id===v)?.label ?? v ?? '';
+ const sourceLinks = ids => ids.map(id=>{
+   const s=index[id];
+   if(typeof s.url!=='string'||!s.url.startsWith('https://'))return [];
+   const link=node('a',{href:s.url,target:'_blank',rel:'noopener noreferrer'},s.publisher+' · '+s.title+' ↗');
+   return node('p',{},link,' ',node('small',{},s.version));
+ });
+ const conditions = r => r.conditions.map(c=>[title(c.question),ops[c.operator],label(index[c.question].answer,c.value)].join(' ')).join(r.match==='any'?' ODER ':' UND ');
+ const actionLabel = a => a.severity==='conflict'?'Konflikt':a.severity==='warning'?'Warnung':a.type==='activate_question'?phases[index[a.target].phase]:verbs[a.type];
+ const actionText = a => a.target?parts([title(a.target),depth[a.target_depth]]):a.message||a.title;
+ const actions = r => r.actions.map(a=>[actionLabel(a),actionText(a)].join(' → '));
+ const extra = r => [paragraph('Wenn',conditions(r)),group('Dann',actions(r)),btn('simulate',r.id,'Regel testen →')];
+ function members(t,vendor,additions=false){
+   const ids=new Set([...t.agenda,...(t.checklist||[])]);
+   return questions.filter(q=>{
+     if(q.activation)return false;
+     if(vendor)return t.vendor_topics.includes(q.topic)&&index[q.topic].vendor===vendor;
+     if(ids.has(q.id))return true;
+     if(t.checklist||!t.topics.includes(q.topic))return false;
+     if(additions)return true;
+     if(q.phase==='interview')return false;
+     return Object.keys(depth).indexOf(q.depth)<=Object.keys(depth).indexOf(t.depth_overrides[q.topic]||t.depth);
+   });
+ }
+ const btn = (kind,id,label) => node('button',{class:'text','data-open':kind,'data-id':id},label);
+ const describe = q=>parts([domainNames[q.domain],title(q.topic),phases[q.phase]]);
+ const guidance = k=>[paragraph(classes[k.classification],k.text),paragraph('Gültigkeit',parts(Object.values(k.applies_to||{})))];
+ const related = q=>rules.filter(r=>r.conditions.some(c=>c.question===q.id)||r.actions.some(a=>a.target===q.id||a.target===q.topic));
+ function details(kind,o,qs) {
+  const id=node('code',{},o.id);
+  if(kind==='questions'){
+    const a=o.answer;
+    return [id,paragraph('Einordnung',parts([categories[o.category],scopes[o.scope],depth[o.depth],o.required?'Pflichtfrage':'Optional',o.importance==='high'?'Hohe Wichtigkeit':'',access[o.visibility]])),
+      paragraph('Plattform',parts([...o.vendors.current.map(v=>'IST · '+vendors[v]),...o.vendors.target.map(v=>'SOLL · '+vendors[v]),o.hardware_family])),
+      paragraph('Aktivierung',o.activation==='conditional'?'Nur bei passender Antwort auf eine vorgelagerte Frage':''),
+      paragraph('Antwort',parts([types[a.type],a.unit,a.choices?.map(c=>c.label).join(' / '),a.columns?.map(c=>c.label+(c.choices?' ('+c.choices.map(x=>x.label).join(' / ')+')':'')).join(' · '),a.object_type==='room'?'Raum':'',a.allow_unknown?'«Unbekannt» möglich':''])),
+      paragraph('Interner Hinweis',o.guidance),o.knowledge.map(k=>guidance(index[k])),
+      sourceLinks(o.sources),related(o).map(r=>[node('h3',{},r.name),extra(r)])];
+  }
+  if(kind==='rules') return [id,extra(o)];
+  if(kind==='knowledge') return [id,guidance(o),sourceLinks(o.sources),group('Zugeordnete Fragen',qs.map(q=>q.title))];
+  if(kind==='sources') return [sourceLinks([o.id]),group('Verwendet bei',qs.map(q=>q.title))];
+  if(kind==='profiles') return [id,o.knowledge.map(k=>guidance(index[k])),group('Einstiegsfragen',o.questions.map(title)),group('Themen',o.topics.map(title)),group('Regeln',o.rules.map(title))];
+  return [id,paragraph('Ziel',o.description),btn('template',o.id,'Fragen der Vorlage anzeigen →'),group('Themen und Tiefe',o.topics.map(t=>title(t)+' · '+depth[o.depth_overrides[t]||o.depth])),group('Optionale Herstellerpakete',o.vendor_topics.map(title))];
+ }
+function questionSet(kind,o) {
+   if(kind==='questions')return [o];
+   if(kind==='rules')return questions.filter(q=>o.conditions.some(c=>c.question===q.id)||o.actions.some(a=>a.target===q.id||a.target===q.topic));
+   if(kind==='profiles')return o.questions.map(k=>index[k]);
+   if(kind==='templates')return members(o);
+   return questions.filter(q=>q[kind].includes(o.id));
+ }
+ function describeRow(kind,o,i){
+   const qs=questionSet(kind,o);
+   let h=o.title||o.name,section,tag,flag='';
+   if(kind==='questions'){
+     section=describe(o);
+     tag=depth[o.depth];
+     if(o.planning_critical)flag='Planungskritisch';
+   } else if(kind==='rules'){
+     section=parts([scopes[o.scope],{local:'Lokal',any:'Mindestens ein Eintrag',all:'Alle relevanten Einträge'}[o.aggregation]]);
+     tag=o.actions.length===1?'1 Aktion':o.actions.length+' Aktionen';
+   } else if(kind==='knowledge'){
+     section=qs.length?describe(qs[0]):'Regelhinweis';tag=classes[o.classification];
+   } else if(kind==='profiles'){
+     section=o.domains.map(d=>domainNames[d]).join(' · ');tag=qs.length+' Fragen';
+   } else if(kind==='templates'){
+     section=o.description;tag=o.agenda.length+' im Gespräch · '+o.agenda.filter(k=>index[k].required).length+' Pflicht';
+   } else {section=parts([o.publisher,o.version]);tag='Primärquelle'}
+   const searchable=norm([h,section,tag,o.id,o.text,o.guidance,o.description,
+     ...(o.knowledge||[]).map(k=>index[k].text),
+     ...(o.answer?.choices||o.answer?.columns||[]).map(c=>c.label),
+     ...(kind==='rules'?[conditions(o),...actions(o)]:[]),
+     ...qs.flatMap(q=>[...q.vendors.current,...q.vendors.target].map(v=>vendors[v]))].join(' '));
+   return {o,qs,h,section,tag,flag,searchable,num:String(i+1).padStart(3,'0')};
+ }
+ const rows=Object.fromEntries(Object.keys(tabs).map(kind=>[kind,data[kind].map((o,i)=>describeRow(kind,o,i))]));
+ const select=(key,placeholder,items)=>{el(key).replaceChildren(new Option(placeholder,''),...Object.entries(items).map(([id,label])=>new Option(label,id)))};
+ select('domain','Alle Fachbereiche',domainNames);
+ select('phase','Alle Arbeitsphasen',phases);
+ select('topic','Alle Themen',Object.fromEntries(topics.map(t=>[t.id,t.title])));
+ select('vendor','Alle Hersteller',vendors);
+ select('scope','Alle Ebenen',scopes);
+ select('depth','Alle Tiefen',depth);
+ select('template','Alle Vorlagen',Object.fromEntries(templates.map(t=>[t.id,t.name])));
+ el('version').textContent=metadata.content_version.replace('-draft.',' · Entwurf ');
+ const nav=document.querySelector('nav');
+ let tab='questions',page=0;
+ const size=8;
+ // Simulate one site with one representative object. A selected rule supplies
+ // its own entry conditions. No answers are persisted or shared across cases.
+ const demos = [
+   ['Handscanner im Lager', ['site.layout.usage','wlan.clients.handheld_scanners'], [['warehouse'],true]],
+   ['WLAN-Erweiterung', ['general.brief.kind','general.brief.scope'], [['expand'],['wlan']]],
+   ['Ekahau · Messauftrag', ['general.brief.scope'], [['survey']]],
+   ['NAC · Zertifikate', ['nac.strategy.target'], [['tls']], {'nac.cert.pki':'unknown'}],
+   ['Getrennte Glasfaserwege', ['passive.fiber.diverse','passive.fiber.path'], [true,true]],
+   ['AirEngine · Wechsel in die Cloud', ['wlan.deployment.current','wlan.deployment.mode'], [['ac'],['cloud']]],
+   ['Störungen im Alltag', ['general.evidence.issues'], [false]],
+   ['PoE und Einspeisung', ['power.ups.redundancy','power.ups.independent'], [['feeds'],'unknown']],
+   ['WLAN · Herstellerwechsel', ['wlan.deployment.current','wlan.deployment.mode'], [['c9800'],['meraki']]]
+ ];
+ const drivers=new Set(rules.flatMap(r=>r.conditions.map(c=>c.question)));
+ const cases=new Map(demos.map(([name,ids,values,followUps],i)=>['demo'+i,{name,ids,values,followUps}]));
+ for(const r of rules){
+   const ids=[...new Set(r.conditions.map(c=>c.question))];
+   cases.set(r.id,{name:r.name,ids,values:[]});
+ }
+ for(const [caption,items] of [['Beispiele',demos.map((_,i)=>'demo'+i)],['Einzelne Regeln',rules.map(r=>r.id).sort((a,b)=>title(a).localeCompare(title(b),'de'))]]){
+   const group=document.createElement('optgroup');
+   group.label=caption;
+   for(const k of items)group.append(new Option(cases.get(k).name,k));
+   el('example').append(group);
+ }
+ let values,accepted,roots;
+ function matches(c,active){
+   if(!active.has(c.question))return false;
+   const v=values.get(c.question);
+   if(c.operator==='unknown')return v==='unknown';
+   if(v===undefined||v==='unknown'||v==='na')return false;
+   switch(c.operator){
+     case 'answered':return v!=='outstanding';
+     case 'outstanding':return v==='outstanding';
+     case 'equals':return v===c.value;
+     case 'contains':return v.includes(c.value);
+     case 'not_contains':return !v.includes(c.value);
+     case 'less_than':return Number.isFinite(v)&&v<c.value;
+   }
+ }
+ function evaluate(){
+   const active=new Set(roots),effects=new Map(),fired=new Set();
+   let before;
+   do{
+     before=active.size;
+     for(const r of rules){
+       if(fired.has(r.id)||!r.conditions[r.match==='all'?'every':'some'](c=>matches(c,active)))continue;
+       fired.add(r.id);
+       for(const a of r.actions){
+         if(['activate_question','request_document'].includes(a.type)&&roots.includes(a.target))continue;
+         const key=(a.type==='require_question'?'activate_question':a.type)+' '+(a.target||a.title||a.message);
+         if(!effects.has(key))effects.set(key,{a,reasons:[]});
+         const effect=effects.get(key);
+         if(a.type==='require_question')effect.a=a;
+         if(!effect.reasons.includes(r.name))effect.reasons.push(r.name);
+         if(['activate_question','request_document'].includes(a.type))active.add(a.target);
+         if(a.type==='activate_topic'&&accepted.has(a.target)){
+           for(const q of questions)if(q.topic===a.target&&!q.activation)active.add(q.id);
+         }
+       }
+     }
+   }while(active.size!==before);
+   for(const id of values.keys())if(!active.has(id))values.delete(id);
+   for(const id of accepted)if(!effects.has('activate_topic '+id))accepted.delete(id);
+   return {active,effects,fired};
+ }
+ function control(id){
+   const q=index[id],a=q.answer,v=values.get(id);
+   let items=[['','Offen'],['unknown','Unbekannt'],['na','Nicht zutreffend']];
+   let checks='';
+   if(a.type==='multiple_choice'){
+     checks=node('div',{class:'choices'},a.choices.map(c=>{
+       const input=node('input',{type:'checkbox','data-key':id,value:c.id});
+       input.checked=Array.isArray(v)&&v.includes(c.id);
+       return node('label',{},input,c.label);
+     }));
+     if(Array.isArray(v))items.unshift(['chosen',v.length+' ausgewählt']);
+   }else if(a.type==='boolean')items.push([true,'Ja'],[false,'Nein']);
+   else if(a.type==='single_choice')items.push(...a.choices.map(c=>[c.id,c.label]));
+   else if(a.type==='document_request')items.push(['available','Vorhanden'],['outstanding','Ausstehend']);
+   else if(a.type==='number'){
+     items.push([0,'0 '+a.unit],[1,'1 '+a.unit],[2,'2 '+a.unit]);
+   }else items.push(['answered','Angabe vorhanden']);
+   const selected=Array.isArray(v)?'chosen':(v??'');
+   const options=items.map(([key,name])=>new Option(name,key,false,selected===key));
+   return node('fieldset',{},node('legend',{},q.title),checks,node('select',{'aria-label':q.title,'data-key':id},options));
+ }
+ function simulate(){
+   const {active,effects,fired}=evaluate();
+   el('inputs').replaceChildren(...roots.map(control));
+   const pending=[...active].filter(id=>!roots.includes(id)&&drivers.has(id));
+   el('nextInputs').replaceChildren(...pending.map(control));
+   el('nextBlock').hidden=!pending.length;
+   el('nextCount').textContent='Folgefragen testen ('+pending.length+')';
+   const current=el('example').value;
+   el('verdict').textContent=cases.has(current)&&index[current]?(fired.has(current)?'Gewählte Regel ausgelöst':'Gewählte Regel inaktiv'):'';
+   el('hits').textContent=fired.size===1?'1 Regel ausgelöst':fired.size+' Regeln ausgelöst';
+   const items=[...effects.values()].sort((x,y)=>Number(!!y.a.severity)-Number(!!x.a.severity));
+   const effectsList=items.map(({a,reasons})=>{
+      const label=actionLabel(a);
+      const field=actionText(a);
+      const enabled=accepted.has(a.target);
+      const toggle=a.type==='activate_topic'?node('button',{'data-topic':a.target,'aria-pressed':enabled},enabled?'Aktiviert · zurücknehmen':'Thema aktivieren'):'';
+      const added=toggle&&enabled?group('Zusätzliche Fragen',questions.filter(q=>q.topic===a.target&&!q.activation&&!roots.includes(q.id)&&!effects.has('activate_question '+q.id)&&!effects.has('request_document '+q.id)).map(q=>q.title)):'';
+      const hint=a.type==='show_guidance'?guidance(index[a.target]):'';
+      return node('div',{class:'effect','data-effect':a.target||a.type},
+        node('small',{class:a.severity?'flag':''},label+' · '+reasons.join(' / ')),
+        node('div',{},field),hint,toggle,added);
+   });
+   el('effects').replaceChildren(...(effectsList.length?effectsList:[node('p',{},'Diese Angaben lösen keine Folgeaktion aus.')]));
+ }
+ function resetCase(){
+   const c=cases.get(el('example').value);
+   roots=c.ids;
+   values=new Map(roots.slice(0,c.values.length).map((id,i)=>[id,c.values[i]]));
+   accepted=new Set();
+   for(const [key,value] of Object.entries(c.followUps||{}))values.set(key,value);
+   el('nextBlock').open=!!c.followUps;
+   simulate();
+ }
+ el('example').onchange=resetCase;
+ el('resetCase').onclick=resetCase;
+ el('lab').addEventListener('change',e=>{
+   const node=e.target,key=node.dataset.key;
+   if(!key)return;
+   const a=index[key].answer;
+   let v=node.value;
+   if(node.type==='checkbox'){
+     const prev=values.get(key),list=Array.isArray(prev)?prev:[];
+     const exclusive=a.exclusive_choices||[];
+     v=node.checked?(exclusive.includes(v)?[v]:[...list.filter(x=>!exclusive.includes(x)),v]):list.filter(x=>x!==v);
+     if(!v.length)v=undefined;
+   }else if(v==='')v=undefined;
+   else if(a.type==='boolean'&&['true','false'].includes(v))v=v==='true';
+   else if(a.type==='number'&&!isNaN(v))v=Number(v);
+   values.set(key,v);
+   simulate();
+   [...el('lab').querySelectorAll('[data-key]')].find(x=>x.dataset.key===key&&x.type===node.type&&(node.type!=='checkbox'||x.value===node.value))?.focus({preventScroll:true});
+ });
+ el('effects').onclick=e=>{
+    const id=e.target.dataset.topic;
+    if(!id)return;
+    if(accepted.has(id))accepted.delete(id);else accepted.add(id);
+    simulate();
+ };
+ function showCase(id){
+   tab='simulation';
+   el('example').value=id;
+   render();
+   resetCase();
+   el('example').focus();
+ }
+
+ function filters(open){
+   el('filters').hidden=!open;
+   el('extra').setAttribute('aria-expanded',open);
+   el('extra').textContent='Filter '+(open?'−':'+');
+ }
+ function render(){
+   nav.replaceChildren(...Object.entries(tabs).map(([id,label])=>
+     node('button',{'data-tab':id,'aria-pressed':tab===id},label,node('b',{},rows[id].length))),
+     node('button',{'data-tab':'simulation','aria-pressed':tab==='simulation'},'Regeltest'));
+   el('browse').hidden=tab==='simulation';
+   el('lab').hidden=tab!=='simulation';
+   if(tab==='simulation')return;
+   const terms=norm(el('find').value.trim()).split(/\s+/);
+   const domain=el('domain').value,vendor=el('vendor').value,tpl=el('template').value;
+   const template=index[tpl];
+   const pool=tpl?new Set(members(template,vendor,el('additions').checked)):null;
+   const more=tab==='questions';
+   el('agenda').hidden=!more||!tpl;
+   if(more&&tpl){
+     el('additions').parentElement.hidden=!!(template.checklist||vendor);
+     el('additionLabel').textContent=el('phase').value==='interview'?'Weitere Gesprächsfragen':'Weitere Fragen der Vorlage';
+     const interview=[...pool].filter(q=>q.phase==='interview').length;
+     el('summary').textContent=vendor?'Optionale Herstellerfragen · '+vendors[vendor]:interview+' im Gespräch · '+(pool.size-interview)+' für Aufnahme und Nachbearbeitung';
+   }
+   el('extra').hidden=!more;el('preset').hidden=!more;
+   el('vendor').hidden=['profiles','templates'].includes(tab);
+   el('filters').hidden=!more||el('extra').getAttribute('aria-expanded')!=='true';
+   el('extra').classList.toggle('active',!!(el('depth').value||el('scope').value||el('topic').value||el('required').checked||el('critical').checked));
+   const result=rows[tab].filter(({qs,searchable})=>{
+     if(!terms.every(t=>searchable.includes(t)))return false;
+     if(!qs.length)return !domain&&!vendor;
+     return qs.some(q=>
+       (!domain||q.domain===domain||index[q.topic].applies_to_domains?.includes(domain))&&
+       (!vendor||q.vendors.current.includes(vendor)||q.vendors.target.includes(vendor))&&
+       (!more||((!pool||pool.has(q))&&(!el('phase').value||el('phase').value===q.phase)&&
+       (!el('topic').value||el('topic').value===q.topic)&&(!el('required').checked||q.required)&&
+       (!el('depth').value||el('depth').value===q.depth)&&(!el('scope').value||el('scope').value===q.scope)&&
+       (!el('critical').checked||q.planning_critical))));
+   });
+   if(more&&tpl&&index[tpl].agenda&&!vendor){
+     const order=[...template.agenda,...(template.checklist||[])];
+     const rank=q=>order.includes(q.id)?order.indexOf(q.id):order.length;
+     result.sort((a,b)=>rank(a.o)-rank(b.o));
+   }
+   const start=page*size,end=Math.min(result.length,start+size);
+   el('info').replaceChildren(node('b',{},`${result.length?start+1:0}–${end} von ${result.length}`),
+     ` ${tabs[tab]}${more?' · '+result.filter(x=>x.o.required).length+' Pflicht':''}${tpl&&more?' · vor Folgefragen':''}`);
+   const entries=result.slice(start,end).map(({o,qs,h,section,tag,flag,num})=>{
+     const summary=node('summary',{},node('span',{class:'num'},num),
+       node('span',{class:'subject'},node('small',{},section),h,node('small',{class:'mobile'},parts([tag,flag]))),
+       node('span',{class:'tags'},node('span',{class:'flag'},flag),node('span',{class:'badge'},tag)));
+     return node('details',{},summary,node('div',{class:'inner'},details(tab,o,qs)));
+   });
+   el('list').replaceChildren(...(entries.length?entries:[node('p',{},'Keine Treffer. Suchbegriff oder Filter anpassen.')]));
+   document.querySelector('footer').hidden=result.length<=size;
+   el('prev').disabled=!page;
+   el('next').disabled=end===result.length;
+   el('page').textContent='Seite '+(page+1)+' von '+Math.ceil(result.length/size);
+ }
+ function first(){page=0;render()}
+ function clear(){
+   for(const id of ['domain','vendor','scope','template','depth','find','topic','phase'])el(id).value='';
+   el('critical').checked=false;el('required').checked=false;el('additions').checked=false;
+ }
+ nav.onclick=e=>{
+   const b=e.target.closest('button');
+   if(b?.dataset.tab==='simulation'){showCase('demo0');return}
+   if(b){tab=b.dataset.tab;clear();filters(false);first();nav.querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+ };
+ el('browse').oninput=e=>{
+   if(e.target===el('phase'))el('additions').checked=false;
+   if(e.target===el('template')){
+     el('vendor').value='';
+     el('additions').checked=false;
+     el('phase').value=e.target.value?'interview':'';
+   }
+   if(e.target===el('vendor')&&el('template').value)el('phase').value=e.target.value?'':'interview';
+   first();
+ };
+ el('extra').onclick=()=>filters(el('filters').hidden);
+ el('reset').onclick=()=>{clear();first()};
+ el('list').onclick=e=>{
+   const b=e.target.closest('button[data-open]');
+   if(!b)return;
+   if(b.dataset.open==='simulate'){showCase(b.dataset.id);return}
+   clear();tab='questions';el('template').value=b.dataset.id;el('phase').value='interview';filters(false);first();
+   el('template').focus();
+ };
+ function move(offset){page+=offset;render();el('list').querySelector('summary')?.focus()}
+ el('prev').onclick=()=>move(-1);
+ el('next').onclick=()=>move(1);
+ if(index['template.intro']){
+   el('template').value='template.intro';
+   el('phase').value='interview';
+ }
+ first();
+ el('loader').hidden=true;el('app').hidden=false;
+}
+const embedded=el('catalog').textContent.trim();
+if(embedded.startsWith('{'))start(JSON.parse(embedded));
+else {
+ el('loader').hidden=false;
+ el('file').onchange=async e=>{
+   if(!e.target.files[0])return;
+   try {start(JSON.parse(await e.target.files[0].text()))}
+   catch {el('error').textContent='Bitte eine gültige Bibliothek im Format 1.2 wählen.'}
+ };
+}
+</script>
+</body></html>

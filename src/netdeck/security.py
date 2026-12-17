@@ -109,7 +109,9 @@ class SecurityMiddleware:
                     (b"cross-origin-opener-policy", b"same-origin"),
                     (b"cross-origin-resource-policy", b"same-origin"),
                 ]
-                if is_api:
+                if is_api and not any(
+                    key == b"cache-control" for key, _ in message.get("headers", [])
+                ):
                     extra.append((b"cache-control", b"no-store"))
                 message["headers"] = list(message.get("headers", [])) + extra
             await send(message)

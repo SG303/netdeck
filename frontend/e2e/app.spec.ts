@@ -38,14 +38,15 @@ function close(tcp: TcpServer): Promise<void> {
 	return new Promise((ok) => tcp.close(() => ok()));
 }
 
-test('start page lists exactly the three tools without CSP violations', async ({ page }) => {
+test('start page lists exactly the four tools without CSP violations', async ({ page }) => {
 	const violations = await watchCsp(page);
 	await page.goto('/');
 	const tools = page.locator('section', { hasText: 'Werkzeuge' }).locator('a.lrow');
-	await expect(tools).toHaveCount(3);
+	await expect(tools).toHaveCount(4);
 	await expect(tools.nth(0)).toContainText('Ping-Monitor');
 	await expect(tools.nth(1)).toContainText('Bandbreitenrechner');
 	await expect(tools.nth(2)).toContainText('MAC-Abgleich');
+	await expect(tools.nth(3)).toContainText('Bestandesaufnahme');
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
 	expect(violations).toEqual([]);

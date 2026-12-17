@@ -123,6 +123,7 @@ export interface ParsePreview {
 }
 
 export interface BackupInfo {
+	incomplete: boolean;
 	name: string;
 	created_at: string;
 	/** daily | migration | manual | restore */
