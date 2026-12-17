@@ -147,11 +147,17 @@ input[type=checkbox] {flex-shrink:0}
 <script>
 'use strict';
 const el = id => document.getElementById(id);
-const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+// Only static tag and attribute names. Strings passed to append are text nodes.
+function node(tag,attrs,...children){
+ const element=document.createElement(tag);
+ for(const [name,value] of Object.entries(attrs))element.setAttribute(name,value);
+ element.append(...children.flat(Infinity));
+ return element;
+}
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const parts = xs => xs.filter(Boolean).join(' · ');
-const paragraph = (label,value) => value ? `<p><strong>${esc(label)}</strong> ${esc(value)}</p>` : '';
-const group = (label,items) => items.length ? `<h3>${esc(label)}</h3><ul>${items.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>` : '';
+const paragraph = (label,value) => value ? node('p',{},node('strong',{},label),' ',value) : [];
+const group = (label,items) => items.length ? [node('h3',{},label),node('ul',{},items.map(s=>node('li',{},s)))] : [];
 const tabs = {questions:'Fragen',rules:'Regeln',knowledge:'Wissen',profiles:'Profile',templates:'Vorlagen',sources:'Quellen'};
 const depth = {compact:'Kompakt',standard:'Standard',detailed:'Detailliert'};
 const scopes = {project:'Projekt',site:'Standort',object:'Objekt'};
@@ -171,13 +177,15 @@ function start(data) {
  const label = (a, v) => typeof v==='boolean' ? (v?'Ja':'Nein') : a.choices?.find(c=>c.id===v)?.label ?? v ?? '';
  const sourceLinks = ids => ids.map(id=>{
    const s=index[id];
-   return s.url.startsWith('https://') ? `<p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.publisher+' · '+s.title)} ↗</a> <small>${esc(s.version)}</small></p>` : '';
- }).join('');
+   if(typeof s.url!=='string'||!s.url.startsWith('https://'))return [];
+   const link=node('a',{href:s.url,target:'_blank',rel:'noopener noreferrer'},s.publisher+' · '+s.title+' ↗');
+   return node('p',{},link,' ',node('small',{},s.version));
+ });
  const conditions = r => r.conditions.map(c=>[title(c.question),ops[c.operator],label(index[c.question].answer,c.value)].join(' ')).join(r.match==='any'?' ODER ':' UND ');
  const actionLabel = a => a.severity==='conflict'?'Konflikt':a.severity==='warning'?'Warnung':a.type==='activate_question'?phases[index[a.target].phase]:verbs[a.type];
  const actionText = a => a.target?parts([title(a.target),depth[a.target_depth]]):a.message||a.title;
  const actions = r => r.actions.map(a=>[actionLabel(a),actionText(a)].join(' → '));
- const extra = r => paragraph('Wenn',conditions(r))+group('Dann',actions(r))+btn('simulate',r.id,'Regel testen →');
+ const extra = r => [paragraph('Wenn',conditions(r)),group('Dann',actions(r)),btn('simulate',r.id,'Regel testen →')];
  function members(t,vendor,additions=false){
    const ids=new Set([...t.agenda,...(t.checklist||[])]);
    return questions.filter(q=>{
@@ -190,26 +198,26 @@ function start(data) {
      return Object.keys(depth).indexOf(q.depth)<=Object.keys(depth).indexOf(t.depth_overrides[q.topic]||t.depth);
    });
  }
- const btn = (kind,id,label) => `<button class="text" data-open="${kind}" data-id="${esc(id)}">${esc(label)}</button>`;
+ const btn = (kind,id,label) => node('button',{class:'text','data-open':kind,'data-id':id},label);
  const describe = q=>parts([domainNames[q.domain],title(q.topic),phases[q.phase]]);
- const guidance = k=>paragraph(classes[k.classification],k.text)+paragraph('Gültigkeit',parts(Object.values(k.applies_to||{})));
+ const guidance = k=>[paragraph(classes[k.classification],k.text),paragraph('Gültigkeit',parts(Object.values(k.applies_to||{})))];
  const related = q=>rules.filter(r=>r.conditions.some(c=>c.question===q.id)||r.actions.some(a=>a.target===q.id||a.target===q.topic));
  function details(kind,o,qs) {
-  const id=`<code>${esc(o.id)}</code>`;
+  const id=node('code',{},o.id);
   if(kind==='questions'){
     const a=o.answer;
-    return id+paragraph('Einordnung',parts([categories[o.category],scopes[o.scope],depth[o.depth],o.required?'Pflichtfrage':'Optional',o.importance==='high'?'Hohe Wichtigkeit':'',access[o.visibility]]))
-      +paragraph('Plattform',parts([...o.vendors.current.map(v=>'IST · '+vendors[v]),...o.vendors.target.map(v=>'SOLL · '+vendors[v]),o.hardware_family]))
-      +paragraph('Aktivierung',o.activation==='conditional'?'Nur bei passender Antwort auf eine vorgelagerte Frage':'')
-      +paragraph('Antwort',parts([types[a.type],a.unit,a.choices?.map(c=>c.label).join(' / '),a.columns?.map(c=>c.label+(c.choices?' ('+c.choices.map(x=>x.label).join(' / ')+')':'')).join(' · '),a.object_type==='room'?'Raum':'',a.allow_unknown?'«Unbekannt» möglich':'']))
-      +paragraph('Interner Hinweis',o.guidance)+o.knowledge.map(k=>guidance(index[k])).join('')
-      +sourceLinks(o.sources)+related(o).map(r=>`<h3>${esc(r.name)}</h3>`+extra(r)).join('');
+    return [id,paragraph('Einordnung',parts([categories[o.category],scopes[o.scope],depth[o.depth],o.required?'Pflichtfrage':'Optional',o.importance==='high'?'Hohe Wichtigkeit':'',access[o.visibility]])),
+      paragraph('Plattform',parts([...o.vendors.current.map(v=>'IST · '+vendors[v]),...o.vendors.target.map(v=>'SOLL · '+vendors[v]),o.hardware_family])),
+      paragraph('Aktivierung',o.activation==='conditional'?'Nur bei passender Antwort auf eine vorgelagerte Frage':''),
+      paragraph('Antwort',parts([types[a.type],a.unit,a.choices?.map(c=>c.label).join(' / '),a.columns?.map(c=>c.label+(c.choices?' ('+c.choices.map(x=>x.label).join(' / ')+')':'')).join(' · '),a.object_type==='room'?'Raum':'',a.allow_unknown?'«Unbekannt» möglich':''])),
+      paragraph('Interner Hinweis',o.guidance),o.knowledge.map(k=>guidance(index[k])),
+      sourceLinks(o.sources),related(o).map(r=>[node('h3',{},r.name),extra(r)])];
   }
-  if(kind==='rules') return id+extra(o);
-  if(kind==='knowledge') return id+guidance(o)+sourceLinks(o.sources)+group('Zugeordnete Fragen',qs.map(q=>q.title));
-  if(kind==='sources') return sourceLinks([o.id])+group('Verwendet bei',qs.map(q=>q.title));
-  if(kind==='profiles') return id+o.knowledge.map(k=>guidance(index[k])).join('')+group('Einstiegsfragen',o.questions.map(title))+group('Themen',o.topics.map(title))+group('Regeln',o.rules.map(title));
-  return id+paragraph('Ziel',o.description)+btn('template',o.id,'Fragen der Vorlage anzeigen →')+group('Themen und Tiefe',o.topics.map(t=>title(t)+' · '+depth[o.depth_overrides[t]||o.depth]))+group('Optionale Herstellerpakete',o.vendor_topics.map(title));
+  if(kind==='rules') return [id,extra(o)];
+  if(kind==='knowledge') return [id,guidance(o),sourceLinks(o.sources),group('Zugeordnete Fragen',qs.map(q=>q.title))];
+  if(kind==='sources') return [sourceLinks([o.id]),group('Verwendet bei',qs.map(q=>q.title))];
+  if(kind==='profiles') return [id,o.knowledge.map(k=>guidance(index[k])),group('Einstiegsfragen',o.questions.map(title)),group('Themen',o.topics.map(title)),group('Regeln',o.rules.map(title))];
+  return [id,paragraph('Ziel',o.description),btn('template',o.id,'Fragen der Vorlage anzeigen →'),group('Themen und Tiefe',o.topics.map(t=>title(t)+' · '+depth[o.depth_overrides[t]||o.depth])),group('Optionale Herstellerpakete',o.vendor_topics.map(title))];
  }
 function questionSet(kind,o) {
    if(kind==='questions')return [o];
@@ -326,7 +334,11 @@ function questionSet(kind,o) {
    let items=[['','Offen'],['unknown','Unbekannt'],['na','Nicht zutreffend']];
    let checks='';
    if(a.type==='multiple_choice'){
-     checks='<div class="choices">'+a.choices.map(c=>`<label><input type="checkbox" data-key="${esc(id)}" value="${esc(c.id)}" ${Array.isArray(v)&&v.includes(c.id)?'checked':''}>${esc(c.label)}</label>`).join('')+'</div>';
+     checks=node('div',{class:'choices'},a.choices.map(c=>{
+       const input=node('input',{type:'checkbox','data-key':id,value:c.id});
+       input.checked=Array.isArray(v)&&v.includes(c.id);
+       return node('label',{},input,c.label);
+     }));
      if(Array.isArray(v))items.unshift(['chosen',v.length+' ausgewählt']);
    }else if(a.type==='boolean')items.push([true,'Ja'],[false,'Nein']);
    else if(a.type==='single_choice')items.push(...a.choices.map(c=>[c.id,c.label]));
@@ -335,29 +347,32 @@ function questionSet(kind,o) {
      items.push([0,'0 '+a.unit],[1,'1 '+a.unit],[2,'2 '+a.unit]);
    }else items.push(['answered','Angabe vorhanden']);
    const selected=Array.isArray(v)?'chosen':(v??'');
-   const options=items.map(([key,name])=>`<option value="${esc(key)}" ${selected===key?'selected':''}>${esc(name)}</option>`).join('');
-   return `<fieldset><legend>${esc(q.title)}</legend>${checks}<select aria-label="${esc(q.title)}" data-key="${esc(id)}">${options}</select></fieldset>`;
+   const options=items.map(([key,name])=>new Option(name,key,false,selected===key));
+   return node('fieldset',{},node('legend',{},q.title),checks,node('select',{'aria-label':q.title,'data-key':id},options));
  }
  function simulate(){
    const {active,effects,fired}=evaluate();
-   el('inputs').innerHTML=roots.map(control).join('');
+   el('inputs').replaceChildren(...roots.map(control));
    const pending=[...active].filter(id=>!roots.includes(id)&&drivers.has(id));
-   el('nextInputs').innerHTML=pending.map(control).join('');
+   el('nextInputs').replaceChildren(...pending.map(control));
    el('nextBlock').hidden=!pending.length;
    el('nextCount').textContent='Folgefragen testen ('+pending.length+')';
    const current=el('example').value;
    el('verdict').textContent=cases.has(current)&&index[current]?(fired.has(current)?'Gewählte Regel ausgelöst':'Gewählte Regel inaktiv'):'';
    el('hits').textContent=fired.size===1?'1 Regel ausgelöst':fired.size+' Regeln ausgelöst';
    const items=[...effects.values()].sort((x,y)=>Number(!!y.a.severity)-Number(!!x.a.severity));
-   el('effects').innerHTML=items.map(({a,reasons})=>{
+   const effectsList=items.map(({a,reasons})=>{
       const label=actionLabel(a);
       const field=actionText(a);
       const enabled=accepted.has(a.target);
-      const toggle=a.type==='activate_topic'?`<button data-topic="${esc(a.target)}" aria-pressed="${enabled}">${enabled?'Aktiviert · zurücknehmen':'Thema aktivieren'}</button>`:'';
+      const toggle=a.type==='activate_topic'?node('button',{'data-topic':a.target,'aria-pressed':enabled},enabled?'Aktiviert · zurücknehmen':'Thema aktivieren'):'';
       const added=toggle&&enabled?group('Zusätzliche Fragen',questions.filter(q=>q.topic===a.target&&!q.activation&&!roots.includes(q.id)&&!effects.has('activate_question '+q.id)&&!effects.has('request_document '+q.id)).map(q=>q.title)):'';
       const hint=a.type==='show_guidance'?guidance(index[a.target]):'';
-      return `<div class="effect" data-effect="${esc(a.target||a.type)}"><small class="${a.severity?'flag':''}">${esc(label)} · ${esc(reasons.join(' / '))}</small><div>${esc(field)}</div>${hint}${toggle}${added}</div>`;
-   }).join('')||'<p>Diese Angaben lösen keine Folgeaktion aus.</p>';
+      return node('div',{class:'effect','data-effect':a.target||a.type},
+        node('small',{class:a.severity?'flag':''},label+' · '+reasons.join(' / ')),
+        node('div',{},field),hint,toggle,added);
+   });
+   el('effects').replaceChildren(...(effectsList.length?effectsList:[node('p',{},'Diese Angaben lösen keine Folgeaktion aus.')]));
  }
  function resetCase(){
    const c=cases.get(el('example').value);
@@ -407,7 +422,9 @@ function questionSet(kind,o) {
    el('extra').textContent='Filter '+(open?'−':'+');
  }
  function render(){
-   nav.innerHTML=Object.entries(tabs).map(([id,label])=>`<button data-tab="${id}" aria-pressed="${tab===id}">${label}<b>${rows[id].length}</b></button>`).join('')+`<button data-tab="simulation" aria-pressed="${tab==='simulation'}">Regeltest</button>`;
+   nav.replaceChildren(...Object.entries(tabs).map(([id,label])=>
+     node('button',{'data-tab':id,'aria-pressed':tab===id},label,node('b',{},rows[id].length))),
+     node('button',{'data-tab':'simulation','aria-pressed':tab==='simulation'},'Regeltest'));
    el('browse').hidden=tab==='simulation';
    el('lab').hidden=tab!=='simulation';
    if(tab==='simulation')return;
@@ -444,12 +461,15 @@ function questionSet(kind,o) {
      result.sort((a,b)=>rank(a.o)-rank(b.o));
    }
    const start=page*size,end=Math.min(result.length,start+size);
-   el('info').innerHTML=`<b>${result.length?start+1:0}–${end} von ${result.length}</b> ${tabs[tab]}${more?' · '+result.filter(x=>x.o.required).length+' Pflicht':''}${tpl&&more?' · vor Folgefragen':''}`;
-   el('list').innerHTML=result.slice(start,end).map(({o,qs,h,section,tag,flag,num})=>`
-    <details><summary><span class="num">${num}</span>
-    <span class="subject"><small>${esc(section)}</small>${esc(h)}<small class="mobile">${esc(parts([tag,flag]))}</small></span>
-    <span class="tags"><span class="flag">${esc(flag)}</span><span class="badge">${esc(tag)}</span></span></summary>
-    <div class="inner">${details(tab,o,qs)}</div></details>`).join('')||'<p>Keine Treffer. Suchbegriff oder Filter anpassen.</p>';
+   el('info').replaceChildren(node('b',{},`${result.length?start+1:0}–${end} von ${result.length}`),
+     ` ${tabs[tab]}${more?' · '+result.filter(x=>x.o.required).length+' Pflicht':''}${tpl&&more?' · vor Folgefragen':''}`);
+   const entries=result.slice(start,end).map(({o,qs,h,section,tag,flag,num})=>{
+     const summary=node('summary',{},node('span',{class:'num'},num),
+       node('span',{class:'subject'},node('small',{},section),h,node('small',{class:'mobile'},parts([tag,flag]))),
+       node('span',{class:'tags'},node('span',{class:'flag'},flag),node('span',{class:'badge'},tag)));
+     return node('details',{},summary,node('div',{class:'inner'},details(tab,o,qs)));
+   });
+   el('list').replaceChildren(...(entries.length?entries:[node('p',{},'Keine Treffer. Suchbegriff oder Filter anpassen.')]));
    document.querySelector('footer').hidden=result.length<=size;
    el('prev').disabled=!page;
    el('next').disabled=end===result.length;

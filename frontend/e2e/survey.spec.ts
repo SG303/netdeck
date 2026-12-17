@@ -277,3 +277,17 @@ test('compact inventory can be expanded without bypassing PoE prerequisites', as
 	await page.selectOption('#phase', 'interview');
 	await expect(page.locator('#additions')).not.toBeChecked();
 });
+
+test('catalog and rule test render without parsing HTML strings', async ({ page }) => {
+	await page.evaluate(() => {
+		const policy = document.createElement('meta');
+		policy.httpEquiv = 'Content-Security-Policy';
+		policy.content = "require-trusted-types-for 'script'";
+		document.head.append(policy);
+	});
+	await page.locator('[data-tab="rules"]').click();
+	await expect(page.locator('[data-tab="rules"]')).toHaveAttribute('aria-pressed', 'true');
+	await page.locator('#list summary').first().click();
+	await page.locator('#list [data-open="simulate"]').first().click();
+	await expect(page.locator('#inputs fieldset').first()).toBeVisible();
+});
