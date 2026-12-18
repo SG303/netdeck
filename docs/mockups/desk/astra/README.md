@@ -11,3 +11,8 @@ In the [editor](editor.html), use the bottom-right checkbox to preview a save co
 [Tasks A](tasks-urgency.html) lists 52 tasks by urgency. Click a customer code to filter all five sections.
 [Tasks B](tasks-columns.html) opens on KNT’s Core-Wechsel Nord. Use ↑ and ↓ in the right panel or Ctrl+Alt+B to hide it and keep the current note in view.
 [Projects](tasks-projects.html) lists active projects by customer, with phase progress and open tasks, including task references in their original positions.
+Collapse one project or all of them to keep just the headers and phase progress. The browser remembers the collapsed projects.
+In either view, **+ Task** appends a `- [ ] Text` line at the end of the phase. Enter keeps the input open and Esc closes it. The KNT example shows a fresh entry.
+[New task](task-new.html) opens the Alt+N dialog with case-insensitive customer suggestions. Enter saves and offers **Öffnen** on the current page. Esc cancels.
+[Editor jump](editor-jump.html) shows the highlighted line after a click or Enter on a task. A task note opens directly. The checkbox and star work in place.
+**Zurück zu Tasks** restores the selection and scroll position.
