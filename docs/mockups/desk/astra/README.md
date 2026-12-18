@@ -7,3 +7,7 @@ Each project phase has one segment per task and a numeric count. The same patter
 I recommend A for frequent capture during calls. The latest line and urgent follow-ups stay in view together.
 [Notes](notes.html) shows an Uplink search and [Tasks](tasks.html) groups open work by customer, note and phase.
 In the [editor](editor.html), use the bottom-right checkbox to preview a save conflict. All screens are static examples and edits are temporary.
+
+[Tasks A](tasks-urgency.html) lists 52 tasks by urgency. Click a customer code to filter all five sections.
+[Tasks B](tasks-columns.html) keeps customers and notes visible. Use ↑ and ↓ to switch notes while the phases stay expanded.
+I recommend B alongside Dashboard A. The dashboard already surfaces urgent work, and the columns make it easy to return to a project after a call.
