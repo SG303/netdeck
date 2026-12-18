@@ -256,6 +256,25 @@ test('Vim mode is optional and the Desk shortcuts work in every mode', async ({ 
 	await expect(mode).toContainText('NORMAL');
 });
 
+test('jj leaves insert mode without leaving text behind', async ({ page }) => {
+	await open(page, '');
+	await page.getByRole('switch', { name: 'Vim-Modus' }).click();
+	const mode = page.locator('.cm-vim-panel');
+	await page.keyboard.type('iProjekt');
+	await page.keyboard.type('jj');
+	await expect(mode).toContainText('NORMAL');
+	await expect(content(page)).toHaveText('Projekt');
+	await saved(page);
+	expect(await stored(page)).toBe('Projekt');
+	// Escape still works.
+	await page.keyboard.type('A Nord');
+	await expect(mode).toContainText('INSERT');
+	await page.keyboard.press('Escape');
+	await expect(mode).toContainText('NORMAL');
+	await saved(page);
+	expect(await stored(page)).toBe('Projekt Nord');
+});
+
 test('images are pasted and dropped, stored unchanged and rendered', async ({ page, guard }) => {
 	await open(page, 'Vorher\n\nNachher\n');
 	await line(page, 'Vorher').click();

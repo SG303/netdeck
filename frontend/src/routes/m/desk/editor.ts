@@ -20,6 +20,8 @@ export interface EditorOptions {
 // Ctrl+V pastes in every Vim mode (also images); Ctrl+Q still selects a block.
 // The default entry has no context, which only an explicit undefined matches.
 Vim.unmap('<C-v>', undefined as unknown as string);
+// jj leaves insert mode, a common and more ergonomic alternative to Escape.
+Vim.map('jj', '<Esc>', 'insert');
 
 export function createEditor(options: EditorOptions) {
 	const mode = new Compartment();
