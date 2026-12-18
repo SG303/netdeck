@@ -106,23 +106,42 @@ option {background:var(--surface)}
 .note-link:hover {color:var(--link)}
 h2 .count {padding-left:2px}
 
-.split {grid-template-columns:288px minmax(0,1fr); border-top:1px solid var(--line)}
-.index {min-height:0; display:flex; flex-direction:column; border-right:1px solid var(--line);
+.top .context {font-weight:500; color:var(--sub)}
+.context:not(:empty)::before {content:"/"; color:var(--quiet); margin:0 12px}
+.split {grid-template-columns:minmax(0,1fr) auto; border-top:1px solid var(--line)}
+.index {width:300px; min-height:0; display:flex; flex-direction:column; border-left:1px solid var(--line);
   background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
-.choices {padding:10px 4px 8px 12px; flex:1}
-.choices button {width:100%; padding:0 10px; height:32px; color:var(--sub); font-weight:450; gap:9px}
+.index-head {height:50px; padding:0 12px 0 20px; border-bottom:1px solid var(--line); font-size:14px; flex:none}
+.index-head strong {font-weight:600}
+.choices {padding:8px 4px 8px 10px; flex:1}
+.choices button {width:100%; padding:0 10px; height:30px; color:var(--sub); font-weight:450; gap:9px}
 .choices button .i {color:var(--quiet); width:15px}
 .choices .count {margin-left:auto}
 .choices button[aria-current] {background:var(--raised); box-shadow:inset 2px 0 var(--accent); color:var(--ink); font-weight:550}
 .choices button[aria-current] :is(.i,.count) {color:var(--ink)}
-.customers {margin-top:10px; padding-top:8px; border-top:1px solid var(--line)}
-.customers .client {color:var(--ink); font-size:12px; font-weight:600; height:30px}
-.customers .note {padding-left:22px}
+.customers {margin-top:6px; padding-top:5px; border-top:1px solid var(--line)}
+.customers .client {color:var(--ink); font-size:12px; font-weight:600; height:28px}
+.customers .note {height:28px; padding-left:22px}
 .shortcuts {border-top:1px solid var(--line); height:45px; padding:0 22px; gap:5px; flex:none}
 .shortcuts span {margin-left:4px}
-.pane {padding:0 20px}
+.shortcuts kbd:last-child {margin-left:auto}
+#reopen {color:var(--sub)}
+.origin {position:sticky; top:0; z-index:1; background:var(--surface); box-shadow:0 1px var(--line)}
+.origin .done {margin-left:4px; font-weight:550; font-size:13px}
+.progress,.done {display:none}
+.projects .done {display:inline}
+.projects .progress {display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding:10px 6px 10px}
+.progress small {display:flex; justify-content:space-between; margin-bottom:7px}
+.progress small span {color:var(--ink)}
+.strip {display:flex; gap:3px}
+.strip i {flex:1; height:7px; border-radius:1.5px; background:var(--edge)}
+.strip .filled {background:var(--accent)}
+.strip.complete .filled {background:var(--up)}
+.projects .todo {min-height:34px}
+.projects .origin {height:54px; margin-bottom:0; box-shadow:none}
+.pane {padding:0 20px; scroll-padding-top:62px}
 .origin,.phase h3 {padding:0 6px}
-.origin {height:62px; gap:10px}
+.origin {height:62px; gap:10px; margin-bottom:6px}
 .origin h2 {font-size:17px}
 .origin .tag {margin-right:2px}
 .origin .button,.origin button {font-size:12px; color:var(--sub)}
@@ -144,6 +163,7 @@ article:not([hidden])~article {border-top:1px solid var(--edge)}
 <symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
 <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
 <symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
 <symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
 <symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
@@ -179,46 +199,25 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 <button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
 </header>
 
-<div class="top flex"><h1>Tasks</h1><span class="count">52 offen oder wartend</span></div>
+<div class="top flex">
+<h1>Tasks<span class="context"></span></h1><span class="count">25 offen oder wartend</span>
+<button class="out end" id="reopen" aria-controls="selection" aria-keyshortcuts="Control+Alt+B" hidden>
+  <svg class="i" aria-hidden="true"><use href="#panel-right"/></svg>Auswahl <kbd>Ctrl+Alt+B</kbd>
+</button>
+</div>
 <div class="filters"><label class="pick"><select aria-label="Kunde"><option value="">Kunde</option><option>BLU</option><option>KNT</option><option>ORX</option><option>Ohne Kunde</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label class="pick"><select aria-label="Typ"><option value="">Typ</option><option>CHA</option><option>SR</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label class="pick"><select aria-label="Art"><option value="">Art</option><option>Notizen</option><option>Task-Notizen</option><option>Tagesnotizen</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label><input aria-label="Nur Fokus" type="checkbox"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg>Nur Fokus</label>
 <label class="end"><input aria-label="Erledigte einblenden" type="checkbox">Erledigte einblenden</label>
 <label><input aria-label="Abgeschlossene Notizen einblenden" type="checkbox">Abgeschlossene Notizen einblenden</label></div>
 <div class="split">
-<div class="index">
-<div class="choices scroll" role="group" aria-label="Task-Auswahl">
-<button data-key="all" class=""><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg>Alle<span class="count">52</span></button>
-<button data-key="star" class=""><svg class="i" aria-hidden="true"><use href="#star"/></svg>Fokus<span class="count">3</span></button>
-<button data-key="waiting" class=""><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Nachfassen<span class="count">3</span></button>
-<div class="customers">
-<button data-key="BLU" class="client">BLU<span class="count">13</span></button>
-<button data-key="0" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg>WLAN im Lager<span class="count">8</span></button>
-<button data-key="1" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg>AP-Liste<span class="count">3</span></button>
-<button data-key="2" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Liefertermin für Halterungen<span class="count">1</span></button>
-<button data-key="3" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg>SFP-Reserve klären<span class="count">1</span></button>
-</div>
-<div class="customers">
-<button data-key="KNT" class="client">KNT<span class="count">29</span></button>
-<button data-key="4" class="note" aria-current="true"><svg class="i" aria-hidden="true"><use href="#folder"/></svg>Core-Wechsel Nord<span class="count">25</span></button>
-<button data-key="5" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg>Verkabelung im Verteiler<span class="count">4</span></button>
-</div>
-<div class="customers">
-<button data-key="ORX" class="client">ORX<span class="count">9</span></button>
-<button data-key="6" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg>Gastnetz<span class="count">3</span></button>
-<button data-key="7" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg>Portplan Ost<span class="count">2</span></button>
-<button data-key="8" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg>Switch-Inventar<span class="count">3</span></button>
-<button data-key="9" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Rückmeldung zum Testzugang<span class="count">1</span></button>
-</div>
-<div class="customers">
-<button data-key="Ohne Kunde" class="client">Ohne Kunde<span class="count">1</span></button>
-<button data-key="10" class="note"><svg class="i" aria-hidden="true"><use href="#date"/></svg>Tagesnotiz 17.12.2026<span class="count">1</span></button>
-</div>
-</div>
-<small class="shortcuts flex"><kbd>↑</kbd><kbd>↓</kbd><span>Auswahl wechseln</span></small>
-</div>
 <div class="pane scroll">
-<article data-note="0" hidden>
-<div class="origin flex"><span class="tag">BLU</span><h2>WLAN im Lager</h2><small>CHA-1208</small>
+<article data-project data-note="0" hidden>
+<div class="origin flex"><span class="tag">BLU</span><h2>WLAN im Lager</h2><small>CHA-1208</small><span class="done" title="Erledigte Tasks">14 / 22</span>
 <button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Ausleuchtung<span>6 / 6</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Montage<span>8 / 10</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div></div>
+  <div><small>Messung<span>0 / 6</span></small><div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
 <div class="phase">
 <h3 class="flex">Montage<span class="count">2</span></h3>
 <div class="todo" data-customer="BLU" data-type="CHA" data-kind="Notizen">
@@ -312,9 +311,14 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 </div>
 </div>
 </article>
-<article data-note="4">
-<div class="origin flex"><span class="tag">KNT</span><h2>Core-Wechsel Nord</h2><small>CHA-1234</small>
+<article data-project data-note="4">
+<div class="origin flex"><span class="tag">KNT</span><h2>Core-Wechsel Nord</h2><small>CHA-1234</small><span class="done" title="Erledigte Tasks">23 / 48</span>
 <button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Planung<span>8 / 8</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Umstellung<span>12 / 24</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div><small>Abnahme<span>3 / 16</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
 <div class="phase">
 <h3 class="flex">Umstellung<span class="count">12</span></h3>
 <div class="todo" data-customer="KNT" data-type="CHA" data-kind="Notizen">
@@ -474,9 +478,14 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 </div>
 </div>
 </article>
-<article data-note="6" hidden>
-<div class="origin flex"><span class="tag">ORX</span><h2>Gastnetz</h2><small>SR-5678</small>
+<article data-project data-note="6" hidden>
+<div class="origin flex"><span class="tag">ORX</span><h2>Gastnetz</h2><small>SR-5678</small><span class="done" title="Erledigte Tasks">11 / 14</span>
 <button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Planung<span>4 / 4</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Einrichtung<span>5 / 5</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Abnahme<span>2 / 5</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i></div></div>
+</div>
 <div class="phase">
 <h3 class="flex">Abnahme<span class="count">3</span></h3>
 <div class="todo" data-customer="ORX" data-type="SR" data-kind="Notizen">
@@ -561,6 +570,42 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 </article>
 <p class="empty" hidden>Keine Tasks für diese Auswahl.</p>
 </div>
+<section class="index" id="selection" aria-labelledby="selection-title">
+<div class="index-head flex">
+  <strong id="selection-title">Auswahl</strong>
+  <button class="square end" id="close-panel" title="Auswahl schliessen (Ctrl+Alt+B)" aria-label="Auswahl schliessen" aria-keyshortcuts="Control+Alt+B"><svg class="i" aria-hidden="true"><use href="#close"/></svg></button>
+</div>
+<div class="choices scroll" role="group" aria-label="Task-Auswahl">
+<button data-key="all" class=""><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg><span>Alle</span><span class="count">52</span></button>
+<button data-key="star" class=""><svg class="i" aria-hidden="true"><use href="#star"/></svg><span>Fokus</span><span class="count">3</span></button>
+<button data-key="waiting" class=""><svg class="i" aria-hidden="true"><use href="#clock"/></svg><span>Nachfassen</span><span class="count">3</span></button>
+<button data-key="projects" title="Aktive Projekte"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Projekte</span><span class="count">3</span></button>
+<div class="customers">
+<button data-key="BLU" class="client"><span>BLU</span><span class="count">13</span></button>
+<button data-key="0" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>WLAN im Lager</span><span class="count">8</span></button>
+<button data-key="1" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>AP-Liste</span><span class="count">3</span></button>
+<button data-key="2" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Liefertermin für Halterungen</span><span class="count">1</span></button>
+<button data-key="3" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>SFP-Reserve klären</span><span class="count">1</span></button>
+</div>
+<div class="customers">
+<button data-key="KNT" class="client"><span>KNT</span><span class="count">29</span></button>
+<button data-key="4" class="note" aria-current="true"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Core-Wechsel Nord</span><span class="count">25</span></button>
+<button data-key="5" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Verkabelung im Verteiler</span><span class="count">4</span></button>
+</div>
+<div class="customers">
+<button data-key="ORX" class="client"><span>ORX</span><span class="count">9</span></button>
+<button data-key="6" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Gastnetz</span><span class="count">3</span></button>
+<button data-key="7" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Portplan Ost</span><span class="count">2</span></button>
+<button data-key="8" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Switch-Inventar</span><span class="count">3</span></button>
+<button data-key="9" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Rückmeldung zum Testzugang</span><span class="count">1</span></button>
+</div>
+<div class="customers">
+<button data-key="Ohne Kunde" class="client"><span>Ohne Kunde</span><span class="count">1</span></button>
+<button data-key="10" class="note"><svg class="i" aria-hidden="true"><use href="#date"/></svg><span>Tagesnotiz 17.12.2026</span><span class="count">1</span></button>
+</div>
+</div>
+<small class="shortcuts flex"><kbd>↑</kbd><kbd>↓</kbd><span>Auswahl wechseln</span><kbd title="Auswahl umschalten">Ctrl+Alt+B</kbd></small>
+</section>
 </div>
 </main>
 <script>
@@ -575,20 +620,25 @@ function matches(task) {
     && (!focusOnly.checked || task.querySelector('.star input').checked)
 }
 document.querySelector('.filters').addEventListener('change', update)
+const pane = document.querySelector('.pane')
+const panel = document.querySelector('#selection')
+const reopen = document.querySelector('#reopen')
 const list = document.querySelector('.choices')
 const choices = [...list.querySelectorAll('button')]
 let current = list.querySelector('[aria-current]')
 function includes(key, task) {
   if (key === 'all') return true
+  if (key === 'projects') return task.closest('article').hasAttribute('data-project')
   if (key === 'star') return task.querySelector('.star input').checked
   if (key === 'waiting') return task.hasAttribute('data-waiting')
   return task.dataset.customer === key || task.closest('article').dataset.note === key
 }
 function update() {
   const available = tasks.filter(matches)
-  total.textContent = available.length + ' offen oder wartend'
   for (const choice of choices) {
-    const n = available.filter(task => includes(choice.dataset.key, task)).length
+    const group = available.filter(task => includes(choice.dataset.key, task))
+    const n = choice.dataset.key === 'projects'
+      ? new Set(group.map(task => task.closest('article'))).size : group.length
     choice.querySelector('.count').textContent = n
     choice.hidden = !n && choice.closest('.customers') !== null
   }
@@ -598,7 +648,13 @@ function update() {
     if (choice === current) choice.setAttribute('aria-current', 'true')
     else choice.removeAttribute('aria-current')
   }
-  for (const task of tasks) task.hidden = !available.includes(task) || !includes(current.dataset.key, task)
+  const key = current.dataset.key
+  const selected = available.filter(task => includes(key, task))
+  pane.classList.toggle('projects', key === 'projects')
+  document.querySelector('.context').textContent = current.classList.contains('note')
+    ? '' : current.querySelector('span').textContent
+  total.textContent = selected.length + ' offen oder wartend'
+  for (const task of tasks) task.hidden = !selected.includes(task)
   for (const section of document.querySelectorAll('article,.phase')) {
     const n = section.querySelectorAll('.todo:not([hidden])').length
     section.hidden = !n
@@ -606,7 +662,7 @@ function update() {
     if (count) count.textContent = n
   }
   document.querySelector('.empty').hidden = tasks.some(task => !task.hidden)
-  document.querySelector('.pane').scrollTop = 0
+  pane.scrollTop = 0
 }
 for (const choice of choices) {
   choice.onclick = () => {
@@ -614,8 +670,27 @@ for (const choice of choices) {
     update()
   }
 }
+function showPanel(open) {
+  panel.hidden = !open
+  reopen.hidden = open
+}
+function togglePanel() {
+  showPanel(panel.hidden)
+  try { localStorage.setItem('astra.selectionOpen', String(!panel.hidden)) } catch {}
+  if (panel.hidden) reopen.focus()
+  else current.focus()
+}
+update()
+try { showPanel(localStorage.getItem('astra.selectionOpen') !== 'false') } catch {}
+reopen.onclick = togglePanel
+document.querySelector('#close-panel').onclick = togglePanel
 document.addEventListener('keydown', event => {
-  if (!['ArrowUp', 'ArrowDown'].includes(event.key) || event.target.matches('select, input')) return
+  if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'b') {
+    event.preventDefault()
+    if (!event.repeat) togglePanel()
+    return
+  }
+  if (panel.hidden || !['ArrowUp', 'ArrowDown'].includes(event.key) || event.target.matches('select, input')) return
   event.preventDefault()
   const visible = choices.filter(choice => !choice.hidden)
   const next = visible[visible.indexOf(current) + (event.key === 'ArrowUp' ? -1 : 1)]

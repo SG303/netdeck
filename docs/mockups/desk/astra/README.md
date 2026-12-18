@@ -9,5 +9,5 @@ I recommend A for frequent capture during calls. The latest line and urgent foll
 In the [editor](editor.html), use the bottom-right checkbox to preview a save conflict. All screens are static examples and edits are temporary.
 
 [Tasks A](tasks-urgency.html) lists 52 tasks by urgency. Click a customer code to filter all five sections.
-[Tasks B](tasks-columns.html) keeps customers and notes visible. Use ↑ and ↓ to switch notes while the phases stay expanded.
-I recommend B alongside Dashboard A. The dashboard already surfaces urgent work, and the columns make it easy to return to a project after a call.
+[Tasks B](tasks-columns.html) opens on KNT’s Core-Wechsel Nord. Use ↑ and ↓ in the right panel or Ctrl+Alt+B to hide it and keep the current note in view.
+[Projects](tasks-projects.html) lists active projects by customer, with phase progress and open tasks, including task references in their original positions.
