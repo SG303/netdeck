@@ -1,15 +1,19 @@
-# Desk mockups (issue #25, stage 0)
+# Desk mockups (issue #25)
 
-Three independent mockup sets for the Desk module, each by a different designer model, so the owner can compare
-distinct directions. Every set contains 2–3 dashboard variants, a light version of the recommended dashboard,
-the notes list, the editor and the Tasks view (1440 × 900, static HTML, synthetic data). Each folder's README
-describes its idea and recommended variant.
+Approved direction for the Desk module: calm and minimal, with the daily note in the centre. Static HTML at
+1440 × 900 with synthetic data; edits in the pages are temporary. Designed by GPT-6.3 Astra in stage 0 and chosen
+from three competing sets. These mockups are binding for stages 1–3.
 
-| Folder | Designer | Recommended dashboard |
-| --- | --- | --- |
-| [`opus/`](opus/README.md) | Claude Opus 5.5 | `dashboard-b.html` (time axis: past, today, upcoming) |
-| [`astra/`](astra/README.md) | GPT-6.3 Astra | `dashboard-a.html` (daily note in the centre) |
-| [`neon/`](neon/README.md) | Gemini 4 Neon | `dashboard-a.html` (workbench split) |
+| File | Shows |
+| --- | --- |
+| [`dashboard.html`](dashboard.html) | Dashboard: daily note beside Fokus, Nachfassen, active projects, Liegengeblieben and recent notes. Times in the daily note line up in the margin like a shift log. Light theme: [`dashboard-light.html`](dashboard-light.html). |
+| [`notes.html`](notes.html) | Notes list with filters and a search for "Uplink". |
+| [`editor.html`](editor.html) | Editor with live preview, properties panel and phase progress; the checkbox at the bottom right previews the save conflict. |
+| [`tasks.html`](tasks.html) | Tasks view: tasks of the selection on the left with phases as inline headings, selection panel on the right (Alle, Fokus, Nachfassen, Projekte, customers with their notes; ↑/↓ moves). Ctrl+Alt+B or × collapses the panel, like the other right-hand panels in netdeck. |
+| [`tasks-projects.html`](tasks-projects.html) | Tasks view with "Projekte" selected: one block per active project with total and per-phase progress and its open tasks. Projects collapse one by one or all at once; the state is remembered. |
+| [`task-new.html`](task-new.html) | Alt+N dialog: title and customer with suggestions; Enter saves and the page stays, Esc cancels. |
+| [`editor-jump.html`](editor-jump.html) | Result of clicking a task (or Enter on a focused row): the note opens at that line, which is highlighted; "Zurück zu Tasks" restores selection and scroll position. |
 
-The owner picks one direction; the other sets are removed before this stage is merged, and the chosen dashboard
-becomes binding for stage 3.
+Interactions shown in the Tasks view: checkbox and star act in place; "+ Task" at the end of a phase opens an
+inline input that appends a `- [ ] Text` line at the end of that phase in the note (Enter keeps the input open,
+Esc closes it); a task note row opens the task note itself.

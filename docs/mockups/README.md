@@ -23,7 +23,7 @@ bundles its fonts and icons and makes no external requests.
 | `10-settings.html` | Settings, backups and info on one page |
 | `11-offline.html` | PWA offline page when netdeck is not running |
 
-Desk module (issue #25): mockup sets in [`desk/`](desk/README.md).
+Desk module (issue #25): approved mockups in [`desk/`](desk/README.md).
 
 ## Principles
 

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de-CH" data-theme="dark">
+<html lang="de-CH" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>Fokus – Desk · netdeck</title>
+<title>Tagesnotiz – Desk · netdeck</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&amp;display=swap">
 <style>
 :root {
@@ -148,30 +148,18 @@ summary .end:hover {color:var(--link)}
 .more {padding:0}
 .more summary {font-size:12px; color:var(--sub); height:32px; font-weight:450; letter-spacing:0}
 
-.focus {padding:0 30px 13px; border-bottom:1px solid var(--edge)}
-.focus summary {font-size:18px}
-.focusrow {grid-template-columns:18px 1.35fr 1fr 145px 108px 24px; min-height:39px}
-.focusrow .source,.focusrow small {font-size:13px}
-.split {grid-template-columns:56% 1fr}
-.column {padding:0 30px}
-.column summary {height:46px}
-.project {padding-bottom:15px}
-.projects {padding-bottom:0}
-.waiting .line {height:35px}
-.waiting .line .pair {width:85px}
-.rail {background:var(--raised); padding:0 26px}
-.date h1,.date .sub {font-size:19px}
-.journal {font-size:13px}
-.entry {padding-bottom:13px; grid-template-columns:64px 1fr}
-.entry time:after {left:48px}
-.entry+.entry time:before {left:51px}
-.entry:not(:last-child):before {left:51px}
-.entry p {margin-top:2px}
-.date {margin:0 0 16px}
-.saved {height:34px}
-.recent summary {height:42px}
-.recent .line {height:30px}
-.recent {padding-bottom:0}
+.column {display:flex; flex-direction:column}
+.daily[open] {flex:1}
+.daily[open]::details-content {display:flex; flex-direction:column; flex:1}
+.saved {margin-top:auto}
+.projects {padding:0 0 6px}
+.rail {padding-top:5px}
+.focus summary {font-size:18px; height:53px}
+.focusrow>input {grid-row:1/3}
+.focusrow b {align-self:end; padding-bottom:1px}
+.focusrow .star {grid-column:3; grid-row:1/3}
+.source {grid-row:2; grid-column:2; align-self:start; padding-top:2px}
+.stage,.ticket {display:none}
 </style>
 </head>
 <body>
@@ -202,43 +190,19 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 <a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#gauge"/></svg>Bandbreitenrechner</a>
 <a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#network"/></svg>MAC-Abgleich</a>
 <a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clipboard"/></svg>Bestandesaufnahme</a>
-<a class="active" href="dashboard-a.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
+<a class="active" href="dashboard.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
 <a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#settings"/></svg>Einstellungen</a>
 <small>Version 0.6.0</small></aside>
 <main>
 <header>
 <button class="square" title="Seitenleiste umschalten (Ctrl+B)" aria-label="Seitenleiste umschalten (Ctrl+B)"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-left"/></svg></button><strong>Desk</strong>
-<nav><a href="dashboard-a.html" aria-current="page">Dashboard</a><a href="notes.html">Notizen</a><a href="tasks.html">Tasks</a></nav>
+<nav><a href="dashboard.html" aria-current="page">Dashboard</a><a href="notes.html">Notizen</a><a href="tasks.html">Tasks</a></nav>
 <span class="end"></span>
 <button class="out"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#edit"/></svg>Neue Notiz</button>
 <button class="primary"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Neuer Task <kbd>Alt+N</kbd></button>
 <button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
 </header>
-<div class="grid"><details open class="focus"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Fokus<span class="count">3</span><a class="end pair sub" href="tasks.html">Alle Tasks <svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg></a></summary>
-<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Uplinks am Ersatzgerät prüfen</b><a href="editor.html" class="source"><span>KNT</span>Core-Wechsel Nord</a>
-<small class="stage">Umstellung</small><small class="ticket">CHA-1234</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
-<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Position für AP 12 festlegen</b><a href="editor.html" class="source"><span>BLU</span>WLAN im Lager</a>
-<small class="stage">Montage</small><small class="ticket">CHA-1208</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
-<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Testzugang für Betrieb einrichten</b><a href="editor.html" class="source"><span>ORX</span>Gastnetz</a>
-<small class="stage">Abnahme</small><small class="ticket">SR-5678</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
-
-</details>
-<div class="split"><div class="column scroll"><details open class="waiting"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Nachfassen<span class="count">3</span><span class="pair end warn">2 fällig</span></summary>
-<a href="tasks.html" class="line late"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Gestern</span><span class="tag">BLU</span><span class="ink">Liefertermin für Halterungen</span></a><a href="tasks.html" class="line warn"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Heute</span><span class="tag">KNT</span><span class="ink">Freigabe für das Wartungsfenster</span></a><a href="tasks.html" class="line sub"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>21.12.</span><span class="tag">ORX</span><span class="ink">Rückmeldung zum Testzugang</span></a>
-</details>
-<details open class="projects"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Aktive Projekte<span class="count">2</span></summary>
-<a class="project" href="editor.html">
-<div class="flex"><span class="tag">KNT</span><b>Core-Wechsel Nord</b><small class="quiet">CHA-1234</small><b class="end">23 / 48</b></div>
-<div class="phases"><div class="phase"><small>Planung<span>8 / 8</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Umstellung<span>12 / 24</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="phase"><small>Abnahme<span>3 / 16</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a><a class="project" href="editor.html">
-<div class="flex"><span class="tag">BLU</span><b>WLAN im Lager</b><small class="quiet">CHA-1208</small><b class="end">14 / 22</b></div>
-<div class="phases"><div class="phase"><small>Ausleuchtung<span>6 / 6</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Montage<span>8 / 10</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div></div><div class="phase"><small>Messung<span>0 / 6</span></small><div class="strip "><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a>
-</details>
-<details open class="stale"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Liegengeblieben<span class="count">2</span></summary>
-<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Portplan Ost<small class="end">seit 16 Tagen</small></a>
-<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>BLU</small>SFP-Reserve klären<small class="end">seit 23 Tagen</small></a>
-
-</details>
-</div><div class="rail scroll"><details open class="daily"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Tagesnotiz<kbd>Alt+Q</kbd></summary>
+<div class="split"><div class="column scroll"><details open class="daily"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Tagesnotiz<kbd>Alt+Q</kbd></summary>
 
 <div class="date flex"><h1>Donnerstag, 17. Dezember</h1><span class="sub">2026</span>
 <div class="end flex"><button class="square" title="Vorheriger Tag" aria-label="Vorheriger Tag"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#left"/></svg></button><button class="square" title="Nächster Tag" aria-label="Nächster Tag"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg></button></div></div>
@@ -254,6 +218,30 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 </div>
 <div class="saved pair sub"><svg class="i good" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>Gespeichert<span class="end">Markdown</span></div>
 </details>
+<details open class="projects"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Aktive Projekte<span class="count">2</span></summary>
+<a class="project" href="editor.html">
+<div class="flex"><span class="tag">KNT</span><b>Core-Wechsel Nord</b><small class="quiet">CHA-1234</small><b class="end">23 / 48</b></div>
+<div class="phases"><div class="phase"><small>Planung<span>8 / 8</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Umstellung<span>12 / 24</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="phase"><small>Abnahme<span>3 / 16</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a><a class="project" href="editor.html">
+<div class="flex"><span class="tag">BLU</span><b>WLAN im Lager</b><small class="quiet">CHA-1208</small><b class="end">14 / 22</b></div>
+<div class="phases"><div class="phase"><small>Ausleuchtung<span>6 / 6</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Montage<span>8 / 10</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div></div><div class="phase"><small>Messung<span>0 / 6</span></small><div class="strip "><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></a>
+</details>
+</div><div class="rail scroll"><details open class="focus"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Fokus<span class="count">3</span><a class="end pair sub" href="tasks.html">Alle Tasks <svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg></a></summary>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Uplinks am Ersatzgerät prüfen</b><a href="editor.html" class="source"><span>KNT</span>Core-Wechsel Nord</a>
+<small class="stage">Umstellung</small><small class="ticket">CHA-1234</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Position für AP 12 festlegen</b><a href="editor.html" class="source"><span>BLU</span>WLAN im Lager</a>
+<small class="stage">Montage</small><small class="ticket">CHA-1208</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+<div class="focusrow"><input aria-label="Task erledigen" type="checkbox"><b>Testzugang für Betrieb einrichten</b><a href="editor.html" class="source"><span>ORX</span>Gastnetz</a>
+<small class="stage">Abnahme</small><small class="ticket">SR-5678</small><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></label></div>
+
+</details>
+<details open class="waiting"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Nachfassen<span class="count">3</span><span class="pair end warn">2 fällig</span></summary>
+<a href="tasks.html" class="line late"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Gestern</span><span class="tag">BLU</span><span class="ink">Liefertermin für Halterungen</span></a><a href="tasks.html" class="line warn"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>Heute</span><span class="tag">KNT</span><span class="ink">Freigabe für das Wartungsfenster</span></a><a href="tasks.html" class="line sub"><span class="pair"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clock"/></svg>21.12.</span><span class="tag">ORX</span><span class="ink">Rückmeldung zum Testzugang</span></a>
+</details>
+<details open class="stale"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Liegengeblieben<span class="count">2</span></summary>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Portplan Ost<small class="end">seit 16 Tagen</small></a>
+<a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>BLU</small>SFP-Reserve klären<small class="end">seit 23 Tagen</small></a>
+
+</details>
 <details open class="recent"><summary><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg>Zuletzt bearbeitet<span class="count">10</span></summary>
 <a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>KNT</small>Core-Wechsel Nord<small class="end">13:56</small></a>
 <a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#task"/></svg><small>KNT</small>Freigabe für das Wartungsfenster<small class="end">13:42</small></a>
@@ -267,7 +255,7 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 <a href="editor.html" class="line"><svg class="i quiet" aria-hidden="true" viewBox="0 0 24 24"><use href="#file"/></svg><small>ORX</small>Switch-Inventar<small class="end">10.12.</small></a>
 </details>
 </details>
-</div></div></div>
+</div></div>
 </main>
 </body>
 </html>
