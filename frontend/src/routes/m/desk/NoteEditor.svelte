@@ -1,0 +1,472 @@
+<script lang="ts">
+	// One note in the editor: autosave, conflicts and live updates
+	// (issue #25, decisions 16 to 18). Markdown is never reformatted here.
+	import { onMount, tick, untrack } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { api, ApiError } from '#lib/api.ts';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import Menu from '#lib/components/Menu.svelte';
+	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
+	import { setTitle } from '#lib/title.svelte.ts';
+	import { toast } from '#lib/toast.svelte.ts';
+	import { ui } from '#lib/ui.svelte.ts';
+	import DeskHeader from './DeskHeader.svelte';
+	import type { Editor } from './editor';
+	import { CLIENT, fieldsOf, type DeskSettings, type Entry, type Fields, type Project } from './model';
+	import Properties from './Properties.svelte';
+
+	let { id, oncreated }: { id: string; oncreated: (id: string) => void } = $props();
+
+	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
+	const blank = (): Fields => ({
+		title: '',
+		type: '',
+		customer: '',
+		ticket: '',
+		person: '',
+		status: 'active',
+		project: false,
+		in_project: null,
+		body: ''
+	});
+
+	let entry = $state<Entry | null>(null);
+	let fields = $state<Fields>(blank());
+	let settings = $state<DeskSettings>({ types: [], vim: false });
+	let customers = $state<string[]>([]);
+	let projects = $state<Project[]>([]);
+	let editor = $state.raw<Editor>();
+	let status = $state<SaveState>('Gespeichert');
+	let conflict = $state<'' | 'changed' | 'deleted'>('');
+	let failure = $state('');
+	let missing = $state(false);
+	let confirmDelete = $state(false);
+	let titleInput = $state<HTMLInputElement>();
+	let leaving = false;
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let dirtySince = 0;
+	let saving: Promise<void> | null = null;
+	let again = false;
+	// Revisions this tab wrote; their events are not news (decision 18). Not UI state.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const acknowledged = new Set<number>();
+
+	const snapshot = (): Fields => fieldsOf({ ...fields, body: editor?.text() ?? fields.body });
+	const same = (a: Fields, b: Fields) => JSON.stringify(a) === JSON.stringify(b);
+
+	function edited() {
+		failure = '';
+		status = 'Nicht gespeichert';
+		if (conflict) return;
+		if (!dirtySince) dirtySince = Date.now();
+		clearTimeout(timer);
+		// 1 s after the last change, and at the latest every 10 s while typing.
+		const wait = Math.max(0, Math.min(1000, dirtySince + 10_000 - Date.now()));
+		timer = setTimeout(() => void save(), wait);
+	}
+
+	function save(): Promise<void> {
+		if (saving) {
+			again = true;
+			return saving;
+		}
+		if (conflict || !editor) return Promise.resolve();
+		clearTimeout(timer);
+		const sent = snapshot();
+		const started = dirtySince;
+		dirtySince = 0;
+		status = 'Speichert …';
+		saving = (async () => {
+			try {
+				const body = { ...sent, client: CLIENT };
+				if (entry) {
+					const saved = await api.put<Entry>(`/api/m/desk/entries/${entry.id}`, {
+						...body,
+						revision: entry.revision
+					});
+					acknowledged.add(saved.revision);
+					entry = { ...entry, ...saved };
+				} else {
+					const created = await api.post<Entry>('/api/m/desk/entries', body);
+					acknowledged.add(created.revision);
+					entry = { ...created, members: [], parent: null };
+					oncreated(created.id);
+					void goto(`/m/desk/note/${created.id}`, { replace: true, reset: false });
+					void loadMeta();
+				}
+				if (same(snapshot(), sent)) status = 'Gespeichert';
+				else edited();
+			} catch (e) {
+				status = 'Nicht gespeichert';
+				dirtySince = started || Date.now();
+				if (e instanceof ApiError && e.status === 409) conflict = 'changed';
+				else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
+				else failure = e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen.';
+			} finally {
+				saving = null;
+			}
+			if (again) {
+				again = false;
+				if (status !== 'Gespeichert') await save();
+			}
+		})();
+		return saving;
+	}
+
+	function setField<K extends keyof Fields>(key: K, value: Fields[K]) {
+		fields[key] = value;
+		edited();
+	}
+
+	async function fetchEntry(): Promise<Entry | null> {
+		try {
+			return await api.get<Entry>(`/api/m/desk/entries/${entry?.id ?? id}`);
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 404) return null;
+			throw e;
+		}
+	}
+
+	/** Takes the stored version and drops local edits. */
+	async function reload() {
+		const current = await fetchEntry();
+		if (!current) {
+			conflict = 'deleted';
+			return;
+		}
+		entry = current;
+		fields = fieldsOf(current);
+		editor?.replace(current.body);
+		conflict = '';
+		failure = '';
+		status = 'Gespeichert';
+		dirtySince = 0;
+		clearTimeout(timer);
+	}
+
+	/** Overwrites the stored version with this one, on purpose. */
+	async function keepMine() {
+		const current = await fetchEntry();
+		if (!current) {
+			conflict = 'deleted';
+			return;
+		}
+		entry = current;
+		conflict = '';
+		await save();
+	}
+
+	async function saveAsNew() {
+		entry = null;
+		conflict = '';
+		await save();
+	}
+
+	async function discard() {
+		leaving = true;
+		await goto('/m/desk');
+	}
+
+	/** Members and project of this note, which other notes change. */
+	async function loadMeta() {
+		const current = entry && (await fetchEntry());
+		if (current && entry && current.id === entry.id) {
+			entry.members = current.members;
+			entry.parent = current.parent;
+		}
+	}
+
+	async function loadChoices() {
+		[settings, customers, projects] = await Promise.all([
+			api.get<DeskSettings>('/api/m/desk/settings'),
+			api.get<string[]>('/api/m/desk/customers'),
+			api.get<Project[]>('/api/m/desk/projects')
+		]);
+	}
+
+	let metaTimer: ReturnType<typeof setTimeout> | undefined;
+	function onChanged(data: unknown) {
+		const event = data as { id: string; revision?: number; client: string; deleted?: boolean };
+		if (!entry) return;
+		if (event.id !== entry.id) {
+			clearTimeout(metaTimer);
+			metaTimer = setTimeout(() => {
+				void loadMeta();
+				void loadChoices();
+			}, 300);
+			return;
+		}
+		if (event.client === CLIENT || (event.revision && acknowledged.has(event.revision))) return;
+		if (event.deleted) conflict = 'deleted';
+		else if (status === 'Gespeichert' && !saving) void reload();
+		else conflict = 'changed';
+	}
+
+	async function onReconnected() {
+		void loadChoices();
+		if (!entry) return;
+		const current = await fetchEntry();
+		if (!current) conflict = 'deleted';
+		else if (current.revision !== entry.revision) {
+			if (status === 'Gespeichert' && !saving) await reload();
+			else conflict = 'changed';
+		} else void loadMeta();
+	}
+
+	async function remove() {
+		if (!entry) return;
+		try {
+			await api.del(`/api/m/desk/entries/${entry.id}?revision=${entry.revision}&client=${CLIENT}`);
+			confirmDelete = false;
+			leaving = true;
+			toast('Notiz gelöscht');
+			await goto('/m/desk');
+		} catch (e) {
+			confirmDelete = false;
+			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
+			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
+			else toast(e instanceof ApiError ? e.message : 'Löschen fehlgeschlagen');
+		}
+	}
+
+	function openLink(target: string) {
+		if (target.startsWith('desk:')) void goto(`/m/desk/note/${encodeURIComponent(target.slice(5))}`);
+		else window.open(target, '_blank', 'noopener,noreferrer');
+	}
+
+	function mount(parent: HTMLElement) {
+		let gone = false;
+		let created: Editor | undefined;
+		untrack(() => {
+			void Promise.all([
+				id === 'new' ? Promise.resolve(null) : fetchEntry(),
+				import('./editor'),
+				loadChoices()
+			])
+				.then(async ([loaded, { createEditor }]) => {
+					if (gone) return;
+					if (id !== 'new' && !loaded) {
+						missing = true;
+						return;
+					}
+					if (loaded) {
+						entry = loaded;
+						fields = fieldsOf(loaded);
+					}
+					created = createEditor({
+						parent,
+						body: fields.body,
+						vim: settings.vim,
+						onchange: edited,
+						onerror: (text) => toast(text),
+						onlink: openLink
+					});
+					editor = created;
+					// Existing notes open for reading; the first click or Tab starts editing.
+					await tick();
+					if (!loaded) titleInput?.focus();
+				})
+				.catch((e: unknown) => (failure = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.'));
+		});
+		return () => {
+			gone = true;
+			created?.destroy();
+		};
+	}
+
+	onMount(() => {
+		const offChanged = subscribe(['desk.changed'], onChanged);
+		const offSettings = subscribe(['desk.settings'], () =>
+			void loadChoices().then(() => editor?.setVim(settings.vim))
+		);
+		const offReconnect = onReconnect(() => void onReconnected());
+		return () => {
+			clearTimeout(timer);
+			clearTimeout(metaTimer);
+			offChanged();
+			offSettings();
+			offReconnect();
+		};
+	});
+
+	$effect(() => setTitle(`${fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')} – Desk`));
+
+	// In-app navigation waits for a pending save (decision 16).
+	beforeNavigate((nav) => {
+		if (nav.type === 'leave' || leaving || !nav.to) return;
+		if (entry && nav.to.url.pathname === `/m/desk/note/${entry.id}`) return;
+		if (status === 'Gespeichert' && !saving) return;
+		if (conflict) {
+			if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) nav.cancel();
+			return;
+		}
+		nav.cancel();
+		const target = nav.to.url;
+		void save().then(() => {
+			if (status === 'Gespeichert') void goto(target);
+		});
+	});
+</script>
+
+<svelte:window
+	onbeforeunload={(event: BeforeUnloadEvent) => {
+		if (status !== 'Gespeichert' || saving) event.preventDefault();
+	}}
+/>
+
+<DeskHeader details>
+	{#snippet trail()}
+		<span class="sep">›</span><a href="/m/desk">Notizen</a><span class="sep">›</span>
+		<b>{fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')}</b>
+	{/snippet}
+	{#snippet tools()}
+		{#if failure}<span class="err" role="alert">{failure}</span>{/if}
+		<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+		{#if entry}
+			<Menu
+				title="Weitere Aktionen"
+				items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
+			/>
+		{/if}
+	{/snippet}
+</DeskHeader>
+
+{#if conflict}
+	<div class="banner" role="alert">
+		{#if conflict === 'changed'}
+			<span>Diese Notiz wurde anderswo geändert.</span>
+			<button type="button" class="btn out" onclick={reload}>Neu laden</button>
+			<button type="button" class="btn pri" onclick={keepMine}>Meine Version behalten</button>
+		{:else}
+			<span>Diese Notiz wurde anderswo gelöscht.</span>
+			<button type="button" class="btn out" onclick={discard}>Verwerfen</button>
+			<button type="button" class="btn pri" onclick={saveAsNew}>Als neue Notiz speichern</button>
+		{/if}
+	</div>
+{/if}
+
+{#if missing}
+	<div class="page">
+		<div class="gone">
+			<h1>Notiz nicht gefunden</h1>
+			<p class="s">Sie wurde gelöscht oder der Link ist falsch.</p>
+			<a class="btn out" href="/m/desk">Zu den Notizen</a>
+		</div>
+	</div>
+{:else}
+	<div class="work">
+		<div class="doc">
+			<input
+				bind:this={titleInput}
+				class="title"
+				value={fields.title}
+				oninput={(e) => setField('title', e.currentTarget.value)}
+				onkeydown={(e) => {
+					if (e.key === 'Enter' || (e.key === 'ArrowDown' && !e.altKey)) {
+						e.preventDefault();
+						editor?.focus();
+					}
+				}}
+				placeholder="Titel"
+				aria-label="Titel"
+				maxlength="300"
+				spellcheck="false"
+			/>
+			<div class="editor" {@attach mount}></div>
+		</div>
+		{#if ui.detailsOpen}
+			<Properties
+				{entry}
+				{fields}
+				types={settings.types}
+				{customers}
+				{projects}
+				onfield={setField}
+			/>
+		{/if}
+	</div>
+{/if}
+
+<Dialog bind:open={confirmDelete} title="Notiz löschen?">
+	<p class="s">
+		«{fields.title.trim() || 'Ohne Titel'}» wird endgültig gelöscht. Ältere Sicherungen enthalten sie, bis
+		sie ersetzt werden.
+	</p>
+	{#snippet actions()}
+		<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
+		<button type="button" class="btn danger" onclick={remove}>Löschen</button>
+	{/snippet}
+</Dialog>
+
+<style>
+	.sep {
+		color: var(--t3);
+	}
+	.state {
+		color: var(--t3);
+		white-space: nowrap;
+		margin-right: 4px;
+	}
+	.state.dirty {
+		color: var(--t2);
+	}
+	.err {
+		color: var(--down);
+		margin-right: 8px;
+	}
+	.banner {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 20px;
+		background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+		border-bottom: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+	}
+	.banner span {
+		flex: 1;
+		font-weight: 500;
+	}
+	.work {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+	}
+	.doc {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.title {
+		width: 100%;
+		max-width: 832px;
+		margin: 0 auto;
+		padding: 28px 56px 4px;
+		border: 0;
+		outline: 0;
+		background: none;
+		font-size: 25px;
+		font-weight: 650;
+		letter-spacing: -0.015em;
+		color: var(--t1);
+	}
+	.title::placeholder {
+		color: var(--t3);
+	}
+	.editor {
+		flex: 1;
+		min-height: 0;
+	}
+	.editor :global(.cm-content) {
+		padding-top: 12px;
+	}
+	.gone {
+		max-width: 520px;
+		margin: 80px auto;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+</style>

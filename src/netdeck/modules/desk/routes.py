@@ -1,0 +1,171 @@
+"""Desk API (issue #25, stage 1: notes). Every mutation is revision-checked."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from netdeck.core import Core
+
+from . import images, store
+
+router = APIRouter(prefix="/api/m/desk")
+
+DEFAULT_TYPES = ["CHA", "SR"]
+
+
+def core_of(request: Request) -> Core:
+    return request.app.state.core
+
+
+Ctx = Annotated[Core, Depends(core_of)]
+Client = Annotated[str, Field(default="", max_length=64)]
+
+
+class Fields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(default="", max_length=300)
+    type: str = Field(default="", max_length=60)
+    customer: str = Field(default="", max_length=200)
+    ticket: str = Field(default="", max_length=100)
+    person: str = Field(default="", max_length=200)
+    status: str | None = Field(default=None, max_length=20)
+    project: bool = False
+    in_project: str | None = Field(default=None, max_length=36)
+    body: str = Field(default="", max_length=store.BODY_LIMIT)
+    client: Client
+
+
+class Create(Fields):
+    kind: Literal["note"] = "note"
+
+
+class Save(Fields):
+    revision: int
+
+
+class Upload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    image: str
+
+
+class DeskSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    types: list[Annotated[str, Field(max_length=60)]] = Field(max_length=50)
+    vim: bool
+
+
+def changed(core: Core, entry_id: str, revision: int, client: str) -> None:
+    core.broker.publish("desk.changed", {"id": entry_id, "revision": revision, "client": client})
+
+
+def fields_of(body: Fields) -> dict:
+    return body.model_dump(exclude={"client", "revision", "kind"})
+
+
+@router.get("/entries")
+async def entries(
+    core: Ctx,
+    q: Annotated[str, Query(max_length=500)] = "",
+    kind: Literal["", "note", "task", "daily"] = "",
+    type: Annotated[str, Query(max_length=60)] = "",
+    status: Annotated[str, Query(max_length=20)] = "",
+    customer: Annotated[str, Query(max_length=200)] = "",
+    project: Annotated[str, Query(max_length=36)] = "",
+) -> dict:
+    filters = dict(q=q, kind=kind, type=type, status=status, customer=customer, project=project)
+    with core.db.read() as conn:
+        return store.listing(conn, filters)
+
+
+@router.post("/entries", status_code=201)
+async def create(body: Create, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry = store.create(conn, body.kind, fields_of(body))
+    changed(core, entry["id"], entry["revision"], body.client)
+    return entry
+
+
+@router.get("/entries/{entry_id}")
+async def load(entry_id: str, core: Ctx) -> dict:
+    with core.db.read() as conn:
+        return store.detail(conn, entry_id)
+
+
+@router.put("/entries/{entry_id}")
+async def save(entry_id: str, body: Save, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry, stored = store.save(conn, entry_id, body.revision, fields_of(body))
+    if stored:
+        changed(core, entry_id, entry["revision"], body.client)
+    return entry
+
+
+@router.delete("/entries/{entry_id}")
+async def delete(
+    entry_id: str,
+    core: Ctx,
+    revision: int,
+    client: Annotated[str, Query(max_length=64)] = "",
+) -> dict:
+    with core.db.write() as conn:
+        members = store.delete(conn, entry_id, revision)
+    core.broker.publish("desk.changed", {"id": entry_id, "deleted": True, "client": client})
+    for member, member_revision in members:
+        changed(core, member, member_revision, client)
+    return {"deleted": entry_id}
+
+
+@router.get("/customers")
+async def customers(core: Ctx) -> list[str]:
+    with core.db.read() as conn:
+        return store.customers(conn)
+
+
+@router.get("/projects")
+async def projects(core: Ctx) -> list[dict]:
+    with core.db.read() as conn:
+        return store.projects(conn)
+
+
+@router.get("/links")
+async def links(core: Ctx, q: Annotated[str, Query(max_length=300)] = "") -> list[dict]:
+    with core.db.read() as conn:
+        return store.link_choices(conn, q)
+
+
+@router.post("/images", status_code=201)
+async def upload(body: Upload, core: Ctx) -> dict:
+    name = await asyncio.to_thread(images.store, core, body.image)
+    return {"path": f"images/{name}"}
+
+
+@router.get("/images/{name}")
+async def image(name: str, core: Ctx) -> FileResponse:
+    return FileResponse(images.path_of(core, name))
+
+
+@router.get("/settings")
+async def settings(core: Ctx) -> dict:
+    types = core.settings.get("desk.types")
+    return {
+        "types": DEFAULT_TYPES if types is None else types,
+        "vim": bool(core.settings.get("desk.vim")),
+    }
+
+
+@router.put("/settings")
+async def save_settings(body: DeskSettings, core: Ctx) -> dict:
+    types, seen = [], set()
+    for name in (store.clean(t) for t in body.types):
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            types.append(name)
+    core.settings.set("desk.types", types)
+    core.settings.set("desk.vim", body.vim)
+    core.broker.publish("desk.settings")
+    return {"types": types, "vim": body.vim}

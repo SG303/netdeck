@@ -42,6 +42,15 @@ personal data; English for everything in the repo; talk to me in German.
   their own report and evaluation. Keep customer field selection for print,
   clipboard, Excel and request lists in `survey/reports.py`. Shared branding
   lives in `src/netdeck/brand.py` with a fallback to existing MAC defaults.
+- `src/netdeck/modules/desk/` and `frontend/src/routes/m/desk/`: notes,
+  tasks and daily note (issue #25, built in stages). Markdown bodies are the
+  only source of truth; `desk/store.py` rebuilds the search row and image
+  references in the same write transaction on every change. Every mutation
+  is revision-checked and announced as `desk.changed` with the tab's client
+  id. Images are stored byte-identical as `images/<sha256>.<ext>` and removed
+  24 h after their last reference by `desk/images.py`. The CodeMirror editor
+  only decorates; never let it rewrite Markdown. Keep `policy.ts` the single
+  rule for what renders as an image or opens as a link.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).

@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Desk notes: Markdown notes with live preview, customer, ticket and project
+  fields, project membership, `[[` links, pasted screenshots, full-text search
+  for network terms, autosave with conflict handling across tabs and an
+  optional Vim mode (#25, stage 1).
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

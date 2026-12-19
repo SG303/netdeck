@@ -46,6 +46,6 @@ class Module:
 
 
 def modules() -> list[Module]:
-    from netdeck.modules import bandwidth, mac, ping, survey
+    from netdeck.modules import bandwidth, desk, mac, ping, survey
 
-    return [ping.MODULE, bandwidth.MODULE, mac.MODULE, survey.MODULE]
+    return [ping.MODULE, bandwidth.MODULE, mac.MODULE, survey.MODULE, desk.MODULE]

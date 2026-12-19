@@ -143,7 +143,7 @@ def create_backup(
                 rel = file.relative_to(cfg.files_dir)
                 copy = Path(tmp) / "files" / rel
                 copy.parent.mkdir(parents=True, exist_ok=True)
-                if re.fullmatch(r"[0-9a-f]{64}\.jpg", file.name):
+                if re.fullmatch(r"[0-9a-f]{64}\.(?:jpg|png|webp|gif)", file.name):
                     try:
                         os.link(file, copy)
                     except OSError:
@@ -179,7 +179,7 @@ def create_backup(
         with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(snapshot, "netdeck.db")
             for member, file in files.items():
-                stored = file.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+                stored = file.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif"}
                 zf.write(file, member, compress_type=zipfile.ZIP_STORED if stored else None)
             zf.writestr("manifest.json", json.dumps(manifest, indent=2))
     tmp_zip.replace(target)
