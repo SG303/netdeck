@@ -14,8 +14,9 @@ def test_start_page_has_exactly_the_registered_modules(client):
         "Bandbreitenrechner",
         "MAC-Abgleich",
         "Bestandesaufnahme",
+        "Desk",
     ]
-    assert [m["kind"] for m in data] == ["native", "embedded", "native", "native"]
+    assert [m["kind"] for m in data] == ["native", "embedded", "native", "native", "native"]
 
 
 def test_every_native_module_has_frontend_routes():

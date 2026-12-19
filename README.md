@@ -17,6 +17,7 @@
 - [Ping monitor](#ping-monitor)
 - [MAC comparison](#mac-comparison)
 - [Site assessments](#site-assessments)
+- [Desk notes](#desk-notes)
 - [Development](#development)
 - [Status](#status)
 - [License](#license)
@@ -46,6 +47,10 @@ offline, listens on localhost only and keeps customer data on the laptop.
   personal templates and reuse selected facts from earlier assessments.
   Review planning readiness, save versions and export customer reports,
   Excel workbooks and outstanding requests.
+- **Desk** for notes: Markdown notes that render while you type, with
+  customer, ticket and project fields, pasted screenshots, links between
+  notes and a search that finds IPs, interface names and ticket ids. Tasks,
+  a daily note and a dashboard follow ([#25](https://github.com/SG303/netdeck/issues/25)).
 
 Planned later: professional-services effort estimation and a redundancy risk calculator.
 
@@ -409,6 +414,29 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
   explains exclusions, including unanswered questions with closed tasks.
   Reopen a task and approve it if the customer still needs to respond.
   Print the request list to PDF or download it as Excel.
+
+## Desk notes
+
+Open **Desk** from the sidebar or press Alt+6. **Neue Notiz** opens an empty
+note; it is stored with the first change and then saves itself while you type
+(the header shows Gespeichert, Speichert … or Nicht gespeichert). Notes are
+Markdown: headings, lists, checkboxes, code, tables and links render on all
+lines except the one you are editing. Paste or drop PNG, JPEG, WebP or GIF
+screenshots up to 10 MB; they are stored unchanged next to the database.
+Type `[[` and part of a title to link another note.
+
+The **Eigenschaften** panel (Ctrl+Alt+B) holds type, customer, ticket, person
+and status. Switch on **Ist Projekt** for a project note; other notes can then
+pick it under **Projekt** and appear under **Zugehörige Notizen**. There are no
+folders: filter the notes list by kind, type, status, customer or project, or
+search. Search terms need at least three characters and also match parts of
+words, so `0.2.1` finds `192.0.2.10`.
+
+If a note changes in another tab while you edit it, a banner offers to reload
+or to keep your version; nothing is overwritten silently. Under
+**Einstellungen → Desk** you edit the list of types and switch on the Vim mode
+(`jj` or Esc returns to normal mode). Images no longer used by any note are
+removed after 24 hours; backups keep them until they rotate out.
 
 ## Development
 

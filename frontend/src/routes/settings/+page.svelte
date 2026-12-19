@@ -4,6 +4,7 @@
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ReportBrand from '#lib/components/ReportBrand.svelte';
+	import DeskSettings from '../m/desk/Settings.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/toast.svelte.ts';
@@ -156,6 +157,11 @@
 			<h2>Optionale Berichtsvorlage</h2>
 			<p class="s">Gilt für neue MAC-Vergleiche, Migrationen und laufende Bestandesaufnahmen. Für neutrale Berichte alle Felder leer lassen.</p>
 			<ReportBrand defaults />
+		</section>
+
+		<section class="blk">
+			<h2>Desk</h2>
+			<DeskSettings />
 		</section>
 
 		<section class="blk">
