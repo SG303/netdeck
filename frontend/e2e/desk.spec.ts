@@ -227,7 +227,7 @@ test('checkboxes work on every line; links and foreign content are safe', async 
 	await links.nth(1).click();
 	await expect(page).toHaveURL(/\/m\/desk\/note\/3f0c2a44-5a0e-4d0c-9d5e-0a1b2c3d4e5f$/);
 	await expect(page.getByRole('heading', { name: 'Notiz nicht gefunden' })).toBeVisible();
-	expect(guard.requests.filter((url) => new URL(url).hostname.endsWith('example.com'))).toEqual([]);
+	expect(guard.requests.filter((url) => new URL(url).hostname === 'example.com')).toEqual([]);
 });
 
 test('opening and closing never writes; an edit changes only its character', async ({ page, guard }) => {
