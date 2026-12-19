@@ -2,8 +2,8 @@
 	// Right-hand properties of a note (issue #25, decisions 3 to 5 and 3a).
 	import Icon from '#lib/components/Icon.svelte';
 	import Switch from '#lib/components/Switch.svelte';
-	import { changedAt } from './format';
-	import { KIND, NOTE_STATUSES, STATUS, type Entry, type Fields, type Project } from './model';
+	import { addWorkingDays, changedAt } from './format';
+	import { KIND, STATUS, STATUSES, type Entry, type Fields, type Project } from './model';
 
 	let {
 		entry,
@@ -21,6 +21,7 @@
 		onfield: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
 	} = $props();
 
+	const kind = $derived(entry?.kind === 'task' ? 'task' : 'note');
 	const typeChoices = $derived(fields.type && !types.includes(fields.type) ? [...types, fields.type] : types);
 	// Active projects, plus the stored one if it was closed meanwhile (decision 3a).
 	const projectChoices = $derived.by(() => {
@@ -39,6 +40,12 @@
 		onfield('in_project', projectId || null);
 	}
 
+	function setStatus(status: string) {
+		// Waiting suggests a follow-up three working days ahead (decision 12).
+		if (status === 'waiting' && !fields.follow_up) onfield('follow_up', addWorkingDays(new Date(), 3));
+		onfield('status', status);
+	}
+
 	function setProject(on: boolean) {
 		if (on && fields.in_project) onfield('in_project', null);
 		onfield('project', on);
@@ -48,16 +55,18 @@
 <aside class="props" aria-label="Eigenschaften">
 	<h2>Eigenschaften</h2>
 	<div class="grid">
-		<label for="desk-type">Typ</label>
-		<select
-			id="desk-type"
-			class="input"
-			value={fields.type}
-			onchange={(e) => onfield('type', e.currentTarget.value)}
-		>
-			<option value="">Kein Typ</option>
-			{#each typeChoices as name (name)}<option value={name}>{name}</option>{/each}
-		</select>
+		{#if kind === 'note'}
+			<label for="desk-type">Typ</label>
+			<select
+				id="desk-type"
+				class="input"
+				value={fields.type}
+				onchange={(e) => onfield('type', e.currentTarget.value)}
+			>
+				<option value="">Kein Typ</option>
+				{#each typeChoices as name (name)}<option value={name}>{name}</option>{/each}
+			</select>
+		{/if}
 
 		<label for="desk-customer">Kunde</label>
 		<input
@@ -99,13 +108,28 @@
 			id="desk-status"
 			class="input"
 			value={fields.status}
-			onchange={(e) => onfield('status', e.currentTarget.value)}
+			onchange={(e) => setStatus(e.currentTarget.value)}
 		>
-			{#each NOTE_STATUSES as key (key)}<option value={key}>{STATUS[key]}</option>{/each}
+			{#each STATUSES[kind] as key (key)}<option value={key}>{STATUS[key]}</option>{/each}
 		</select>
 
-		<span class="lbl">Ist Projekt</span>
-		<span><Switch checked={fields.project} label="Ist Projekt" onchange={setProject} /></span>
+		{#if kind === 'task'}
+			{#if fields.status === 'waiting'}
+				<label for="desk-follow-up">Nachfassen</label>
+				<input
+					id="desk-follow-up"
+					class="input"
+					type="date"
+					value={fields.follow_up ?? ''}
+					onchange={(e) => onfield('follow_up', e.currentTarget.value || null)}
+				/>
+			{/if}
+			<span class="lbl">Fokus</span>
+			<span><Switch checked={fields.starred} label="Fokus" onchange={(on: boolean) => onfield('starred', on)} /></span>
+		{:else}
+			<span class="lbl">Ist Projekt</span>
+			<span><Switch checked={fields.project} label="Ist Projekt" onchange={setProject} /></span>
+		{/if}
 
 		{#if !fields.project}
 			<label for="desk-parent">

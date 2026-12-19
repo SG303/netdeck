@@ -73,6 +73,8 @@ export const theme = EditorView.theme({
 			'linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat'
 	},
 
+	'.cm-flash': { background: 'color-mix(in srgb, var(--accent) 16%, transparent)', borderRadius: '4px' },
+
 	'.cm-picture': {
 		display: 'inline-block',
 		verticalAlign: 'top',

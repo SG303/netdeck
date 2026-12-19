@@ -50,7 +50,10 @@ personal data; English for everything in the repo; talk to me in German.
   id. Images are stored byte-identical as `images/<sha256>.<ext>` and removed
   24 h after their last reference by `desk/images.py`. The CodeMirror editor
   only decorates; never let it rewrite Markdown. Keep `policy.ts` the single
-  rule for what renders as an image or opens as a link.
+  rule for what renders as an image or opens as a link. `desk/tasks.py` is
+  the only parser of checkbox lines (the frontend never parses tasks);
+  `desk/board.py` holds line patches (checked against the exact line text),
+  promotion, "+ Task" and the placement of task notes for the Tasks view.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).

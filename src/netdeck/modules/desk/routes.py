@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from netdeck.core import Core
 
-from . import images, store
+from . import board, images, store
 
 router = APIRouter(prefix="/api/m/desk")
 
@@ -36,16 +37,49 @@ class Fields(BaseModel):
     status: str | None = Field(default=None, max_length=20)
     project: bool = False
     in_project: str | None = Field(default=None, max_length=36)
+    starred: bool = False
+    follow_up: date | None = None
     body: str = Field(default="", max_length=store.BODY_LIMIT)
     client: Client
 
 
 class Create(Fields):
-    kind: Literal["note"] = "note"
+    kind: Literal["note", "task"] = "note"
 
 
 class Save(Fields):
     revision: int
+
+
+class LinePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line: int = Field(ge=0)
+    expected: str = Field(max_length=store.BODY_LIMIT)
+    op: Literal["toggle", "star"]
+    client: Client
+
+
+class Promotion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line: int = Field(ge=0)
+    expected: str = Field(max_length=store.BODY_LIMIT)
+    client: Client
+
+
+class TaskPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int
+    done: bool | None = None
+    starred: bool | None = None
+    client: Client
+
+
+class NewLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    heading: int = Field(ge=-1)
+    expected: str = Field(default="", max_length=store.BODY_LIMIT)
+    text: str = Field(max_length=2000)
+    client: Client
 
 
 class Upload(BaseModel):
@@ -118,6 +152,45 @@ async def delete(
     for member, member_revision in members:
         changed(core, member, member_revision, client)
     return {"deleted": entry_id}
+
+
+@router.get("/tasks")
+async def task_view(core: Ctx, closed: bool = False) -> dict:
+    with core.db.read() as conn:
+        return board.overview(conn, closed)
+
+
+@router.post("/entries/{entry_id}/lines")
+async def patch_line(entry_id: str, body: LinePatch, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry = board.patch_line(conn, entry_id, body.line, body.expected, body.op)
+    changed(core, entry_id, entry["revision"], body.client)
+    return entry
+
+
+@router.post("/entries/{entry_id}/add")
+async def add_task(entry_id: str, body: NewLine, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry = board.add_task(conn, entry_id, body.heading, body.expected, body.text)
+    changed(core, entry_id, entry["revision"], body.client)
+    return entry
+
+
+@router.post("/entries/{entry_id}/promote")
+async def promote(entry_id: str, body: Promotion, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        task, note = board.promote(conn, entry_id, body.line, body.expected)
+    changed(core, task["id"], task["revision"], body.client)
+    changed(core, entry_id, note["revision"], body.client)
+    return {"task": task, "note": note}
+
+
+@router.patch("/entries/{entry_id}/task")
+async def patch_task(entry_id: str, body: TaskPatch, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry = board.patch_task(conn, entry_id, body.revision, body.done, body.starred)
+    changed(core, entry_id, entry["revision"], body.client)
+    return entry
 
 
 @router.get("/customers")

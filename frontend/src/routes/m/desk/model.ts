@@ -11,6 +11,8 @@ export interface Fields {
 	status: string;
 	project: boolean;
 	in_project: string | null;
+	starred: boolean;
+	follow_up: string | null;
 	body: string;
 }
 
@@ -74,12 +76,53 @@ export const STATUS: Record<string, string> = {
 	done: 'Erledigt'
 };
 
-export const NOTE_STATUSES = ['active', 'closed'];
+export const STATUSES: Record<'note' | 'task', string[]> = {
+	note: ['active', 'closed'],
+	task: ['open', 'waiting', 'done']
+};
+
+/** One entry as the Tasks view sees it. */
+export interface BoardEntry {
+	id: string;
+	kind: Kind;
+	title: string;
+	type: string;
+	customer: string;
+	ticket: string;
+	person: string;
+	status: string;
+	project: boolean;
+	in_project: string | null;
+	starred: boolean;
+	follow_up: string | null;
+	date: string | null;
+	revision: number;
+	created: string;
+	modified: string;
+	headings: { line: number; raw: string; name: string }[];
+}
+
+/** A checkbox line, or a task note at its place (decision 11a). */
+export type Row =
+	| { kind: 'line'; entry: string; line: number; raw: string; text: string; done: boolean; starred: boolean; phase: string }
+	| { kind: 'task'; entry: string; task: string; phase: string; line: number };
+
+export interface Progress {
+	phases: { name: string; done: number; total: number }[];
+	done: number;
+	total: number;
+}
+
+export interface Board {
+	entries: BoardEntry[];
+	rows: Row[];
+	progress: Record<string, Progress>;
+}
 
 /** Fields sent with a save, in the order the server compares them. */
 export function fieldsOf(entry: Fields): Fields {
-	const { title, type, customer, ticket, person, status, project, in_project, body } = entry;
-	return { title, type, customer, ticket, person, status, project, in_project, body };
+	const { title, type, customer, ticket, person, status, project, in_project, starred, follow_up, body } = entry;
+	return { title, type, customer, ticket, person, status, project, in_project, starred, follow_up, body };
 }
 
 /** Markdown link to an entry; brackets and backslashes in the title are escaped. */
