@@ -13,6 +13,8 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 
+from . import tasks
+
 SCHEMA = """
 CREATE TABLE desk_entries (
     id TEXT PRIMARY KEY,
@@ -49,6 +51,22 @@ CREATE INDEX desk_image_refs_image ON desk_image_refs(image);
 CREATE VIRTUAL TABLE desk_search USING fts5(
     id UNINDEXED, title, fields, body, tokenize = 'trigram'
 );
+"""
+
+# Stage 2: the derived task index (decision 8).
+TASKS_SCHEMA = """
+CREATE TABLE desk_tasks (
+    entry TEXT NOT NULL REFERENCES desk_entries(id) ON DELETE CASCADE,
+    line INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    done INTEGER NOT NULL,
+    starred INTEGER NOT NULL,
+    phase TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    ref TEXT,
+    PRIMARY KEY (entry, line)
+);
+CREATE INDEX desk_tasks_ref ON desk_tasks(ref);
 """
 
 BODY_LIMIT = 1_000_000
@@ -96,7 +114,7 @@ def get_row(conn: sqlite3.Connection, entry_id: str) -> sqlite3.Row:
 
 
 def prepare(kind: str, fields: dict) -> dict:
-    """Validated column values for a note or task note (stage 1 creates notes only)."""
+    """Validated column values for a note or a task note."""
     values = {
         key: clean(fields.get(key) or "") for key in ("title", "customer", "ticket", "person")
     }
@@ -108,6 +126,10 @@ def prepare(kind: str, fields: dict) -> dict:
     values["status"] = status
     values["project"] = int(bool(fields.get("project")) and kind == "note")
     values["in_project"] = fields.get("in_project") or None
+    values["starred"] = int(bool(fields.get("starred")) and kind == "task")
+    # Only waiting task notes have a follow-up date (decision 12).
+    follow_up = fields.get("follow_up") if status == "waiting" else None
+    values["follow_up"] = str(follow_up) if follow_up else None
     values["body"] = normalize_body(fields.get("body") or "")
     return values
 
@@ -140,6 +162,24 @@ def reindex(conn: sqlite3.Connection, entry_id: str, values: dict, stamp: str) -
         (entry_id, values["title"], fields, index_text(values["body"])),
     )
     sync_images(conn, entry_id, values["body"], stamp)
+    sync_tasks(conn, entry_id, values["body"])
+
+
+def sync_tasks(conn: sqlite3.Connection, entry_id: str, body: str) -> None:
+    conn.execute("DELETE FROM desk_tasks WHERE entry=?", (entry_id,))
+    conn.executemany(
+        "INSERT INTO desk_tasks VALUES (?,?,?,?,?,?,?,?)",
+        [
+            (entry_id, t.line, t.text, int(t.done), int(t.starred), t.phase, t.position, t.ref)
+            for t in tasks.parse(body)
+        ],
+    )
+
+
+def index_all(conn: sqlite3.Connection) -> None:
+    """Migration hook: build the task index for existing entries."""
+    for row in conn.execute("SELECT id, body FROM desk_entries").fetchall():
+        sync_tasks(conn, row["id"], row["body"])
 
 
 def sync_images(conn: sqlite3.Connection, entry_id: str, body: str, stamp: str) -> None:
@@ -175,6 +215,8 @@ COLUMNS = (
     "status",
     "project",
     "in_project",
+    "starred",
+    "follow_up",
     "body",
 )
 

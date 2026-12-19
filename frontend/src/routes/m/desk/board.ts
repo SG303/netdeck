@@ -1,0 +1,197 @@
+// Arranges the server's task rows for the Tasks view (issue #25, decisions 26 and 3a).
+// The server finds and places the tasks; this only groups, filters and counts rows.
+import { isDue } from './format';
+import type { Board, BoardEntry, Row } from './model';
+
+export interface Filters {
+	customer: string;
+	type: string;
+	kind: string;
+	focus: boolean;
+	done: boolean;
+}
+
+/** A row ready to show: task rows carry their task note, line rows their host. */
+export interface Item {
+	row: Row;
+	host: BoardEntry;
+	task: BoardEntry | null;
+	text: string;
+	done: boolean;
+	starred: boolean;
+	/** Checkbox lines from the task note's own body, shown under it. */
+	children: Item[];
+}
+
+export interface Phase {
+	name: string;
+	/** Heading line, -1 for "Allgemein"; with `raw` it locates "+ Task". */
+	heading: number;
+	raw: string;
+	items: Item[];
+}
+
+export interface Group {
+	entry: BoardEntry;
+	phases: Phase[];
+	members: Group[];
+}
+
+export const NO_CUSTOMER = 'Ohne Kunde';
+
+export function entryTitle(entry: BoardEntry): string {
+	if (entry.kind !== 'daily' || !entry.date) return entry.title;
+	const [y, m, d] = entry.date.split('-');
+	return `Tagesnotiz ${d}.${m}.${y}`;
+}
+
+/** Projects whose grouping is shown: active notes with the project switch on (decision 3a). */
+function shownProject(entries: Map<string, BoardEntry>, id: string | null): BoardEntry | null {
+	const project = id ? entries.get(id) : undefined;
+	return project && project.kind === 'note' && project.project && project.status === 'active' ? project : null;
+}
+
+export class Arrangement {
+	readonly entries: Map<string, BoardEntry>;
+	readonly items: Item[];
+
+	constructor(
+		readonly board: Board,
+		readonly filters: Filters
+	) {
+		this.entries = new Map(board.entries.map((e) => [e.id, e]));
+		const own = new Map<string, Item[]>();
+		const top: Item[] = [];
+		for (const row of board.rows) {
+			const item = this.item(row);
+			if (!item) continue;
+			const parent = this.entries.get(row.entry);
+			if (row.kind === 'line' && parent?.kind === 'task') {
+				own.set(row.entry, [...(own.get(row.entry) ?? []), item]);
+			} else top.push(item);
+		}
+		for (const item of top) if (item.task) item.children = (own.get(item.task.id) ?? []).filter((c) => this.visible(c));
+		this.items = top.filter((item) => this.visible(item) || item.children.length > 0);
+	}
+
+	private item(row: Row): Item | null {
+		const host = this.entries.get(row.entry);
+		if (!host) return null;
+		if (row.kind === 'line') {
+			return { row, host, task: null, text: row.text, done: row.done, starred: row.starred, children: [] };
+		}
+		const task = this.entries.get(row.task);
+		if (!task) return null;
+		return { row, host, task, text: task.title, done: task.status === 'done', starred: task.starred, children: [] };
+	}
+
+	private visible(item: Item): boolean {
+		const f = this.filters;
+		if (item.done && !f.done) return false;
+		if (f.focus && !item.starred) return false;
+		const source = item.task ?? item.host;
+		if (f.customer && (source.customer || NO_CUSTOMER) !== f.customer) return false;
+		if (f.type && item.host.type !== f.type) return false;
+		if (f.kind && (item.task ? 'task' : item.host.kind) !== f.kind) return false;
+		return true;
+	}
+
+	/** Open items of an entry, counting a task note and its own steps. */
+	count(items: Item[]): number {
+		return items.reduce((n, i) => n + (i.done ? 0 : 1) + i.children.filter((c) => !c.done).length, 0);
+	}
+
+	group(entry: BoardEntry, withMembers = true): Group {
+		const items = this.items.filter((i) => i.host.id === entry.id);
+		const phases: Phase[] = [];
+		const general = items.filter((i) => i.row.line < (entry.headings[0]?.line ?? Infinity));
+		if (general.length || !entry.headings.length) {
+			phases.push({ name: 'Allgemein', heading: -1, raw: '', items: general });
+		}
+		entry.headings.forEach((h, index) => {
+			const end = entry.headings[index + 1]?.line ?? Infinity;
+			phases.push({
+				name: h.name,
+				heading: h.line,
+				raw: h.raw,
+				items: items.filter((i) => i.row.line > h.line && i.row.line < end)
+			});
+		});
+		const members = withMembers
+			? this.members(entry.id).map((member) => this.group(member, false))
+			: [];
+		return { entry, phases, members };
+	}
+
+	members(projectId: string): BoardEntry[] {
+		if (!shownProject(this.entries, projectId)) return [];
+		return this.board.entries.filter((e) => e.in_project === projectId && this.hasItems(e.id));
+	}
+
+	hasItems(entryId: string): boolean {
+		return this.items.some((i) => i.host.id === entryId);
+	}
+
+	/** Customers with their entries for the panel; members follow their project. */
+	panel(): { customer: string; entries: { entry: BoardEntry; member: boolean; open: number }[]; open: number }[] {
+		const groups = new Map<string, { entry: BoardEntry; member: boolean; open: number }[]>();
+		const listed = this.board.entries.filter((e) => this.hasItems(e.id) || this.members(e.id).length);
+		const isMember = (e: BoardEntry) => Boolean(shownProject(this.entries, e.in_project));
+		for (const entry of listed) {
+			if (isMember(entry) && listed.some((p) => p.id === entry.in_project)) continue;
+			const customer = entry.customer || NO_CUSTOMER;
+			const rows = groups.get(customer) ?? [];
+			rows.push({ entry, member: false, open: this.openOf(entry.id) });
+			for (const member of listed.filter((m) => m.in_project === entry.id && isMember(m))) {
+				rows.push({ entry: member, member: true, open: this.openOf(member.id) });
+			}
+			groups.set(customer, rows);
+		}
+		return [...groups.entries()]
+			.sort(([a], [b]) =>
+				a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, 'de', { sensitivity: 'base' })
+			)
+			.map(([customer, entries]) => ({
+				customer,
+				entries,
+				open: entries.reduce((n, e) => n + e.open, 0)
+			}));
+	}
+
+	openOf(entryId: string): number {
+		return this.count(this.items.filter((i) => i.host.id === entryId));
+	}
+
+	focus(): Item[] {
+		const out: Item[] = [];
+		for (const item of this.items) {
+			if (item.starred && !item.done) out.push({ ...item, children: [] });
+			for (const child of item.children) if (child.starred && !child.done) out.push(child);
+		}
+		return out;
+	}
+
+	/** Waiting task notes: due follow-ups first, then by date, undated last (decision 29). */
+	followUps(now: Date = new Date()): Item[] {
+		const waiting = this.items.filter((i) => i.task?.status === 'waiting');
+		const rank = (i: Item) => (isDue(i.task!.follow_up, now) ? 0 : i.task!.follow_up ? 1 : 2);
+		return waiting.sort(
+			(a, b) => rank(a) - rank(b) || (a.task!.follow_up ?? '').localeCompare(b.task!.follow_up ?? '')
+		);
+	}
+
+	projects(): BoardEntry[] {
+		return this.board.entries.filter(
+			(e) => shownProject(this.entries, e.id) && (this.hasItems(e.id) || this.members(e.id).length)
+		);
+	}
+
+	/** Every entry with items, in panel order. */
+	all(): Group[] {
+		return this.panel().flatMap((c) => c.entries.filter((e) => !e.member).map((e) => this.group(e.entry)));
+	}
+
+	get open(): number {
+		return this.count(this.items);
+	}
+}

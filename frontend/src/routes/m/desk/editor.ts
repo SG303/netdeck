@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state';
-import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view';
+import { Annotation, Compartment, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
 import { Vim, vim } from '@replit/codemirror-vim';
 import { imageUpload } from './images';
@@ -26,6 +26,25 @@ Vim.map('jj', '<Esc>', 'insert');
 
 /** Marks a document swap from outside (a reload), which is not a user edit. */
 const external = Annotation.define<boolean>();
+
+/** Briefly highlights the line a task opened (decision 26b). */
+const flash = StateEffect.define<number | null>();
+const flashed = StateField.define<DecorationSet>({
+	create: () => Decoration.none,
+	update(set, tr) {
+		set = set.map(tr.changes);
+		for (const effect of tr.effects) {
+			if (effect.is(flash)) {
+				set =
+					effect.value === null
+						? Decoration.none
+						: Decoration.set([Decoration.line({ class: 'cm-flash' }).range(effect.value)]);
+			}
+		}
+		return set;
+	},
+	provide: (field) => EditorView.decorations.from(field)
+});
 
 export function createEditor(options: EditorOptions) {
 	const mode = new Compartment();
@@ -52,6 +71,7 @@ export function createEditor(options: EditorOptions) {
 				livePreview(options.onlink),
 				imageUpload(options.onerror),
 				noteLinks(),
+				flashed,
 				theme,
 				EditorView.updateListener.of((update) => {
 					if (update.docChanged && !update.transactions.some((tr) => tr.annotation(external))) {
@@ -74,6 +94,16 @@ export function createEditor(options: EditorOptions) {
 				selection: { anchor: head },
 				annotations: [external.of(true), Transaction.addToHistory.of(false)]
 			});
+		},
+		/** Cursor to the end of a 0-based line, scrolled into view and highlighted. */
+		reveal(index: number) {
+			const line = view.state.doc.line(Math.min(Math.max(index, 0) + 1, view.state.doc.lines));
+			view.focus();
+			view.dispatch({
+				selection: { anchor: line.to },
+				effects: [EditorView.scrollIntoView(line.from, { y: 'center' }), flash.of(line.from)]
+			});
+			setTimeout(() => view.dispatch({ effects: flash.of(null) }), 1600);
 		},
 		destroy: () => view.destroy()
 	};

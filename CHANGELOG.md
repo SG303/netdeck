@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Desk tasks: checkbox lines become tasks with phases and stars, a Tasks view
+  with selection panel, Fokus, follow-ups and project progress, task notes
+  with Alt+N, waiting and follow-up dates, promotion of a line to a task note,
+  "+ Task" per phase and jumping from a task to its line (#25, stage 2).
 - Desk notes: Markdown notes with live preview, customer, ticket and project
   fields, project membership, `[[` links, pasted screenshots, full-text search
   for network terms, autosave with conflict handling across tabs and an
