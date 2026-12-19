@@ -1,0 +1,184 @@
+// Desk tasks (issue #25, stage 2) in the built UI against a real server.
+import { expect, type Page } from '@playwright/test';
+import { API, content, create, HEADERS, load, mode, saved, setVim, stored, test } from './desk';
+import { Server } from './server';
+
+const server = new Server();
+test.use({ viewport: { width: 1440, height: 1100 } });
+test.beforeAll(async () => server.start());
+test.afterAll(async () => server.stop());
+
+const LIFECYCLE = '# Planung\n- [ ] Portplan\n- [ ] Optiken\n\n# Umstellung\n- [ ] Uplinks\n- [ ] Abnahme';
+const task = (page: Page, text: string) => page.locator('.task', { has: page.getByRole('button', { name: text, exact: true }) });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Auswahl' });
+
+async function tasks(page: Page, selection = 'all') {
+	await page.goto(`/m/desk/tasks?sel=${selection}`);
+	await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+}
+
+function pad(n: number) {
+	return String(n).padStart(2, '0');
+}
+
+function day(offset: number): string {
+	const d = new Date();
+	d.setDate(d.getDate() + offset);
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+test('a project note shows its tasks per phase; check-off and star change one line', async ({ page }) => {
+	const note = await create(page, { title: 'Lifecycle Testkunde', customer: 'Testkunde', project: true, body: LIFECYCLE });
+	await tasks(page);
+	await panel(page).getByRole('button', { name: /Lifecycle Testkunde/ }).click();
+	await expect(page).toHaveURL(new RegExp(`sel=entry%3A${note.id}|sel=entry:${note.id}`));
+	const phases = page.locator('.phase');
+	await expect(phases).toHaveText(['Planung 2', 'Umstellung 2']);
+
+	await task(page, 'Portplan').getByRole('checkbox').click(); // the server's answer sets the box
+	await expect.poll(() => stored(page, note.id)).toBe(LIFECYCLE.replace('- [ ] Portplan', '- [x] Portplan'));
+	await expect(task(page, 'Portplan')).toHaveCount(0); // done tasks are hidden
+	await page.getByLabel('Erledigte einblenden').check();
+	await expect(task(page, 'Portplan').getByRole('checkbox')).toBeChecked();
+
+	await task(page, 'Uplinks').getByRole('button', { name: 'Fokus: Uplinks' }).click();
+	await expect.poll(() => stored(page, note.id)).toContain('- [ ] Uplinks ⭐\n');
+	await panel(page).getByRole('button', { name: /Fokus/ }).click();
+	await expect(task(page, 'Uplinks')).toContainText('Testkunde · Lifecycle Testkunde · Umstellung');
+
+	await panel(page).getByRole('button', { name: /Projekte/ }).click();
+	const project = page.locator('.project', { hasText: 'Lifecycle Testkunde' });
+	await expect(project.locator('.total')).toHaveText('1 / 4');
+	await project.getByRole('button', { name: 'Lifecycle Testkunde einklappen' }).click();
+	await expect(project.locator('.task')).toHaveCount(0);
+	await expect(project.locator('.bar')).toHaveCount(2);
+	await page.reload();
+	await expect(page.locator('.project', { hasText: 'Lifecycle Testkunde' }).locator('.task')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Alle ausklappen' }).click();
+	await expect(page.locator('.project', { hasText: 'Lifecycle Testkunde' }).locator('.task')).not.toHaveCount(0);
+});
+
+test('a changed line is refused with a notice', async ({ page }) => {
+	const note = await create(page, { title: 'Veraltet', body: '- [ ] Erste\n- [ ] Zweite' });
+	await tasks(page, `entry:${note.id}`);
+	await expect(task(page, 'Zweite')).toBeVisible();
+	const current = await load(page, note.id);
+	const changed = await page.request.put(`${API}/entries/${note.id}`, {
+		data: { title: 'Veraltet', status: 'active', body: '- [ ] Neu\n- [ ] Erste\n- [ ] Zweite', revision: current.revision, client: 'test' },
+		headers: HEADERS
+	});
+	expect(changed.ok()).toBe(true);
+	// The view may already show the new line; a stale click is refused either way.
+	const response = await page.request.post(`${API}/entries/${note.id}/lines`, {
+		data: { line: 1, expected: '- [ ] Zweite', op: 'toggle' },
+		headers: HEADERS
+	});
+	expect(response.status()).toBe(409);
+	await expect(task(page, 'Neu')).toBeVisible();
+	expect(await stored(page, note.id)).toBe('- [ ] Neu\n- [ ] Erste\n- [ ] Zweite');
+});
+
+test('Alt+N creates a task note; waiting with yesterday puts it first under Nachfassen', async ({ page }) => {
+	const other = await create(page, { kind: 'task', title: 'Später nachfassen', status: 'waiting' });
+	await page.request.put(`${API}/entries/${other.id}`, {
+		data: { title: other.title, status: 'waiting', follow_up: day(5), revision: other.revision },
+		headers: HEADERS
+	});
+	await tasks(page);
+	await page.keyboard.press('Control+Alt+n'); // AltGr on Windows is no shortcut
+	await expect(page.getByRole('dialog', { name: 'Neuer Task' })).toHaveCount(0);
+	await page.keyboard.press('Alt+n');
+	const dialog = page.getByRole('dialog', { name: 'Neuer Task' });
+	await expect(dialog.getByLabel('Titel')).toBeFocused();
+	await page.keyboard.type('Lieferfrist anfragen');
+	await dialog.getByLabel('Kunde').fill('Beispiel AG');
+	await page.keyboard.press('Enter');
+	await expect(dialog).toHaveCount(0);
+	await expect(page).toHaveURL(/\/m\/desk\/tasks/);
+	await page.getByRole('status').getByRole('link', { name: 'Öffnen' }).click();
+
+	const properties = page.getByRole('complementary', { name: 'Eigenschaften' });
+	await properties.getByLabel('Status').selectOption('Wartend');
+	await expect(properties.getByLabel('Nachfassen')).not.toHaveValue('');
+	await properties.getByLabel('Nachfassen').fill(day(-1));
+	await saved(page);
+	const id = page.url().split('/').at(-1)!;
+	const saved_ = await load(page, id);
+	expect([saved_.kind, saved_.status, saved_.follow_up, saved_.customer]).toEqual(['task', 'waiting', day(-1), 'Beispiel AG']);
+
+	await tasks(page, 'follow');
+	const rows = page.locator('.body .task');
+	await expect(rows.first()).toContainText('Lieferfrist anfragen');
+	await expect(rows.first()).toContainText('Nachfassen gestern');
+	await expect(rows.nth(1)).toContainText('Später nachfassen');
+});
+
+test('Alt+N works in every Vim mode of the editor', async ({ page }) => {
+	await setVim(page, true);
+	try {
+		const note = await create(page, { title: 'Vim', body: '' });
+		await page.goto(`/m/desk/note/${note.id}`);
+		await content(page).focus();
+		const dialog = page.getByRole('dialog', { name: 'Neuer Task' });
+		for (const [keys, label] of [
+			['', 'NORMAL'],
+			['i', 'INSERT'],
+			['Escape v', 'VISUAL']
+		] as const) {
+			for (const key of keys.split(' ').filter(Boolean)) await page.keyboard.press(key);
+			await expect(mode(page)).toContainText(label);
+			await page.keyboard.press('Alt+n');
+			await expect(dialog.getByLabel('Titel')).toBeFocused();
+			await page.keyboard.press('Escape');
+			await expect(dialog).toHaveCount(0);
+			await content(page).focus();
+		}
+		expect(await stored(page, note.id)).toBe('');
+	} finally {
+		await setVim(page, false);
+	}
+});
+
+test('promotion, "+ Task" and opening a task at its line', async ({ page }) => {
+	const body = '# Planung\n- [ ] Portplan\n\n# Umstellung\nText\n\n# Abnahme\n- [ ] Messen ⭐';
+	const note = await create(page, { title: 'Promotion', customer: 'Beispiel AG', ticket: 'CHA-1', body });
+	await tasks(page, `entry:${note.id}`);
+
+	await task(page, 'Messen').hover();
+	await task(page, 'Messen').getByRole('button', { name: 'Als Task-Notiz anlegen: Messen' }).click();
+	await expect(task(page, 'Messen')).toContainText('Task-Notiz');
+	const promoted = await stored(page, note.id);
+	const id = /\[Messen\]\(desk:([0-9a-f-]{36})\)/.exec(promoted)![1];
+	const created = await load(page, id);
+	expect([created.kind, created.title, created.customer, created.starred]).toEqual(['task', 'Messen', 'Beispiel AG', true]);
+	await expect(page.locator('.task', { hasText: 'Messen' })).toHaveCount(1);
+
+	// "+ Task" in a phase without tasks: after its last line; Enter keeps the input open.
+	const umstellung = page.locator('.phase', { hasText: 'Umstellung' });
+	await expect(umstellung).toBeVisible();
+	await page.getByRole('button', { name: 'Task in Umstellung hinzufügen' }).click();
+	const input = page.getByRole('textbox', { name: 'Neuer Task in Umstellung' });
+	await input.fill('Uplinks stecken');
+	await input.press('Enter');
+	await expect(task(page, 'Uplinks stecken')).toBeVisible();
+	await expect(input).toBeFocused();
+	await input.fill('Ports prüfen');
+	await input.press('Enter');
+	await expect(task(page, 'Ports prüfen')).toBeVisible();
+	await input.press('Escape');
+	await expect(input).toHaveCount(0);
+	expect(await stored(page, note.id)).toBe(
+		promoted.replace('# Umstellung\nText\n', '# Umstellung\nText\n- [ ] Uplinks stecken\n- [ ] Ports prüfen\n')
+	);
+
+	// The text opens the note at that line; "Zurück zu Tasks" returns to the selection.
+	await task(page, 'Ports prüfen').getByRole('button', { name: 'Ports prüfen', exact: true }).click();
+	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${note.id}\\?line=6`));
+	await expect(page.locator('.cm-flash')).toContainText('Ports prüfen');
+	await expect(content(page)).toBeFocused();
+	await page.getByRole('button', { name: 'Zurück zu Tasks' }).click();
+	await expect(page).toHaveURL(new RegExp(`/m/desk/tasks\\?sel=entry`));
+	await expect(task(page, 'Ports prüfen')).toBeVisible();
+	await task(page, 'Messen').getByRole('button', { name: 'Messen', exact: true }).click();
+	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${id}\\?from=tasks$`));
+});

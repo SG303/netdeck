@@ -4,7 +4,9 @@
 
 <div class="toasts" role="status" aria-live="polite">
 	{#each toasts as t (t.id)}
-		<div class="toast">{t.text}</div>
+		<div class="toast">
+			{t.text}{#if t.link}<span class="sep">·</span><a href={t.link.href}>{t.link.label}</a>{/if}
+		</div>
 	{/each}
 </div>
 
@@ -24,5 +26,16 @@
 		border-radius: 6px;
 		padding: 8px 12px;
 		box-shadow: var(--shadow);
+	}
+	.sep {
+		color: var(--t3);
+		margin: 0 6px;
+	}
+	.toast a {
+		color: var(--accent);
+		font-weight: 500;
+	}
+	.toast a:hover {
+		text-decoration: underline;
 	}
 </style>

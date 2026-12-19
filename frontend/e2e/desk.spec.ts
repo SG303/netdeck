@@ -1,114 +1,22 @@
 // Desk notes (issue #25, stage 1) in the built UI against a real server.
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { API, content, create, HEADERS, line, load, mode, open, saved, setVim, stored, test, toEnd } from './desk';
 import { BASE, Server } from './server';
 
 const server = new Server();
-const API = `${BASE}/api/m/desk`;
 const SAMPLE = readFileSync(resolve(import.meta.dirname, 'desk-sample.md'), 'utf-8').replaceAll('\r\n', '\n');
 const PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 	'base64'
 );
 const PNG_PATH = `images/${createHash('sha256').update(PNG).digest('hex')}.png`;
-const HEADERS = { Origin: BASE };
 
-interface Entry {
-	id: string;
-	revision: number;
-	modified: string;
-	body: string;
-	title: string;
-	in_project: string | null;
-	[key: string]: unknown;
-}
-
-interface Guard {
-	requests: string[];
-	saves: string[];
-}
-
-// Every test fails on a CSP violation, a non-local request or a blob: URL.
-const test = base.extend<{ guard: Guard }>({
-	guard: [
-		async ({ context, page }, use) => {
-			const problems: string[] = [];
-			const guard: Guard = { requests: [], saves: [] };
-			context.on('request', (request) => {
-				const url = new URL(request.url());
-				guard.requests.push(request.url());
-				if (url.protocol !== 'data:' && url.hostname !== 'localhost') {
-					problems.push(`request to ${request.url()}`);
-				}
-				if (['PUT', 'POST'].includes(request.method()) && url.pathname.startsWith('/api/m/desk/entries')) {
-					guard.saves.push((request.postDataJSON() as { body: string }).body);
-				}
-			});
-			page.on('console', (msg) => {
-				if (msg.text().includes('Content Security Policy')) problems.push(msg.text());
-			});
-			page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-			await context.addInitScript(() => {
-				document.addEventListener('securitypolicyviolation', (e) => {
-					console.error(`Content Security Policy violation: ${e.violatedDirective} ${e.blockedURI}`);
-				});
-				URL.createObjectURL = () => {
-					console.error('Content Security Policy: blob: URL created');
-					return '';
-				};
-			});
-			await use(guard);
-			expect(problems).toEqual([]);
-		},
-		{ auto: true }
-	]
-});
-
-// Tall enough for the whole sample: the editor only renders visible lines.
 test.use({ viewport: { width: 1280, height: 1600 } });
 test.beforeAll(async () => server.start());
 test.afterAll(async () => server.stop());
-
-const content = (page: Page) => page.getByRole('textbox', { name: 'Notiz' });
-const line = (page: Page, text: string) => page.locator('.cm-line', { hasText: text });
-const saved = (page: Page) => expect(page.locator('.state')).toHaveText('Gespeichert');
-const mode = (page: Page) => page.locator('.cm-vim-panel');
-
-async function create(page: Page, fields: Record<string, unknown>): Promise<Entry> {
-	const response = await page.request.post(`${API}/entries`, { data: fields, headers: HEADERS });
-	expect(response.ok()).toBe(true);
-	return (await response.json()) as Entry;
-}
-
-async function load(page: Page, id: string): Promise<Entry> {
-	return (await (await page.request.get(`${API}/entries/${id}`)).json()) as Entry;
-}
-
-async function stored(page: Page, id: string): Promise<string> {
-	return (await load(page, id)).body;
-}
-
-async function setVim(page: Page, vim: boolean): Promise<void> {
-	const response = await page.request.put(`${API}/settings`, {
-		data: { types: ['CHA', 'SR'], vim },
-		headers: HEADERS
-	});
-	expect(response.ok()).toBe(true);
-}
-
-async function open(page: Page, body: string, fields: Record<string, unknown> = {}): Promise<Entry> {
-	const entry = await create(page, { title: 'Testnotiz', body, ...fields });
-	await page.goto(`/m/desk/note/${entry.id}`);
-	await expect(content(page)).toBeVisible();
-	return entry;
-}
-
-async function toEnd(page: Page): Promise<void> {
-	await content(page).focus();
-	await page.keyboard.press('Control+End');
-}
 
 async function sendImage(page: Page, type: 'paste' | 'drop', bytes: Buffer, mime = 'image/png', text = '') {
 	await content(page).evaluate(

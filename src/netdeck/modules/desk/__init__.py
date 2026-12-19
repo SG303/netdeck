@@ -5,7 +5,7 @@ from netdeck.registry import Module
 
 from .images import ImageService
 from .routes import router
-from .store import SCHEMA
+from .store import SCHEMA, TASKS_SCHEMA, index_all
 
 MODULE = Module(
     id="desk",
@@ -15,5 +15,5 @@ MODULE = Module(
     kind="native",
     router=router,
     service=ImageService,
-    migrations=MigrationSet("desk", (Migration(1, SCHEMA),)),
+    migrations=MigrationSet("desk", (Migration(1, SCHEMA), Migration(2, TASKS_SCHEMA, index_all))),
 )

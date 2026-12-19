@@ -3,6 +3,7 @@
 	// (issue #25, decisions 16 to 18). Markdown is never reformatted here.
 	import { onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Menu from '#lib/components/Menu.svelte';
@@ -27,6 +28,8 @@
 		status: 'active',
 		project: false,
 		in_project: null,
+		starred: false,
+		follow_up: null,
 		body: ''
 	});
 
@@ -43,6 +46,7 @@
 	let confirmDelete = $state(false);
 	let titleInput = $state<HTMLInputElement>();
 	let leaving = false;
+	const fromTasks = page.url.searchParams.get('from') === 'tasks';
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let dirtySince = 0;
@@ -264,8 +268,11 @@
 					});
 					editor = created;
 					// Existing notes open for reading; the first click or Tab starts editing.
+					// A task opens its note at its line (decision 26b).
 					await tick();
-					if (!loaded) titleInput?.focus();
+					const line = page.url.searchParams.get('line');
+					if (line !== null && /^\d+$/.test(line)) created.reveal(Number(line));
+					else if (!loaded) titleInput?.focus();
 				})
 				.catch((e: unknown) => (failure = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.'));
 		});
@@ -317,7 +324,13 @@
 
 <DeskHeader details>
 	{#snippet trail()}
-		<span class="sep">›</span><a href="/m/desk">Notizen</a><span class="sep">›</span>
+		<span class="sep">›</span>
+		{#if fromTasks}
+			<button type="button" class="back" onclick={() => history.back()}>Zurück zu Tasks</button>
+		{:else}
+			<a href="/m/desk">Notizen</a>
+		{/if}
+		<span class="sep">›</span>
 		<b>{fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')}</b>
 	{/snippet}
 	{#snippet tools()}
@@ -402,6 +415,13 @@
 <style>
 	.sep {
 		color: var(--t3);
+	}
+	.back {
+		color: var(--t2);
+		font-weight: 500;
+	}
+	.back:hover {
+		color: var(--t1);
 	}
 	.state {
 		color: var(--t3);

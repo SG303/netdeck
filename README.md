@@ -17,7 +17,7 @@
 - [Ping monitor](#ping-monitor)
 - [MAC comparison](#mac-comparison)
 - [Site assessments](#site-assessments)
-- [Desk notes](#desk-notes)
+- [Desk notes and tasks](#desk-notes-and-tasks)
 - [Development](#development)
 - [Status](#status)
 - [License](#license)
@@ -47,10 +47,11 @@ offline, listens on localhost only and keeps customer data on the laptop.
   personal templates and reuse selected facts from earlier assessments.
   Review planning readiness, save versions and export customer reports,
   Excel workbooks and outstanding requests.
-- **Desk** for notes: Markdown notes that render while you type, with
-  customer, ticket and project fields, pasted screenshots, links between
-  notes and a search that finds IPs, interface names and ticket ids. Tasks,
-  a daily note and a dashboard follow ([#25](https://github.com/SG303/netdeck/issues/25)).
+- **Desk** for notes and tasks: Markdown notes that render while you type,
+  with customer, ticket and project fields, pasted screenshots, links between
+  notes and a search that finds IPs, interface names and ticket ids. Checkbox
+  lines are tasks; larger ones become task notes with a follow-up date. A daily
+  note and a dashboard follow ([#25](https://github.com/SG303/netdeck/issues/25)).
 
 Planned later: professional-services effort estimation and a redundancy risk calculator.
 
@@ -415,7 +416,7 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
   Reopen a task and approve it if the customer still needs to respond.
   Print the request list to PDF or download it as Excel.
 
-## Desk notes
+## Desk notes and tasks
 
 Open **Desk** from the sidebar or press Alt+6. **Neue Notiz** opens an empty
 note; it is stored with the first change and then saves itself while you type
@@ -437,6 +438,25 @@ or to keep your version; nothing is overwritten silently. Under
 **Einstellungen → Desk** you edit the list of types and switch on the Vim mode
 (`jj` or Esc returns to normal mode). Images no longer used by any note are
 removed after 24 hours; backups keep them until they rotate out.
+
+### Tasks
+
+Every checkbox line `- [ ] Text` in a note is a task; the heading above it is
+its phase. A trailing ⭐ puts it into **Fokus**. **Tasks** lists them by note
+and phase; the **Auswahl** panel on the right (Ctrl+Alt+B, ↑/↓) switches
+between all tasks, Fokus, Nachfassen, the project overview and single notes.
+Checkbox and star change exactly that line in the note; if the note changed
+meanwhile, the change is refused and the list reloads. **+ Task** at the end of
+a phase writes a new checkbox line there. Clicking a task opens its note at
+that line.
+
+Alt+N opens **Neuer Task** from anywhere, also inside the editor: title and
+customer, Enter saves and you stay on the page. Such a task note has its own
+text, a star and the status Offen, Wartend or Erledigt; Wartend suggests a
+follow-up three working days ahead and lists the task under **Nachfassen**, due
+ones first. The arrow button on a checkbox line turns it into a task note and
+leaves a link in its place, for example to wait for an answer. In
+**Projekte**, every active project shows its progress per phase.
 
 ## Development
 

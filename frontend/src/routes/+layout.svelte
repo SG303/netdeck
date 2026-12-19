@@ -11,6 +11,8 @@
 	import Mark from '#lib/components/Mark.svelte';
 	import Offline from '#lib/components/Offline.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import NewTask from './m/desk/NewTask.svelte';
+	import { deskKeys } from './m/desk/shortcuts.svelte';
 	import { connect, connection, subscribe } from '#lib/events.svelte.ts';
 	import { openSessions, startPingState, totalMissing } from '#lib/ping.svelte.ts';
 	import { title } from '#lib/title.svelte.ts';
@@ -126,6 +128,16 @@
 		}
 	}
 
+	// Desk shortcuts work everywhere, also inside an editor in every Vim mode, so
+	// they run in the capture phase. AltGr reports Ctrl+Alt on Windows: skip it.
+	function onDeskKey(event: KeyboardEvent) {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		if (event.code !== 'KeyN') return;
+		event.preventDefault();
+		event.stopPropagation();
+		if (!event.repeat) deskKeys.newTask = true;
+	}
+
 	function startResize(event: PointerEvent) {
 		event.preventDefault();
 		dragging = true;
@@ -165,7 +177,7 @@
 	const sidebarWidth = $derived(icons ? SIDEBAR_ICONS : ui.sidebarWidth);
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} />
 
 <div
 	class="canvas"
@@ -259,6 +271,7 @@
 	</main>
 </div>
 <Toast />
+<NewTask />
 
 <style>
 	.canvas {
