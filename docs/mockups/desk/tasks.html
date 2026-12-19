@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Tasks · Spalten – Desk · netdeck</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&amp;display=swap">
 <style>
 :root {
   color-scheme:dark;
@@ -122,6 +121,12 @@ h2 .count {padding-left:2px}
 .customers {margin-top:6px; padding-top:5px; border-top:1px solid var(--line)}
 .customers .client {color:var(--ink); font-size:12px; font-weight:600; height:28px}
 .customers .note {height:28px; padding-left:22px}
+.customers .member {padding-left:45px; position:relative}
+.customers .member:before {content:""; position:absolute; left:29px; top:0; bottom:0; border-left:1px solid var(--edge)}
+.member h3 .i {color:var(--quiet); width:15px}
+.member h3 a {color:var(--ink); font-size:13px}
+.member h3 a:hover {color:var(--link)}
+.member h3 small {font-weight:400; color:var(--quiet)}
 .shortcuts {border-top:1px solid var(--line); height:45px; padding:0 22px; gap:5px; flex:none}
 .shortcuts span {margin-left:4px}
 .shortcuts kbd:last-child {margin-left:auto}
@@ -250,7 +255,7 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 </header>
 
 <div class="top flex">
-<h1>Tasks<span class="context"></span></h1><span class="count">25 offen oder wartend</span>
+<h1>Tasks<span class="context"></span></h1><span class="count">30 offen oder wartend</span>
 <button class="out end" id="fold-all" hidden></button>
 <button class="out end" id="reopen" aria-controls="selection" aria-keyshortcuts="Control+Alt+B" hidden>
   <svg class="i" aria-hidden="true"><use href="#panel-right"/></svg>Auswahl <kbd>Ctrl+Alt+B</kbd>
@@ -501,6 +506,40 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
   <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
 </div>
 </div>
+<div class="phase member" id="members" data-note="call">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><a href="editor-member.html?note=call">Call Betrieb 12.12.</a><small>Notiz</small><span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=call" tabindex="-1">Rufnummer für die Übergabe bestätigen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=call" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=call" tabindex="-1">Einladung zur Abnahme an Team Nord senden</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=call" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase member" data-note="protocol">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><a href="editor-member.html?note=protocol">Messprotokoll Abnahme</a><small>Notiz</small><span class="count">1</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=protocol" tabindex="-1">Messdauer je Pfad ergänzen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=protocol" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase member" data-note="reserve">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#task"/></svg><a href="editor-member.html?note=reserve">Core-Reserve bestellen</a><small>Task-Notiz</small><span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="" data-kind="Task-Notizen" data-self>
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=reserve" tabindex="-1">Core-Reserve bestellen</a>
+  <span class="end"></span>
+  <div class="actions flex"><a class="button" href="editor-member.html?note=reserve"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=reserve" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="" data-kind="Task-Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=reserve" tabindex="-1">Lieferfrist beim Einkauf abklären</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=reserve" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
 </article>
 <article data-note="5" hidden>
 <div class="origin flex"><span class="tag">KNT</span><h2>Verkabelung im Verteiler</h2><small>SR-5640</small>
@@ -627,7 +666,7 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
   <button class="square end" id="close-panel" title="Auswahl schliessen (Ctrl+Alt+B)" aria-label="Auswahl schliessen" aria-keyshortcuts="Control+Alt+B"><svg class="i" aria-hidden="true"><use href="#close"/></svg></button>
 </div>
 <div class="choices scroll" role="group" aria-label="Task-Auswahl">
-<button data-key="all" class=""><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg><span>Alle</span><span class="count">52</span></button>
+<button data-key="all" class=""><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg><span>Alle</span><span class="count">57</span></button>
 <button data-key="star" class=""><svg class="i" aria-hidden="true"><use href="#star"/></svg><span>Fokus</span><span class="count">3</span></button>
 <button data-key="waiting" class=""><svg class="i" aria-hidden="true"><use href="#clock"/></svg><span>Nachfassen</span><span class="count">3</span></button>
 <button data-key="projects" title="Aktive Projekte"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Projekte</span><span class="count">3</span></button>
@@ -639,8 +678,11 @@ netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href
 <button data-key="3" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>SFP-Reserve klären</span><span class="count">1</span></button>
 </div>
 <div class="customers">
-<button data-key="KNT" class="client"><span>KNT</span><span class="count">29</span></button>
-<button data-key="4" class="note" aria-current="true"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Core-Wechsel Nord</span><span class="count">25</span></button>
+<button data-key="KNT" class="client"><span>KNT</span><span class="count">34</span></button>
+<button data-key="4" class="note" aria-current="true"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Core-Wechsel Nord</span><span class="count">30</span></button>
+<button data-key="call" class="note member"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Call Betrieb 12.12.</span><span class="count">2</span></button>
+<button data-key="protocol" class="note member"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Messprotokoll Abnahme</span><span class="count">1</span></button>
+<button data-key="reserve" class="note member"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Core-Reserve bestellen</span><span class="count">2</span></button>
 <button data-key="5" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Verkabelung im Verteiler</span><span class="count">4</span></button>
 </div>
 <div class="customers">
@@ -714,6 +756,7 @@ function includes(key, task) {
   if (key === 'star') return task.querySelector('.star input').checked
   if (key === 'waiting') return task.hasAttribute('data-waiting')
   return task.dataset.customer === key || task.closest('article').dataset.note === key
+    || task.closest('.member')?.dataset.note === key
 }
 const projects = [...pane.querySelectorAll('[data-project]')]
 const foldAll = document.querySelector('#fold-all')
@@ -810,7 +853,8 @@ function togglePanel() {
 const phases = [...pane.querySelectorAll('.phase:has(h3)')]
 const additions = []
 function phaseName(phase) {
-  return phase.querySelector('h3').firstChild.textContent
+  const heading = phase.querySelector('h3')
+  return heading.querySelector('a')?.textContent || heading.firstChild.textContent
 }
 function markNew(row) {
   const last = pane.querySelector('.recent')
@@ -822,7 +866,8 @@ function markNew(row) {
   row.querySelector('.end').textContent = 'Neu'
 }
 function appendTask(phase, text) {
-  const row = phase.querySelector('.todo:not([data-kind="Task-Notizen"])').cloneNode(true)
+  const member = phase.classList.contains('member')
+  const row = phase.querySelector(member ? '.todo:not([data-self])' : '.todo:not([data-kind="Task-Notizen"])').cloneNode(true)
   row.querySelector('.subject').textContent = text
   row.querySelector('.pair')?.remove()
   for (const box of row.querySelectorAll('input')) box.checked = false
@@ -830,6 +875,7 @@ function appendTask(phase, text) {
   tasks.push(row)
   additions.push([phases.indexOf(phase), text])
   markNew(row)
+  if (member) return
   const note = phase.closest('article')
   const strip = [...note.querySelectorAll('.progress>div')].find(item =>
     item.querySelector('small').firstChild.textContent === phaseName(phase))
@@ -858,6 +904,10 @@ for (const phase of phases) {
   input.placeholder = 'Neuer Task in ' + phaseName(phase) + ' …'
   input.setAttribute('aria-label', input.placeholder)
   button.title = 'Fügt in der Notiz unter «' + phaseName(phase) + '» am Ende eine Zeile «- [ ] Text» ein'
+  if (phase.classList.contains('member')) {
+    button.title = 'Task an «' + phaseName(phase) + '» anhängen'
+    form.querySelector('small').textContent = 'Am Ende der Notiz als - [ ] Text'
+  }
   button.onclick = () => edit(phase, true)
   input.onkeydown = event => {
     if (event.key === 'Escape') edit(phase, false)
@@ -947,7 +997,7 @@ function openEditor(event, note) {
     inputs:phases.map(phase => phase.querySelector('.entry').hidden ? null : phase.querySelector('.entry input').value)
   }, '')
   try { sessionStorage.setItem('astra.jump', JSON.stringify(note)) } catch {}
-  location.href = 'editor-jump.html#task'
+  location.href = note.member ? 'editor-member.html?fromTasks&note=' + note.member : 'editor-jump.html#task'
 }
 pane.addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('.todo')) event.target.click()
@@ -955,6 +1005,18 @@ pane.addEventListener('keydown', event => {
 pane.addEventListener('click', event => {
   if (event.target.closest('input,label,button')) return
   const row = event.target.closest('.todo')
+  const member = event.target.closest('.member') || (current.classList.contains('member')
+    && event.target.closest('.origin a') && pane.querySelector('.member:not([hidden])'))
+  if (member && (row || event.target.closest('a'))) {
+    openEditor(event, {
+      member:member.dataset.note, done:member.querySelector('[data-self] > input')?.checked,
+      lines:[...member.querySelectorAll('.todo:not([data-self])')].map(item => ({
+        text:item.querySelector('.subject').textContent, target:item === row,
+        done:item.querySelector('input').checked, star:item.querySelector('.star input').checked
+      }))
+    })
+    return
+  }
   if (!row && !event.target.closest('.origin a')) return
   const article = event.target.closest('article')
   const task = row || article.querySelector('.todo')
@@ -970,7 +1032,7 @@ pane.addEventListener('click', event => {
     core:article.dataset.note === '4', total:article.querySelector('.done')?.textContent,
     progress:[...article.querySelectorAll('.progress small')].map(label =>
       [label.firstChild.textContent, label.querySelector('span').textContent]),
-    groups:[...article.querySelectorAll('.phase')].map(phase => ({
+    groups:[...article.querySelectorAll('.phase:not(.member)')].map(phase => ({
       name:phaseName(phase),
       lines:[...phase.querySelectorAll('.todo')].map(item => ({
         text:item.querySelector('.subject').textContent, target:item === row,

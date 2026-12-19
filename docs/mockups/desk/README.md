@@ -8,12 +8,14 @@ from three competing sets. These mockups are binding for stages 1–3.
 | --- | --- |
 | [`dashboard.html`](dashboard.html) | Dashboard: daily note beside Fokus, Nachfassen, active projects, Liegengeblieben and recent notes. Times in the daily note line up in the margin like a shift log. Light theme: [`dashboard-light.html`](dashboard-light.html). |
 | [`notes.html`](notes.html) | Notes list with filters and a search for "Uplink". |
-| [`editor.html`](editor.html) | Editor with live preview, properties panel and phase progress; the checkbox at the bottom right previews the save conflict. |
-| [`tasks.html`](tasks.html) | Tasks view: tasks of the selection on the left with phases as inline headings, selection panel on the right (Alle, Fokus, Nachfassen, Projekte, customers with their notes; ↑/↓ moves). Ctrl+Alt+B or × collapses the panel, like the other right-hand panels in netdeck. |
-| [`tasks-projects.html`](tasks-projects.html) | Tasks view with "Projekte" selected: one block per active project with total and per-phase progress and its open tasks. Projects collapse one by one or all at once; the state is remembered. |
+| [`editor.html`](editor.html) | The project editor shows phase progress, linked member notes and a save conflict preview. |
+| [`editor-member.html`](editor-member.html) | A member note shows the project selector, a rendered link and suggestions for `[[core`. |
+| [`tasks.html`](tasks.html) | The selection panel indents members under their project and supports ↑/↓ navigation and Ctrl+Alt+B to hide or show it. |
+| [`tasks-projects.html`](tasks-projects.html) | Each project folds with its [member groups](tasks-projects.html#members), whose tasks follow the phases and do not affect progress. |
 | [`task-new.html`](task-new.html) | Alt+N dialog: title and customer with suggestions; Enter saves and the page stays, Esc cancels. |
 | [`editor-jump.html`](editor-jump.html) | Result of clicking a task (or Enter on a focused row): the note opens at that line, which is highlighted; "Zurück zu Tasks" restores selection and scroll position. |
 
 Interactions shown in the Tasks view: checkbox and star act in place; "+ Task" at the end of a phase opens an
 inline input that appends a `- [ ] Text` line at the end of that phase in the note (Enter keeps the input open,
-Esc closes it); a task note row opens the task note itself.
+Esc closes it). In a member group, "+ Task" appends to that member note. A task note row opens the task note itself.
+Project folding is remembered and can be toggled for one project or all at once.
