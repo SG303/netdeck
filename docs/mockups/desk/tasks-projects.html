@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="de-CH" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Tasks · Projekte – Desk · netdeck</title>
+<style>
+:root {
+  color-scheme:dark;
+  --chrome:#101113; --surface:#17181b; --raised:#1d1e22; --hover:#202126;
+  --line:rgb(255 255 255/.075); --edge:rgb(255 255 255/.13);
+  --ink:#e8e9ec; --sub:#a3a6b0; --quiet:#868a96; --up:#4cb782; --down:#ef756e;
+  --warn:#e0a643; --accent:#6c8cf5; --link:#91aaff;
+}
+[data-theme=light] {
+  color-scheme:light;
+  --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+  --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+  --ink:#1a1c21; --sub:#5d616b; --quiet:#70747f; --up:#1f8a55; --down:#c03a35;
+  --warn:#a25805; --accent:#4166e0; --link:#355ac7;
+}
+* {box-sizing:border-box; margin:0}
+body {width:1440px; height:900px; display:grid; grid-template-columns:224px 1fr;
+  background:var(--chrome); color:var(--ink); font:400 13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11"; -webkit-font-smoothing:antialiased}
+.i {width:16px; height:16px; flex:none; stroke:currentColor; stroke-width:1.65;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle}
+a {color:inherit; text-decoration:none}
+button,input,select {font:inherit; color:inherit; background:none; border:0; padding:0}
+button,a[href],select,input[type=checkbox],label {cursor:pointer}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+button,.button,kbd,.flex,header,nav,aside a,.brand,.pair {display:flex; align-items:center; gap:8px}
+aside {display:flex; flex-direction:column; padding:10px 8px 12px 10px; gap:1px}
+.brand {height:36px; padding:0 8px; font-size:13.5px; font-weight:600; margin-bottom:10px; gap:9px}
+aside a {height:30px; padding:0 8px; gap:10px; color:var(--sub); border-radius:6px; font-weight:500}
+aside a .i {color:var(--quiet)}
+aside .active {background:var(--raised); color:var(--ink)}
+aside .active .i {color:inherit}
+aside a:last-of-type {margin-top:auto}
+aside small {padding:5px 0 0 34px; color:var(--quiet); font-size:11px}
+main {margin:8px 8px 8px 0; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden}
+header {height:52px; padding:0 14px; border-bottom:1px solid var(--line); flex:none}
+header strong {font-size:14px; letter-spacing:-.3px; font-weight:600}
+nav {height:100%; margin-left:15px; gap:4px}
+nav a {height:100%; display:grid; align-items:center; padding:0 12px; position:relative; font-weight:500; color:var(--sub)}
+nav a[aria-current],nav a:hover {color:var(--ink)}
+nav a[aria-current]:after {content:""; position:absolute; inset:auto 9px -1px; height:2px; background:var(--accent)}
+button,.button {height:29px; padding:0 10px; border-radius:6px; font-size:12.5px; font-weight:500; gap:6px; white-space:nowrap}
+button:hover,.button:hover,aside a:hover {background:var(--hover)}
+.square {width:28px; justify-content:center; padding:0; color:var(--sub)}
+.out {border:1px solid var(--edge)}
+button.primary {color:#fff; background:var(--accent)}
+.primary kbd {border-color:#ffffff52; color:#fff; margin-left:4px}
+kbd {padding:0 5px; height:18px; border:1px solid var(--edge); border-radius:4px; color:var(--sub); font:500 11px Inter,system-ui,sans-serif}
+.end {margin-left:auto}
+.sub,small {color:var(--sub)}
+small {font-size:12px}
+.warn {color:var(--warn)}
+.late {color:var(--down)}
+h1 {font-size:22px; font-weight:600; letter-spacing:-.65px; line-height:1.3}
+h2 {font-size:16px; font-weight:600; letter-spacing:-.35px}
+.count {color:var(--quiet); font-size:12px; font-weight:500; letter-spacing:0}
+input[type=checkbox] {appearance:none; width:15px; height:15px; flex:none; border:1.4px solid var(--quiet); border-radius:4px; display:grid; place-items:center}
+input[type=checkbox]:checked {background:var(--sub); border-color:transparent}
+input[type=checkbox]:checked:before {content:""; width:7px; height:4px; border:solid var(--surface); border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg)}
+input[type=checkbox]:hover {border-color:var(--accent)}
+.star {position:relative; display:grid; place-items:center; color:var(--quiet); height:26px; width:24px}
+.star input {position:absolute; opacity:0; inset:0; width:100%; height:100%}
+.star:has(:focus-visible) {outline:2px solid var(--accent)}
+.star input:checked+.i {color:var(--warn); fill:currentColor}
+.tag {font-size:11px; font-weight:550; letter-spacing:.25px; color:var(--sub); line-height:18px; padding:0 5px; border:1px solid var(--edge); border-radius:4px}
+.split {display:grid; flex:1; min-height:0}
+.scroll {overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent}
+.pair {gap:6px; font-size:12px; font-weight:450; letter-spacing:0}
+.pair .i {width:14px; height:14px}
+
+.top {padding:24px 28px 16px}
+.filters {display:flex; gap:8px; align-items:center; padding:0 28px 20px}
+.filters label {display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--sub)}
+.pick {position:relative}
+.pick select {border:1px solid var(--edge); appearance:none; padding:0 28px 0 10px; height:29px; border-radius:6px; color:var(--ink)}
+.pick select:hover {background:var(--hover)}
+option {background:var(--surface)}
+.pick .i {position:absolute; right:7px; pointer-events:none; width:14px; color:var(--sub)}
+
+.filters label.end {margin-left:auto}
+.filters label:last-child {margin-left:12px}
+
+[hidden] {display:none!important}
+.top,.filters {flex:none}
+.scroll {min-height:0; scrollbar-gutter:stable}
+.todo {display:flex; align-items:center; gap:12px; min-height:39px; padding:0 6px}
+.todo:not([hidden]) ~ .todo {border-top:1px solid var(--line)}
+.todo:hover,.todo:focus-within {background:var(--hover)}
+.todo:has(>input:checked) .subject {text-decoration:line-through; color:var(--quiet)}
+.subject {font-size:13.5px}
+.actions {gap:3px; justify-content:flex-end}
+.actions .square,.copy-note {color:var(--sub)}
+.todo:not(:hover,:focus-within) :is(.actions .square,.copy-note) {opacity:0}
+.todo :is(.square,.button):hover {background:var(--line); color:var(--ink)}
+.actions .button {padding:0 6px; font-size:12px; color:var(--sub)}
+.actions .button .i,.copy-note .i {width:14px}
+.star {margin-left:5px}
+.star:hover .i {color:var(--warn)}
+.note-link:hover {color:var(--link)}
+h2 .count {padding-left:2px}
+
+.top .context {font-weight:500; color:var(--sub)}
+.context:not(:empty)::before {content:"/"; color:var(--quiet); margin:0 12px}
+.split {grid-template-columns:minmax(0,1fr) auto; border-top:1px solid var(--line)}
+.index {width:300px; min-height:0; display:flex; flex-direction:column; border-left:1px solid var(--line);
+  background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
+.index-head {height:50px; padding:0 12px 0 20px; border-bottom:1px solid var(--line); font-size:14px; flex:none}
+.index-head strong {font-weight:600}
+.choices {padding:8px 4px 8px 10px; flex:1}
+.choices button {width:100%; padding:0 10px; height:30px; color:var(--sub); font-weight:450; gap:9px}
+.choices button .i {color:var(--quiet); width:15px}
+.choices .count {margin-left:auto}
+.choices button[aria-current] {background:var(--raised); box-shadow:inset 2px 0 var(--accent); color:var(--ink); font-weight:550}
+.choices button[aria-current] :is(.i,.count) {color:var(--ink)}
+.customers {margin-top:6px; padding-top:5px; border-top:1px solid var(--line)}
+.customers .client {color:var(--ink); font-size:12px; font-weight:600; height:28px}
+.customers .note {height:28px; padding-left:22px}
+.customers .member {padding-left:45px; position:relative}
+.customers .member:before {content:""; position:absolute; left:29px; top:0; bottom:0; border-left:1px solid var(--edge)}
+.member h3 .i {color:var(--quiet); width:15px}
+.member h3 a {color:var(--ink); font-size:13px}
+.member h3 a:hover {color:var(--link)}
+.member h3 small {font-weight:400; color:var(--quiet)}
+.shortcuts {border-top:1px solid var(--line); height:45px; padding:0 22px; gap:5px; flex:none}
+.shortcuts span {margin-left:4px}
+.shortcuts kbd:last-child {margin-left:auto}
+#reopen {color:var(--sub)}
+.origin {position:sticky; top:0; z-index:1; background:var(--surface); box-shadow:0 1px var(--line)}
+.origin .done {margin-left:4px; font-weight:550; font-size:13px}
+.progress,.done {display:none}
+.projects .done {display:inline}
+.projects .progress {display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding:10px 6px 10px}
+.progress small {display:flex; justify-content:space-between; margin-bottom:7px}
+.progress small span {color:var(--ink)}
+.strip {display:flex; gap:3px}
+.strip i {flex:1; height:7px; border-radius:1.5px; background:var(--edge)}
+.strip .filled {background:var(--accent)}
+.strip.complete .filled {background:var(--up)}
+.projects .todo {min-height:34px}
+.projects .origin {height:54px; margin-bottom:0; box-shadow:none}
+.pane {padding:0 20px; scroll-padding-top:62px}
+.origin,.phase h3 {padding:0 6px}
+.origin {height:62px; gap:10px; margin-bottom:6px}
+.origin h2 {font-size:17px}
+.origin .tag {margin-right:2px}
+.origin .button,.origin button {font-size:12px; color:var(--sub)}
+.origin .out {color:var(--ink)}
+.phase h3 {height:33px; font-size:12px; font-weight:550; color:var(--sub); letter-spacing:0}
+.phase h3::after {content:""; height:1px; background:var(--line); flex:1; margin-left:5px}
+.phase+.phase {margin-top:8px}
+.todo {min-height:38px}
+.phase:last-child {padding-bottom:20px}
+article:not([hidden])~article {border-top:1px solid var(--edge)}
+.pane .empty {padding:48px; text-align:center; color:var(--sub)}
+
+.todo {cursor:pointer}
+.todo .subject {min-width:0; overflow-wrap:anywhere}
+.todo:is(:hover,:focus-visible) .subject {color:var(--link); text-decoration:underline; text-underline-offset:3px}
+.todo:has(:is(input,.actions):hover):not(:has(>input:checked)) .subject {color:inherit; text-decoration:none}
+#fold-all {color:var(--sub)}
+#fold-all:not([hidden]) + #reopen {margin-left:6px}
+.pane:not(.projects) .fold,.projects .folded .phase {display:none}
+.fold {margin:0 -6px 0 -7px}
+.fold[aria-expanded=false] .i {transform:rotate(-90deg)}
+.projects .progress {padding:2px 6px 14px}
+.projects .folded .progress {padding-bottom:20px}
+.projects .origin {box-shadow:0 1px var(--line); margin-bottom:10px}
+.projects .folded .origin {box-shadow:none; margin-bottom:0}
+.pane:not(.can-add) .capture {display:none}
+.capture {margin:3px 0; padding:2px 0}
+.capture>button {color:var(--quiet); padding:0 8px 0 5px; gap:11px}
+.capture>button:hover {color:var(--ink)}
+.entry {border:1px solid var(--edge); border-radius:6px; padding:0 8px 0 5px; gap:11px; height:35px; background:var(--chrome)}
+.entry:focus-within {border-color:var(--accent); box-shadow:0 0 0 2px #6c8cf51a}
+.entry .i {color:var(--link)}
+.entry input {flex:1; min-width:0; outline:none; font-size:13.5px}
+.entry small {font-size:11.5px}
+.entry code {color:var(--ink); font-size:12px}
+.entry kbd + kbd {margin-left:-6px}
+.todo.recent {background:#6c8cf510; box-shadow:inset 2px 0 var(--accent)}
+.recent .end {color:var(--link); font-size:11.5px}
+dialog {margin:230px auto auto; width:470px; border:1px solid var(--edge); border-radius:10px; padding:0;
+  color:var(--ink); background:var(--raised); box-shadow:0 16px 60px #0007}
+dialog::backdrop {background:rgb(6 7 10/.66)}
+dialog form {padding:20px 24px 0}
+dialog h2 {font-size:18px; margin-bottom:16px}
+dialog label {display:block; font-size:12.5px; font-weight:500; margin:14px 0 6px}
+dialog input {display:block; width:100%; border-radius:6px; font-size:14px; border:1px solid var(--edge);
+  padding:8px 11px; background:var(--surface)}
+dialog input:focus {outline:none; border-color:var(--accent); box-shadow:0 0 0 3px #6c8cf522}
+input::placeholder {color:var(--quiet)}
+#suggestions {padding:4px; margin-top:5px; background:var(--surface); border:1px solid var(--edge); border-radius:6px}
+#suggestions button {width:100%; gap:10px; font-size:12px; color:var(--sub)}
+#suggestions button:hover,#suggestions button[aria-selected=true] {color:var(--ink); background:var(--hover)}
+#suggestions .tag {color:var(--ink); min-width:42px}
+dialog p {text-wrap:balance; font-size:12px; color:var(--sub); margin:16px 0 20px; line-height:1.55}
+dialog footer {border-top:1px solid var(--line); margin:0 -24px; padding:14px 24px}
+dialog footer button {height:32px}
+#toast {position:fixed; z-index:2; bottom:34px; left:50%; transform:translateX(-50%);
+  gap:10px; padding:8px 12px 8px 16px; background:var(--raised); border:1px solid var(--edge);
+  border-radius:8px; box-shadow:0 6px 24px #0006}
+#toast>.i {color:var(--up)}
+#toast a {color:var(--link); font-weight:500}
+#toast a:hover {text-decoration:underline}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></symbol>
+<symbol id="network" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+<symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="desk" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-10h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.4 7 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+<symbol id="task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></symbol>
+<symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="promote" viewBox="0 0 24 24"><path d="M4 20h16M12 16V3m-6 6 6-6 6 6"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+<aside><div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17181b"/><path d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21" fill="none" stroke="#e8e9ec" stroke-width="3.6" stroke-linejoin="round"/><path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z" fill="#6c8cf5"/><path d="M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5"/></svg>
+netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#home"/></svg>Start</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#activity"/></svg>Ping-Monitor</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#gauge"/></svg>Bandbreitenrechner</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#network"/></svg>MAC-Abgleich</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clipboard"/></svg>Bestandesaufnahme</a>
+<a class="active" href="dashboard.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#settings"/></svg>Einstellungen</a>
+<small>Version 0.6.0</small></aside>
+<main>
+<header>
+<button class="square" title="Seitenleiste umschalten (Ctrl+B)" aria-label="Seitenleiste umschalten (Ctrl+B)"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-left"/></svg></button><strong>Desk</strong>
+<nav><a href="dashboard.html">Dashboard</a><a href="notes.html">Notizen</a><a href="tasks-projects.html" aria-current="page">Tasks</a></nav>
+<span class="end"></span><a class="button sub" href="dashboard.html#heute"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#date"/></svg>Tagesnotiz <kbd>Alt+Q</kbd></a>
+<button class="out"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#edit"/></svg>Neue Notiz</button>
+<button class="primary"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Neuer Task <kbd>Alt+N</kbd></button>
+<button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
+</header>
+
+<div class="top flex">
+<h1>Tasks<span class="context">Projekte</span></h1><span class="count">41 offen oder wartend</span>
+<button class="out end" id="fold-all" hidden></button>
+<button class="out end" id="reopen" aria-controls="selection" aria-keyshortcuts="Control+Alt+B" hidden>
+  <svg class="i" aria-hidden="true"><use href="#panel-right"/></svg>Auswahl <kbd>Ctrl+Alt+B</kbd>
+</button>
+</div>
+<div class="filters"><label class="pick"><select aria-label="Kunde"><option value="">Kunde</option><option>BLU</option><option>KNT</option><option>ORX</option><option>Ohne Kunde</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label class="pick"><select aria-label="Typ"><option value="">Typ</option><option>CHA</option><option>SR</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label class="pick"><select aria-label="Art"><option value="">Art</option><option>Notizen</option><option>Task-Notizen</option><option>Tagesnotizen</option></select><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-down"/></svg></label><label><input aria-label="Nur Fokus" type="checkbox"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg>Nur Fokus</label>
+<label class="end"><input aria-label="Erledigte einblenden" type="checkbox">Erledigte einblenden</label>
+<label><input aria-label="Abgeschlossene Notizen einblenden" type="checkbox">Abgeschlossene Notizen einblenden</label></div>
+<div class="split">
+<div class="pane scroll projects">
+<article data-project data-note="0">
+<div class="origin flex"><span class="tag">BLU</span><h2>WLAN im Lager</h2><small>CHA-1208</small><span class="done" title="Erledigte Tasks">14 / 22</span>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Ausleuchtung<span>6 / 6</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Montage<span>8 / 10</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div></div>
+  <div><small>Messung<span>0 / 6</span></small><div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="phase">
+<h3 class="flex">Montage<span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Position für AP 12 festlegen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Kabelwege im Gang C prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase">
+<h3 class="flex">Messung<span class="count">6</span></h3>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Messpunkte im Lagerplan markieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Referenzmessung am Rolltor aufnehmen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Roaming zwischen AP 11 und AP 12 testen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Funkabdeckung auf der Galerie prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Messwerte für Gang C vergleichen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Heatmap im Ticket ablegen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="1" hidden>
+<div class="origin flex"><span class="tag">BLU</span><h2>AP-Liste</h2><small></small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+<h3 class="flex">Allgemein<span class="count">3</span></h3>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Seriennummern mit dem Lieferschein abgleichen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Standorte der Reservegeräte erfassen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="BLU" data-type="" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Montageplan an den Betrieb senden</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="2" hidden>
+<div class="origin flex"><span class="tag">BLU</span><h2>Liefertermin für Halterungen</h2><small></small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+
+<div class="todo" tabindex="0" data-customer="BLU" data-type="" data-kind="Task-Notizen" data-waiting>
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Liefertermin für Halterungen</a>
+  <span class="end"></span><span class="pair late"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Nachfassen gestern</span>
+  <div class="actions flex"><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="3" hidden>
+<div class="origin flex"><span class="tag">BLU</span><h2>SFP-Reserve klären</h2><small></small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+
+<div class="todo" tabindex="0" data-customer="BLU" data-type="" data-kind="Task-Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">SFP-Reserve klären</a>
+  <span class="end"></span><span class="pair sub" title="Notiz zuletzt geändert vor 23 Tagen"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>seit 23 Tagen</span>
+  <div class="actions flex"><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-project data-note="4">
+<div class="origin flex"><span class="tag">KNT</span><h2>Core-Wechsel Nord</h2><small>CHA-1234</small><span class="done" title="Erledigte Tasks">23 / 48</span>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Planung<span>8 / 8</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Umstellung<span>12 / 24</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div><small>Abnahme<span>3 / 16</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="phase">
+<h3 class="flex">Umstellung<span class="count">12</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Uplinks am Ersatzgerät prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="" data-kind="Task-Notizen" data-waiting>
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Freigabe für das Wartungsfenster</a>
+  <span class="end"></span><span class="pair warn"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Nachfassen heute</span>
+  <div class="actions flex"><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Konfiguration auf sw-core-02 sichern</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Patchkabel an beiden Geräten beschriften</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">VLAN-Liste mit sw-core-01 abgleichen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Monitoring für das Wartungsfenster pausieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Ersten Uplink auf das Ersatzgerät umstecken</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">LACP-Status am Verteiler prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Zweiten Uplink umstecken</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Spanning Tree auf beiden Geräten kontrollieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Gateway 192.0.2.10 über beide Pfade prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Monitoring wieder aktivieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase">
+<h3 class="flex">Abnahme<span class="count">13</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Ausfallsicherheit beider Pfade testen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Messwerte mit dem Betrieb abgleichen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Erreichbarkeit der Etagenverteiler prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">DHCP im Testnetz prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">DNS-Auflösung über beide Pfade testen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Telefonie im Testnetz kontrollieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Fehlerzähler an den Uplinks auslesen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Optische Pegel dokumentieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Ereignisprotokoll auf Linkwechsel prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Neue Konfiguration archivieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Netzplan aktualisieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Messprotokoll im Ticket ablegen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Abnahme vom Betrieb bestätigen lassen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase member" id="members" data-note="call">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><a href="editor-member.html?note=call">Call Betrieb 12.12.</a><small>Notiz</small><span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=call" tabindex="-1">Rufnummer für die Übergabe bestätigen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=call" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=call" tabindex="-1">Einladung zur Abnahme an Team Nord senden</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=call" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase member" data-note="protocol">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><a href="editor-member.html?note=protocol">Messprotokoll Abnahme</a><small>Notiz</small><span class="count">1</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="CHA" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=protocol" tabindex="-1">Messdauer je Pfad ergänzen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=protocol" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+<div class="phase member" data-note="reserve">
+<h3 class="flex"><svg class="i" aria-hidden="true"><use href="#task"/></svg><a href="editor-member.html?note=reserve">Core-Reserve bestellen</a><small>Task-Notiz</small><span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="" data-kind="Task-Notizen" data-self>
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=reserve" tabindex="-1">Core-Reserve bestellen</a>
+  <span class="end"></span>
+  <div class="actions flex"><a class="button" href="editor-member.html?note=reserve"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=reserve" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="" data-kind="Task-Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-member.html?note=reserve" tabindex="-1">Lieferfrist beim Einkauf abklären</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-member.html?note=reserve" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="5" hidden>
+<div class="origin flex"><span class="tag">KNT</span><h2>Verkabelung im Verteiler</h2><small>SR-5640</small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+<h3 class="flex">Verteiler<span class="count">4</span></h3>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Neue Fasern am Verteiler beschriften</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Gegenstelle auf den neuen Uplink umpatchen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Altes Patchkabel an Gi1/0/1 entfernen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="KNT" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Patchfeld für die Übergabe fotografieren</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-project data-note="6">
+<div class="origin flex"><span class="tag">ORX</span><h2>Gastnetz</h2><small>SR-5678</small><span class="done" title="Erledigte Tasks">11 / 14</span>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="progress">
+  <div><small>Planung<span>4 / 4</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Einrichtung<span>5 / 5</span></small><div class="strip complete" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div>
+  <div><small>Abnahme<span>2 / 5</span></small><div class="strip" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="phase">
+<h3 class="flex">Abnahme<span class="count">3</span></h3>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Testzugang für Betrieb einrichten</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox" checked><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Anmeldung am Gästeportal testen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Isolation der Gäste untereinander prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="7" hidden>
+<div class="origin flex"><span class="tag">ORX</span><h2>Portplan Ost</h2><small>SR-5683</small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+<h3 class="flex">Allgemein<span class="count">2</span></h3>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Freie Ports im Verteiler Ost erfassen</a>
+  <span class="end"></span><span class="pair sub" title="Notiz zuletzt geändert vor 16 Tagen"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>seit 16 Tagen</span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Portplan mit der Patchliste abgleichen</a>
+  <span class="end"></span><span class="pair sub" title="Notiz zuletzt geändert vor 16 Tagen"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>seit 16 Tagen</span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="8" hidden>
+<div class="origin flex"><span class="tag">ORX</span><h2>Switch-Inventar</h2><small>SR-5580</small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+<h3 class="flex">Bestand<span class="count">3</span></h3>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Seriennummer der Optik im dritten Stock ergänzen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Etikett an der Gegenstelle prüfen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+<div class="todo" tabindex="0" data-customer="ORX" data-type="SR" data-kind="Notizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Inventarliste an den Betrieb übergeben</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="9" hidden>
+<div class="origin flex"><span class="tag">ORX</span><h2>Rückmeldung zum Testzugang</h2><small></small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+
+<div class="todo" tabindex="0" data-customer="ORX" data-type="" data-kind="Task-Notizen" data-waiting>
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Rückmeldung zum Testzugang</a>
+  <span class="end"></span><span class="pair sub"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Nachfassen 21.12.</span>
+  <div class="actions flex"><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#task"/></svg>Task-Notiz</a><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<article data-note="10" hidden>
+<div class="origin flex"><span class="tag">Ohne Kunde</span><h2>Tagesnotiz 17.12.2026</h2><small></small>
+<button class="out end"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Notiz kopieren</button><a class="button" href="editor-jump.html"><svg class="i" aria-hidden="true"><use href="#external"/></svg>Zur Notiz</a></div>
+<div class="phase">
+<h3 class="flex">BLU · Rundgang im Lager<span class="count">1</span></h3>
+<div class="todo" tabindex="0" data-customer="Ohne Kunde" data-type="" data-kind="Tagesnotizen">
+  <input aria-label="Task erledigen" type="checkbox"><a class="subject" href="editor-jump.html" tabindex="-1">Fotos vom Gang C ablegen</a>
+  <span class="end"></span>
+  <div class="actions flex"><button class="square " title="In Task-Notiz umwandeln" aria-label="In Task-Notiz umwandeln"><svg class="i" aria-hidden="true"><use href="#promote"/></svg></button><button class="square " title="Task kopieren" aria-label="Task kopieren"><svg class="i" aria-hidden="true"><use href="#copy"/></svg></button><a class="square button" href="editor-jump.html" aria-label="Zur Notiz" title="Zur Notiz"><svg class="i" aria-hidden="true"><use href="#external"/></svg></a><label class="star" title="Fokus umschalten"><input aria-label="Fokus" type="checkbox"><svg class="i" aria-hidden="true"><use href="#star"/></svg></label></div>
+</div>
+</div>
+</article>
+<p class="empty" hidden>Keine Tasks für diese Auswahl.</p>
+</div>
+<section class="index" id="selection" aria-labelledby="selection-title">
+<div class="index-head flex">
+  <strong id="selection-title">Auswahl</strong>
+  <button class="square end" id="close-panel" title="Auswahl schliessen (Ctrl+Alt+B)" aria-label="Auswahl schliessen" aria-keyshortcuts="Control+Alt+B"><svg class="i" aria-hidden="true"><use href="#close"/></svg></button>
+</div>
+<div class="choices scroll" role="group" aria-label="Task-Auswahl">
+<button data-key="all" class=""><svg class="i" aria-hidden="true"><use href="#clipboard"/></svg><span>Alle</span><span class="count">57</span></button>
+<button data-key="star" class=""><svg class="i" aria-hidden="true"><use href="#star"/></svg><span>Fokus</span><span class="count">3</span></button>
+<button data-key="waiting" class=""><svg class="i" aria-hidden="true"><use href="#clock"/></svg><span>Nachfassen</span><span class="count">3</span></button>
+<button data-key="projects" aria-current="true" title="Aktive Projekte"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Projekte</span><span class="count">3</span></button>
+<div class="customers">
+<button data-key="BLU" class="client"><span>BLU</span><span class="count">13</span></button>
+<button data-key="0" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>WLAN im Lager</span><span class="count">8</span></button>
+<button data-key="1" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>AP-Liste</span><span class="count">3</span></button>
+<button data-key="2" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Liefertermin für Halterungen</span><span class="count">1</span></button>
+<button data-key="3" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>SFP-Reserve klären</span><span class="count">1</span></button>
+</div>
+<div class="customers">
+<button data-key="KNT" class="client"><span>KNT</span><span class="count">34</span></button>
+<button data-key="4" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Core-Wechsel Nord</span><span class="count">30</span></button>
+<button data-key="call" class="note member"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Call Betrieb 12.12.</span><span class="count">2</span></button>
+<button data-key="protocol" class="note member"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Messprotokoll Abnahme</span><span class="count">1</span></button>
+<button data-key="reserve" class="note member"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Core-Reserve bestellen</span><span class="count">2</span></button>
+<button data-key="5" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Verkabelung im Verteiler</span><span class="count">4</span></button>
+</div>
+<div class="customers">
+<button data-key="ORX" class="client"><span>ORX</span><span class="count">9</span></button>
+<button data-key="6" class="note"><svg class="i" aria-hidden="true"><use href="#folder"/></svg><span>Gastnetz</span><span class="count">3</span></button>
+<button data-key="7" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Portplan Ost</span><span class="count">2</span></button>
+<button data-key="8" class="note"><svg class="i" aria-hidden="true"><use href="#desk"/></svg><span>Switch-Inventar</span><span class="count">3</span></button>
+<button data-key="9" class="note"><svg class="i" aria-hidden="true"><use href="#task"/></svg><span>Rückmeldung zum Testzugang</span><span class="count">1</span></button>
+</div>
+<div class="customers">
+<button data-key="Ohne Kunde" class="client"><span>Ohne Kunde</span><span class="count">1</span></button>
+<button data-key="10" class="note"><svg class="i" aria-hidden="true"><use href="#date"/></svg><span>Tagesnotiz 17.12.2026</span><span class="count">1</span></button>
+</div>
+</div>
+<small class="shortcuts flex"><kbd>↑</kbd><kbd>↓</kbd><span>Auswahl wechseln</span><kbd title="Auswahl umschalten">Ctrl+Alt+B</kbd></small>
+</section>
+</div>
+</main>
+<template id="capture">
+  <div class="capture">
+    <button type="button" aria-label="+ Task"><svg class="i" aria-hidden="true"><use href="#plus"/></svg>Task</button>
+    <form class="entry flex" hidden>
+      <svg class="i" aria-hidden="true"><use href="#plus"/></svg>
+      <input autocomplete="off">
+      <small>In der Notiz am Phasenende als <code>- [ ] Text</code></small>
+      <kbd>Enter</kbd><kbd>Esc</kbd>
+    </form>
+  </div>
+</template>
+<dialog aria-labelledby="new-heading">
+  <form autocomplete="off">
+    <h2 id="new-heading">Neuer Task</h2>
+    <label for="title">Titel</label>
+    <input id="title" required autofocus placeholder="Was ist zu tun?">
+    <label for="client">Kunde</label>
+    <input id="client" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="suggestions" placeholder="Kunde suchen oder eingeben">
+    <div role="listbox" id="suggestions" aria-label="Bestehende Kunden"></div>
+    <p>Ticket, Person, Status und Nachfassdatum kannst du später in der Task-Notiz ergänzen.</p>
+    <footer class="flex">
+      <button type="button" class="sub end">Abbrechen <kbd>Esc</kbd></button>
+      <button class="primary">Speichern <kbd>Enter</kbd></button>
+    </footer>
+  </form>
+</dialog>
+<div id="toast" class="flex" role="status" hidden>
+  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+  Task erstellt <span class="sub">·</span> <a href="editor-jump.html">Öffnen</a>
+  <button class="square" aria-label="Bestätigung schliessen"><svg class="i" aria-hidden="true"><use href="#close"/></svg></button>
+</div>
+<script>
+const [customer, type, kind] = document.querySelectorAll('.filters select')
+const focusOnly = document.querySelector('.filters input')
+const total = document.querySelector('.top .count')
+const tasks = [...document.querySelectorAll('.todo')]
+function matches(task) {
+  return (!customer.value || task.dataset.customer === customer.value)
+    && (!type.value || task.dataset.type === type.value)
+    && (!kind.value || task.dataset.kind === kind.value)
+    && (!focusOnly.checked || task.querySelector('.star input').checked)
+}
+document.querySelector('.filters').addEventListener('change', update)
+const pane = document.querySelector('.pane')
+const panel = document.querySelector('#selection')
+const reopen = document.querySelector('#reopen')
+const list = document.querySelector('.choices')
+const choices = [...list.querySelectorAll('button')]
+let current = list.querySelector('[aria-current]')
+function includes(key, task) {
+  if (key === 'all') return true
+  if (key === 'projects') return task.closest('article').hasAttribute('data-project')
+  if (key === 'star') return task.querySelector('.star input').checked
+  if (key === 'waiting') return task.hasAttribute('data-waiting')
+  return task.dataset.customer === key || task.closest('article').dataset.note === key
+    || task.closest('.member')?.dataset.note === key
+}
+const projects = [...pane.querySelectorAll('[data-project]')]
+const foldAll = document.querySelector('#fold-all')
+function fold(project, closed) {
+  project.classList.toggle('folded', closed)
+  const toggle = project.querySelector('.fold')
+  toggle.setAttribute('aria-expanded', String(!closed))
+  toggle.setAttribute('aria-label', project.querySelector('h2').textContent + (closed ? ' ausklappen' : ' einklappen'))
+}
+function syncFolds() {
+  const visible = projects.filter(project => !project.hidden)
+  foldAll.hidden = current.dataset.key !== 'projects' || !visible.length
+  const closed = visible.every(project => project.classList.contains('folded'))
+  foldAll.textContent = closed ? 'Alle ausklappen' : 'Alle einklappen'
+  foldAll.setAttribute('aria-expanded', String(!closed))
+}
+function saveFolds() {
+  syncFolds()
+  const closed = projects.filter(p => p.classList.contains('folded')).map(p => p.dataset.note)
+  try { localStorage.setItem('astra.foldedProjects', JSON.stringify(closed)) } catch {}
+}
+let folded = []
+try { folded = JSON.parse(localStorage.getItem('astra.foldedProjects') || '[]') } catch {}
+for (const project of projects) {
+  const toggle = document.createElement('button')
+  toggle.className = 'square fold'
+  toggle.innerHTML = '<svg class="i" aria-hidden="true"><use href="#chevron-down"/></svg>'
+  project.querySelector('.origin').prepend(toggle)
+  fold(project, folded.includes(project.dataset.note))
+  toggle.onclick = () => {
+    fold(project, !project.classList.contains('folded'))
+    saveFolds()
+    if (project.getBoundingClientRect().top < pane.getBoundingClientRect().top) {
+      pane.scrollTop += project.getBoundingClientRect().top - pane.getBoundingClientRect().top
+    }
+  }
+}
+foldAll.onclick = () => {
+  const close = foldAll.getAttribute('aria-expanded') === 'true'
+  for (const project of projects) if (!project.hidden) fold(project, close)
+  saveFolds()
+  pane.scrollTop = 0
+}
+
+function update(reset = true) {
+  const available = tasks.filter(matches)
+  for (const choice of choices) {
+    const group = available.filter(task => includes(choice.dataset.key, task))
+    const n = choice.dataset.key === 'projects'
+      ? new Set(group.map(task => task.closest('article'))).size : group.length
+    choice.querySelector('.count').textContent = n
+    choice.hidden = !n && choice.closest('.customers') !== null
+  }
+  for (const group of list.querySelectorAll('.customers')) group.hidden = group.firstElementChild.hidden
+  if (current.hidden) current = choices[0]
+  for (const choice of choices) {
+    if (choice === current) choice.setAttribute('aria-current', 'true')
+    else choice.removeAttribute('aria-current')
+  }
+  const key = current.dataset.key
+  const selected = available.filter(task => includes(key, task))
+  pane.classList.toggle('projects', key === 'projects')
+  document.querySelector('.context').textContent = current.classList.contains('note')
+    ? '' : current.querySelector('span').textContent
+  total.textContent = selected.length + ' offen oder wartend'
+  for (const task of tasks) task.hidden = !selected.includes(task)
+  for (const section of document.querySelectorAll('article,.phase')) {
+    const n = section.querySelectorAll('.todo:not([hidden])').length
+    section.hidden = !n
+    const count = section.querySelector(':scope > h3 .count')
+    if (count) count.textContent = n
+  }
+  document.querySelector('.empty').hidden = tasks.some(task => !task.hidden)
+  pane.classList.toggle('can-add', !['all','star','waiting'].includes(key))
+  syncFolds()
+  if (reset) pane.scrollTop = 0
+}
+for (const choice of choices) {
+  choice.onclick = () => {
+    current = choice
+    update()
+  }
+}
+function showPanel(open) {
+  panel.hidden = !open
+  reopen.hidden = open
+}
+function togglePanel() {
+  showPanel(panel.hidden)
+  try { localStorage.setItem('astra.selectionOpen', String(!panel.hidden)) } catch {}
+  if (panel.hidden) reopen.focus()
+  else current.focus()
+}
+const phases = [...pane.querySelectorAll('.phase:has(h3)')]
+const additions = []
+function phaseName(phase) {
+  const heading = phase.querySelector('h3')
+  return heading.querySelector('a')?.textContent || heading.firstChild.textContent
+}
+function markNew(row) {
+  const last = pane.querySelector('.recent')
+  if (last) {
+    last.classList.remove('recent')
+    last.querySelector('.end').textContent = ''
+  }
+  row.classList.add('recent')
+  row.querySelector('.end').textContent = 'Neu'
+}
+function appendTask(phase, text) {
+  const member = phase.classList.contains('member')
+  const row = phase.querySelector(member ? '.todo:not([data-self])' : '.todo:not([data-kind="Task-Notizen"])').cloneNode(true)
+  row.querySelector('.subject').textContent = text
+  row.querySelector('.pair')?.remove()
+  for (const box of row.querySelectorAll('input')) box.checked = false
+  phase.querySelector('.capture').before(row)
+  tasks.push(row)
+  additions.push([phases.indexOf(phase), text])
+  markNew(row)
+  if (member) return
+  const note = phase.closest('article')
+  const strip = [...note.querySelectorAll('.progress>div')].find(item =>
+    item.querySelector('small').firstChild.textContent === phaseName(phase))
+  if (strip) {
+    strip.querySelector('.strip').append(document.createElement('i'))
+    for (const count of [strip.querySelector('span'), note.querySelector('.done')]) {
+      const [done, total] = count.textContent.split(' / ')
+      count.textContent = done + ' / ' + (Number(total) + 1)
+    }
+  }
+}
+function edit(phase, open, focus = true) {
+  const button = phase.querySelector('.capture button')
+  const form = phase.querySelector('.entry')
+  const input = form.querySelector('input')
+  form.hidden = !open
+  button.hidden = open
+  if (!open) input.value = ''
+  if (focus) (open ? input : button).focus()
+}
+for (const phase of phases) {
+  phase.append(document.querySelector('#capture').content.cloneNode(true))
+  const button = phase.querySelector('.capture button')
+  const form = phase.querySelector('.entry')
+  const input = form.querySelector('input')
+  input.placeholder = 'Neuer Task in ' + phaseName(phase) + ' …'
+  input.setAttribute('aria-label', input.placeholder)
+  button.title = 'Fügt in der Notiz unter «' + phaseName(phase) + '» am Ende eine Zeile «- [ ] Text» ein'
+  if (phase.classList.contains('member')) {
+    button.title = 'Task an «' + phaseName(phase) + '» anhängen'
+    form.querySelector('small').textContent = 'Am Ende der Notiz als - [ ] Text'
+  }
+  button.onclick = () => edit(phase, true)
+  input.onkeydown = event => {
+    if (event.key === 'Escape') edit(phase, false)
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    if (!input.value.trim()) return
+    appendTask(phase, input.value.trim())
+    input.value = ''
+    update(false)
+    input.scrollIntoView({block:'nearest'})
+  }
+}
+
+const dialog = document.querySelector('dialog')
+const titleField = dialog.querySelector('#title')
+const client = dialog.querySelector('#client')
+const suggestions = dialog.querySelector('#suggestions')
+const toast = document.querySelector('#toast')
+const customers = [...list.querySelectorAll('.client')].filter(button => button.dataset.key !== 'Ohne Kunde')
+function suggest() {
+  suggestions.replaceChildren()
+  client.removeAttribute('aria-activedescendant')
+  for (const customer of customers) {
+    const name = customer.dataset.key
+    if (!name.toLowerCase().includes(client.value.trim().toLowerCase())) continue
+    const option = document.createElement('button')
+    option.type = 'button'
+    option.tabIndex = -1
+    option.id = 'option-' + name
+    option.setAttribute('role', 'option')
+    option.innerHTML = '<span class="tag"></span>'
+    option.firstChild.textContent = name
+    option.append(customer.parentElement.querySelectorAll('.note').length + ' Notizen')
+    option.onclick = () => {
+      client.value = name
+      client.focus()
+      suggestions.hidden = true
+      client.setAttribute('aria-expanded', 'false')
+      client.removeAttribute('aria-activedescendant')
+    }
+    suggestions.append(option)
+  }
+  suggestions.hidden = !suggestions.childElementCount
+  client.setAttribute('aria-expanded', String(!suggestions.hidden))
+}
+client.oninput = client.onclick = suggest
+client.onkeydown = event => {
+  if (!['ArrowUp','ArrowDown'].includes(event.key)) return
+  event.preventDefault()
+  if (suggestions.hidden) suggest()
+  const options = [...suggestions.children]
+  if (!options.length) return
+  const index = options.findIndex(item => item.getAttribute('aria-selected') === 'true')
+  const next = event.key === 'ArrowDown' ? (index + 1) % options.length : (index <= 0 ? options.length : index) - 1
+  options.forEach((item, i) => item.setAttribute('aria-selected', String(i === next)))
+  client.setAttribute('aria-activedescendant', options[next].id)
+}
+function newTask() {
+  toast.hidden = true
+  dialog.querySelector('form').reset()
+  suggest()
+  dialog.showModal()
+}
+document.querySelector('header .primary').onclick = newTask
+dialog.querySelector('footer button').onclick = () => dialog.close()
+toast.querySelector('button').onclick = () => { toast.hidden = true }
+dialog.querySelector('form').onsubmit = event => {
+  event.preventDefault()
+  const title = titleField.value.trim()
+  if (!title) return titleField.focus()
+  const match = suggestions.querySelector('[aria-selected=true]') ||
+    (suggestions.childElementCount === 1 ? suggestions.firstChild : null)
+  const customer = match?.firstChild.textContent || client.value.trim()
+  dialog.close()
+  toast.hidden = false
+  toast.querySelector('a').onclick = event => openEditor(event, { title, customer, taskNote:true })
+}
+// Keep the list state on its history entry, including temporary rows and filters.
+const filters = [...document.querySelectorAll('.filters select,.filters input')]
+function openEditor(event, note) {
+  event.preventDefault()
+  history.replaceState({
+    key:current.dataset.key, top:pane.scrollTop, indexTop:list.scrollTop, additions,
+    filters:filters.map(field => field.type === 'checkbox' ? field.checked : field.value),
+    boxes:tasks.map(row => [...row.querySelectorAll('input')].map(box => box.checked)),
+    inputs:phases.map(phase => phase.querySelector('.entry').hidden ? null : phase.querySelector('.entry input').value)
+  }, '')
+  try { sessionStorage.setItem('astra.jump', JSON.stringify(note)) } catch {}
+  location.href = note.member ? 'editor-member.html?fromTasks&note=' + note.member : 'editor-jump.html#task'
+}
+pane.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.matches('.todo')) event.target.click()
+})
+pane.addEventListener('click', event => {
+  if (event.target.closest('input,label,button')) return
+  const row = event.target.closest('.todo')
+  const member = event.target.closest('.member') || (current.classList.contains('member')
+    && event.target.closest('.origin a') && pane.querySelector('.member:not([hidden])'))
+  if (member && (row || event.target.closest('a'))) {
+    openEditor(event, {
+      member:member.dataset.note, done:member.querySelector('[data-self] > input')?.checked,
+      lines:[...member.querySelectorAll('.todo:not([data-self])')].map(item => ({
+        text:item.querySelector('.subject').textContent, target:item === row,
+        done:item.querySelector('input').checked, star:item.querySelector('.star input').checked
+      }))
+    })
+    return
+  }
+  if (!row && !event.target.closest('.origin a')) return
+  const article = event.target.closest('article')
+  const task = row || article.querySelector('.todo')
+  const customer = task.dataset.customer
+  const title = task.querySelector('.subject').textContent
+  if (task.dataset.kind === 'Task-Notizen' && (row || !article.querySelector('h3'))) {
+    openEditor(event, { title, customer, taskNote:true, waiting:task.hasAttribute('data-waiting'),
+      done:task.querySelector('input').checked, follow:task.querySelector('.pair')?.textContent })
+    return
+  }
+  openEditor(event, {
+    title:article.querySelector('h2').textContent, customer, ticket:article.querySelector('.origin small').textContent,
+    core:article.dataset.note === '4', total:article.querySelector('.done')?.textContent,
+    progress:[...article.querySelectorAll('.progress small')].map(label =>
+      [label.firstChild.textContent, label.querySelector('span').textContent]),
+    groups:[...article.querySelectorAll('.phase:not(.member)')].map(phase => ({
+      name:phaseName(phase),
+      lines:[...phase.querySelectorAll('.todo')].map(item => ({
+        text:item.querySelector('.subject').textContent, target:item === row,
+        done:item.querySelector('input').checked, star:item.querySelector('.star input').checked,
+        link:item.dataset.kind === 'Task-Notizen'
+      }))
+    }))
+  })
+})
+const saved = history.state
+if (saved) {
+  current = choices.find(choice => choice.dataset.key === saved.key)
+  saved.additions.forEach(([index, text]) => appendTask(phases[index], text))
+  filters.forEach((field, index) => {
+    field[field.type === 'checkbox' ? 'checked' : 'value'] = saved.filters[index]
+  })
+  tasks.forEach((row, index) => row.querySelectorAll('input').forEach((box, i) => {
+    box.checked = saved.boxes[index][i]
+  }))
+  saved.inputs.forEach((value, index) => {
+    if (value === null) return
+    edit(phases[index], true, false)
+    phases[index].querySelector('.entry input').value = value
+  })
+} else if (current.dataset.key === '4' && !document.body.hasAttribute('data-new')) {
+  const phase = pane.querySelector('[data-note="4"] .phase')
+  markNew(phase.querySelector('.capture').previousElementSibling)
+  edit(phase, true, false)
+}
+
+update()
+try { showPanel(localStorage.getItem('astra.selectionOpen') !== 'false') } catch {}
+if (saved) {
+  pane.scrollTop = saved.top
+  list.scrollTop = saved.indexTop
+} else if (document.body.hasAttribute('data-new')) newTask()
+else pane.querySelector('.entry:not([hidden]) input')?.focus({preventScroll:true})
+reopen.onclick = togglePanel
+document.querySelector('#close-panel').onclick = togglePanel
+document.addEventListener('keydown', event => {
+  if (dialog.open) return
+  if (event.altKey && event.key.toLowerCase() === 'n') {
+    event.preventDefault()
+    newTask()
+    return
+  }
+  if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'b') {
+    event.preventDefault()
+    if (!event.repeat) togglePanel()
+    return
+  }
+  if (panel.hidden || !['ArrowUp', 'ArrowDown'].includes(event.key) || event.target.matches('select, input')) return
+  event.preventDefault()
+  const visible = choices.filter(choice => !choice.hidden)
+  const next = visible[visible.indexOf(current) + (event.key === 'ArrowUp' ? -1 : 1)]
+  next?.focus()
+  next?.click()
+})
+</script>
+</body>
+</html>

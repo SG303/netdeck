@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="de-CH" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Core-Wechsel Nord – Desk · netdeck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&amp;display=swap">
+<style>
+:root {
+  color-scheme:dark;
+  --chrome:#101113; --surface:#17181b; --raised:#1d1e22; --hover:#202126;
+  --line:rgb(255 255 255/.075); --edge:rgb(255 255 255/.13);
+  --ink:#e8e9ec; --sub:#a3a6b0; --quiet:#868a96; --up:#4cb782; --down:#ef756e;
+  --warn:#e0a643; --accent:#6c8cf5; --link:#91aaff;
+}
+[data-theme=light] {
+  color-scheme:light;
+  --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+  --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+  --ink:#1a1c21; --sub:#5d616b; --quiet:#70747f; --up:#1f8a55; --down:#c03a35;
+  --warn:#a25805; --accent:#4166e0; --link:#355ac7;
+}
+* {box-sizing:border-box; margin:0}
+body {width:1440px; height:900px; display:grid; grid-template-columns:224px 1fr;
+  background:var(--chrome); color:var(--ink); font:400 13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11"; -webkit-font-smoothing:antialiased}
+.i {width:16px; height:16px; flex:none; stroke:currentColor; stroke-width:1.65;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle}
+a {color:inherit; text-decoration:none}
+button,input,select {font:inherit; color:inherit; background:none; border:0; padding:0}
+button,a[href],select,summary,input[type=checkbox],label {cursor:pointer}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+button,.button,kbd,.flex,header,nav,summary,aside a,.brand,.pair {display:flex; align-items:center; gap:8px}
+aside {display:flex; flex-direction:column; padding:10px 8px 12px 10px; gap:1px}
+.brand {height:36px; padding:0 8px; font-size:13.5px; font-weight:600; margin-bottom:10px; gap:9px}
+aside a {height:30px; padding:0 8px; gap:10px; color:var(--sub); border-radius:6px; font-weight:500}
+aside a .i {color:var(--quiet)}
+aside .active {background:var(--raised); color:var(--ink)}
+aside .active .i {color:inherit}
+aside a:last-of-type {margin-top:auto}
+aside small {padding:5px 0 0 34px; color:var(--quiet); font-size:11px}
+main {margin:8px 8px 8px 0; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden}
+header {height:52px; padding:0 14px; border-bottom:1px solid var(--line); flex:none}
+header strong {font-size:14px; letter-spacing:-.3px; font-weight:600}
+nav {height:100%; margin-left:15px; gap:4px}
+nav a {height:100%; display:grid; align-items:center; padding:0 12px; position:relative; font-weight:500; color:var(--sub)}
+nav a[aria-current],nav a:hover {color:var(--ink)}
+nav a[aria-current]:after {content:""; position:absolute; inset:auto 9px -1px; height:2px; background:var(--accent)}
+button,.button {height:29px; padding:0 10px; border-radius:6px; font-size:12.5px; font-weight:500; gap:6px; white-space:nowrap}
+button:hover,.button:hover,aside a:hover {background:var(--hover)}
+.square {width:28px; justify-content:center; padding:0; color:var(--sub)}
+.out {border:1px solid var(--edge)}
+button.primary {color:#fff; background:var(--accent)}
+.primary kbd {border-color:#ffffff52; color:#fff; margin-left:4px}
+kbd {padding:0 5px; height:18px; border:1px solid var(--edge); border-radius:4px; color:var(--sub); font:500 11px Inter,system-ui,sans-serif}
+.end {margin-left:auto}
+.sub,small {color:var(--sub)}
+small {font-size:12px}
+.quiet {color:var(--quiet)}
+.good {color:var(--up)}
+.warn {color:var(--warn)}
+.late {color:var(--down)}
+.link {color:var(--link)}
+h1 {font-size:22px; font-weight:600; letter-spacing:-.65px; line-height:1.3}
+h2 {font-size:16px; font-weight:600; letter-spacing:-.35px}
+b {font-weight:550}
+summary {list-style:none; font-weight:600; letter-spacing:-.22px; font-size:15px; gap:9px}
+summary::-webkit-details-marker {display:none}
+summary>.i:first-child {width:14px; color:var(--quiet)}
+summary:hover>.i:first-child {color:var(--ink)}
+details:not([open])>summary>.i:first-child {transform:rotate(-90deg)}
+.count {color:var(--quiet); font-size:12px; font-weight:500; letter-spacing:0}
+input[type=checkbox] {appearance:none; width:15px; height:15px; flex:none; border:1.4px solid var(--quiet); border-radius:4px; display:grid; place-items:center}
+input[type=checkbox]:checked {background:var(--sub); border-color:transparent}
+input[type=checkbox]:checked:before {content:""; width:7px; height:4px; border:solid var(--surface); border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg)}
+input[type=checkbox]:hover {border-color:var(--accent)}
+.star {position:relative; display:grid; place-items:center; color:var(--quiet); height:26px; width:24px}
+.star input {position:absolute; opacity:0; inset:0; width:100%; height:100%}
+.star:has(:focus-visible) {outline:2px solid var(--accent)}
+.star input:checked+.i {color:var(--warn); fill:currentColor}
+code,pre,.mono {font-family:Consolas,"Liberation Mono",monospace}
+code {font-size:.93em; border-radius:4px; background:var(--line); padding:2px 5px}
+.tag {font-size:11px; font-weight:550; letter-spacing:.25px; color:var(--sub); line-height:18px; padding:0 5px; border:1px solid var(--edge); border-radius:4px}
+.split {display:grid; flex:1; min-height:0}
+.rail {border-left:1px solid var(--line); background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
+.scroll {overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent}
+.pair {gap:6px; font-size:12px; font-weight:450; letter-spacing:0}
+.pair .i {width:14px; height:14px}
+
+.phases {display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+.phase {display:flex; flex-direction:column; gap:7px}
+.phase small {display:flex; justify-content:space-between; font-size:12px}
+.phase small span {color:var(--ink)}
+.strip {display:flex; gap:3px}
+.strip i {flex:1; height:7px; border-radius:1.5px; background:var(--edge)}
+.strip .filled {background:var(--accent)}
+.strip.complete .filled {background:var(--up)}
+
+.crumb {height:42px; padding:0 18px 0 24px; border-bottom:1px solid var(--line); font-size:12.5px; flex:none}
+.crumb a:hover {color:var(--ink)}
+.crumb>.i {width:13px}
+.crumb .pair {margin-right:12px}
+.split {grid-template-columns:1fr 312px}
+.rail {padding:25px 23px 18px; display:flex; flex-direction:column}
+.rail h2 {font-size:14px; margin-bottom:15px}
+.field {display:grid; grid-template-columns:88px 1fr; height:39px; align-items:center; color:var(--sub)}
+.field input,.field select {width:100%; padding:6px 8px; color:var(--ink); border-radius:5px; border:1px solid var(--edge); background:var(--surface)}
+.field label {cursor:text}
+.switch {justify-self:start; position:relative}
+.switch input {width:29px; border-radius:10px; height:17px; background:var(--edge); border:none}
+.switch input:checked {background:var(--accent)}
+.switch:before {content:""; position:absolute; width:11px; height:11px; background:white; border-radius:50%; top:3px; left:3px; pointer-events:none}
+.switch:has(:checked):before {left:15px}
+.switch input:checked:before {display:none}
+.progress {border-block:1px solid var(--line); margin:22px 0; padding:20px 0 25px}
+.progress .phase {margin-top:18px; gap:8px}
+.progress .phase small {font-size:12.5px}
+.metadata {display:grid; gap:12px}
+.demo {margin-top:auto; font-size:12px; color:var(--sub); padding-top:20px}
+.banner,.unsaved {display:none}
+main:has(#demo:checked) :is(.banner,.unsaved) {display:flex}
+main:has(#demo:checked) .saved {display:none}
+.banner {gap:10px; height:48px; padding:0 24px; border-bottom:1px solid color-mix(in srgb,var(--warn) 25%,transparent); background:color-mix(in srgb,var(--warn) 8%,transparent); flex:none}
+.doc {display:flex; flex-direction:column; min-height:0}
+article {flex:1; padding:28px 60px 22px}
+h1 input {width:100%; letter-spacing:-.6px; font-size:24px}
+.body {font-size:14px; line-height:1.7; outline:none; caret-color:var(--link)}
+.body h2 {margin:22px 0 8px; font-size:17px}
+.body p {margin:4px 0}
+.body .flex {gap:10px; margin:5px 0}
+.body .flex:has(:checked) {color:var(--quiet); text-decoration:line-through}
+.body .link {display:inline-flex; gap:8px; align-items:center}
+.body .link:hover {text-decoration:underline}
+.body .link:before {content:"•"; color:var(--sub); width:15px; text-align:center; margin-right:2px}
+.suffix {display:inline-flex; align-items:center; font-size:0; color:var(--warn)}
+.suffix .i {fill:currentColor}
+.terminal {max-width:605px; border:1px solid var(--edge); border-radius:7px; background:#0c0e12; margin:16px 0}
+.terminal figcaption {background:var(--raised); font-size:11.5px; color:var(--sub); margin:0; padding:6px 13px; border-radius:7px 7px 0 0}
+pre {padding:13px 18px; font-size:13px; color:#cdd1dc; line-height:1.6}
+footer {height:34px; border-top:1px solid var(--line); padding:0 20px; flex:none; font-size:11.5px; color:var(--sub)}
+footer b {font-size:11px; color:var(--link); margin-right:10px}
+
+.crumb .back {gap:7px; padding-right:16px; margin-right:8px; border-right:1px solid var(--edge)}
+.crumb .back:hover {color:var(--link)}
+.crumb .note-name {max-width:550px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.doc {min-width:0}
+.body {margin:0 -10px; padding:0 10px; min-height:155px}
+.body .line {margin:5px -10px; padding:2px 10px; border-radius:4px}
+.line span {overflow-wrap:anywhere; min-width:0}
+.line.target {background:#6c8cf512; animation:locate 3s ease-out}
+@keyframes locate {
+  0%,45% {background:#6c8cf52e; box-shadow:inset 2px 0 var(--accent)}
+  100% {background:#6c8cf512; box-shadow:inset 2px 0 transparent}
+}
+@media (prefers-reduced-motion:reduce) { .line.target {animation:none; background:#6c8cf522} }
+.body .target:not(:focus-within) .text:after {content:""; border-right:1px solid var(--link)}
+.body:focus .target .text:after {display:none}
+.body:focus .target .text {caret-color:var(--link)}
+.body .reference {display:flex; align-items:center; gap:10px; color:var(--link); padding:2px 0}
+.reference .i {width:15px}
+[hidden] {display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></symbol>
+<symbol id="network" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+<symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="desk" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-10h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.4 7 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+<symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+<symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.4"/><path d="m3 18 6-5 4 3 5-6 3 3"/></symbol>
+</svg>
+<aside><div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17181b"/><path d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21" fill="none" stroke="#e8e9ec" stroke-width="3.6" stroke-linejoin="round"/><path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z" fill="#6c8cf5"/><path d="M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5"/></svg>
+netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#home"/></svg>Start</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#activity"/></svg>Ping-Monitor</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#gauge"/></svg>Bandbreitenrechner</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#network"/></svg>MAC-Abgleich</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clipboard"/></svg>Bestandesaufnahme</a>
+<a class="active" href="dashboard.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#settings"/></svg>Einstellungen</a>
+<small>Version 0.6.0</small></aside>
+<main>
+<header>
+<button class="square" title="Seitenleiste umschalten (Ctrl+B)" aria-label="Seitenleiste umschalten (Ctrl+B)"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-left"/></svg></button><strong>Desk</strong>
+<nav><a href="dashboard.html">Dashboard</a><a href="notes.html" aria-current="page">Notizen</a><a href="tasks.html">Tasks</a></nav>
+<span class="end"></span><a class="button sub" href="dashboard.html#heute"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#date"/></svg>Tagesnotiz <kbd>Alt+Q</kbd></a>
+<button class="out"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#edit"/></svg>Neue Notiz</button>
+<button class="primary"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Neuer Task <kbd>Alt+N</kbd></button>
+<button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
+</header>
+
+<div class="crumb flex">
+<a class="back sub flex" href="tasks.html"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Zurück zu Tasks</a>
+<span class="note-name">Core-Wechsel Nord</span>
+<span class="end"></span>
+<span class="saved pair sub"><svg class="i good" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>Gespeichert</span>
+<span class="unsaved pair warn"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#alert"/></svg>Nicht gespeichert</span>
+<button class="square" title="Notiz kopieren" aria-label="Notiz kopieren"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#copy"/></svg></button><button class="square" title="Notizaktionen" aria-label="Notizaktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button><button class="square" title="Eigenschaften ein- oder ausblenden" aria-label="Eigenschaften ein- oder ausblenden"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-right"/></svg></button>
+</div>
+<div class="banner flex"><svg class="i warn" aria-hidden="true" viewBox="0 0 24 24"><use href="#alert"/></svg><b>Diese Notiz wurde anderswo geändert</b>
+<button class="end out">Neu laden</button><button class="out">Meine Version behalten</button></div>
+<div class="split">
+<div class="doc">
+<article class="scroll">
+<h1><input aria-label="Titel" value="Core-Wechsel Nord"></h1>
+<div class="body" contenteditable="true" role="textbox" aria-label="Markdown" aria-multiline="true" spellcheck="false">
+<h2>Planung</h2>
+<p>Beide Uplinks auf <code>sw-core-01</code> sind seit 06:40 stabil. Vor dem Wechsel die Optiken am<br>Ersatzgerät prüfen und die Messwerte mit dem Betrieb abgleichen.</p>
+<p class="flex"><input aria-label="Task erledigen" type="checkbox" checked>Portplan mit dem Betrieb abstimmen</p>
+<h2>Umstellung</h2>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Uplinks am Ersatzgerät prüfen</span><span class="suffix" aria-label="Im Fokus"> ⭐<svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#star"/></svg></span></p>
+<p class="reference" contenteditable="false" title="Verknüpfte Task-Notiz"><svg class="i" aria-hidden="true"><use href="#link"/></svg><span class="text">Freigabe für das Wartungsfenster</span></p>
+<p class="flex line target"><input aria-label="Task erledigen" type="checkbox"><span class="text">Konfiguration auf <code>sw-core-02</code> sichern</span></p>
+<figure class="terminal" contenteditable="false" role="img" aria-label="CLI-Screenshot von sw-core-01 mit zwei aktiven Uplinks">
+<figcaption class="flex"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#image"/></svg>uplinks.png</figcaption>
+<pre><span class="good">sw-core-01#</span> show interfaces status
+<span class="quiet">Port       Name            Status        Vlan     Duplex   Speed</span>
+Gi1/0/1    Uplink A        <span class="good">connected</span>     trunk    full     1000
+Gi1/0/2    Uplink B        <span class="good">connected</span>     trunk    full     1000</pre>
+</figure>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Patchkabel an beiden Geräten beschriften</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">VLAN-Liste mit sw-core-01 abgleichen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Monitoring für das Wartungsfenster pausieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Ersten Uplink auf das Ersatzgerät umstecken</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">LACP-Status am Verteiler prüfen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Zweiten Uplink umstecken</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Spanning Tree auf beiden Geräten kontrollieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Gateway 192.0.2.10 über beide Pfade prüfen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Monitoring wieder aktivieren</span></p>
+<h2>Abnahme</h2>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Ausfallsicherheit beider Pfade testen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Messwerte mit dem Betrieb abgleichen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Erreichbarkeit der Etagenverteiler prüfen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">DHCP im Testnetz prüfen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">DNS-Auflösung über beide Pfade testen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Telefonie im Testnetz kontrollieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Fehlerzähler an den Uplinks auslesen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Optische Pegel dokumentieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Ereignisprotokoll auf Linkwechsel prüfen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Neue Konfiguration archivieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Netzplan aktualisieren</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Messprotokoll im Ticket ablegen</span></p>
+<p class="flex line"><input aria-label="Task erledigen" type="checkbox"><span class="text">Abnahme vom Betrieb bestätigen lassen</span></p>
+</div>
+</article>
+<footer class="flex">Vim <b>EINFÜGEN</b>Markdown<span class="end">Zeile 18 · Spalte 53</span></footer>
+</div>
+<div class="rail scroll">
+<h2>Eigenschaften</h2><div class="field"><label for="type">Typ</label><select id="type"><option>Task</option><option selected>CHA</option><option>SR</option></select></div>
+<div class="field"><label for="customer">Kunde</label><input id="customer" value="KNT"></div>
+<div class="field"><label for="ticket">Ticket</label><input id="ticket" value="CHA-1234"></div>
+<div class="field"><label for="person">Person</label><input id="person" value="Team Nord"></div>
+<div class="field"><label for="status">Status</label><select id="status"><option>Aktiv</option><option>Abgeschlossen</option></select></div>
+<div class="field" hidden><label for="follow">Nachfassen</label><input id="follow"></div>
+<div class="field"><label for="project">Projekt</label><span class="switch"><input id="project" type="checkbox" role="switch" checked></span></div>
+
+<div class="progress">
+<h2 class="flex">Projektfortschritt <span class="end">23 / 48</span></h2>
+<div class="phase"><small>Planung<span>8 / 8</span></small><div class="strip complete"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i></div></div><div class="phase"><small>Umstellung<span>12 / 24</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="phase"><small>Abnahme<span>3 / 16</span></small><div class="strip "><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div class="metadata">
+<small class="flex">Erstellt<span class="end">02.12.2026, 08:20</span></small>
+<small class="flex">Geändert<span class="end">Heute, 13:56</span></small>
+</div>
+<label class="demo flex"><input type="checkbox" id="demo">Konflikt anzeigen (Vorschau)</label>
+</div></div>
+</main>
+<script>
+const back = document.querySelector('.back')
+const body = document.querySelector('.body')
+const article = document.querySelector('article')
+const title = document.querySelector('h1 input')
+let note
+if (location.hash === '#task') {
+  try { note = JSON.parse(sessionStorage.getItem('astra.jump')) } catch {}
+}
+if (note) {
+  back.onclick = event => {
+    event.preventDefault()
+    history.back()
+  }
+  document.title = note.title + ' – Desk · netdeck'
+  title.value = note.title
+  document.querySelector('.note-name').textContent = note.title
+  document.querySelector('#customer').value = note.customer === 'Ohne Kunde' ? '' : note.customer
+  document.querySelector('#ticket').value = note.ticket || ''
+  document.querySelector('#person').value = note.core ? 'Team Nord' : ''
+  document.querySelector('#type').value = note.taskNote ? 'Task' : note.ticket?.split('-')[0] || ''
+  document.querySelector('#project').checked = Boolean(note.total)
+  if (note.taskNote) {
+    document.querySelector('#project').closest('.field').hidden = true
+    document.querySelector('#status').innerHTML = '<option>Offen</option><option>Wartend</option><option>Erledigt</option>'
+    document.querySelector('#status').value = note.done ? 'Erledigt' : note.waiting ? 'Wartend' : 'Offen'
+    if (note.waiting) {
+      document.querySelector('#follow').closest('.field').hidden = false
+      document.querySelector('#follow').value = note.follow?.replace('Nachfassen ', '') || ''
+    }
+  }
+  const progress = document.querySelector('.progress')
+  progress.hidden = !note.total
+  if (note.total) {
+    progress.querySelector('h2 span').textContent = note.total
+    progress.querySelectorAll('.phase').forEach((phase, index) => {
+      const [name, count] = note.progress[index]
+      phase.querySelector('small').firstChild.textContent = name
+      phase.querySelector('span').textContent = count
+      const [done, total] = count.split(' / ').map(Number)
+      const strip = phase.querySelector('.strip')
+      strip.classList.toggle('complete', done === total)
+      strip.replaceChildren()
+      for (let i = 0; i < total; i++) {
+        const segment = document.createElement('i')
+        if (i < done) segment.className = 'filled'
+        strip.append(segment)
+      }
+    })
+  }
+  const terminal = body.querySelector('figure')
+  const star = body.querySelector('.suffix')
+  const reference = body.querySelector('.reference')
+  const sample = body.querySelector('.line:not(.target)')
+  if (note.core) body.querySelectorAll('h2:not(:first-child),.line,.reference,figure').forEach(el => el.remove())
+  else body.replaceChildren()
+  for (const group of note.groups || []) {
+    const heading = document.createElement('h2')
+    heading.textContent = group.name
+    body.append(heading)
+    for (const line of group.lines) {
+      const row = (line.link ? reference : sample).cloneNode(true)
+      row.querySelector('.suffix')?.remove()
+      const span = row.querySelector('.text')
+      if (note.core && line.text === 'Konfiguration auf sw-core-02 sichern') {
+        span.innerHTML = 'Konfiguration auf <code>sw-core-02</code> sichern'
+      } else span.textContent = line.text
+      if (!line.link) row.querySelector('input').checked = line.done
+      if (line.star) row.append(star.cloneNode(true))
+      if (line.target) row.classList.add('target')
+      body.append(row)
+      if (note.core && line.text === 'Konfiguration auf sw-core-02 sichern') body.append(terminal)
+    }
+  }
+}
+const target = body.querySelector('.target .text')
+if (target) {
+  body.focus({preventScroll:true})
+  getSelection().collapse(target.lastChild, target.lastChild.length)
+  article.scrollTop = target.getBoundingClientRect().top - article.getBoundingClientRect().top - 205
+  const line = [...body.children].indexOf(target.parentElement) + 1
+  document.querySelector('footer .end').textContent = 'Zeile ' + line + ' · Spalte ' + (target.textContent.length + 7)
+  body.addEventListener('input', () => target.parentElement?.classList.remove('target'), {once:true})
+} else {
+  document.querySelector('footer .end').textContent = 'Zeile 1 · Spalte 1'
+  if (note?.taskNote) body.focus()
+}
+</script>
+</body>
+</html>

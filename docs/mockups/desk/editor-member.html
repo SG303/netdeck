@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="de-CH" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Call Betrieb 12.12. – Desk · netdeck</title>
+<style>
+:root {
+  color-scheme:dark;
+  --chrome:#101113; --surface:#17181b; --raised:#1d1e22; --hover:#202126;
+  --line:rgb(255 255 255/.075); --edge:rgb(255 255 255/.13);
+  --ink:#e8e9ec; --sub:#a3a6b0; --quiet:#868a96; --up:#4cb782; --down:#ef756e;
+  --warn:#e0a643; --accent:#6c8cf5; --link:#91aaff;
+}
+[data-theme=light] {
+  color-scheme:light;
+  --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+  --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+  --ink:#1a1c21; --sub:#5d616b; --quiet:#70747f; --up:#1f8a55; --down:#c03a35;
+  --warn:#a25805; --accent:#4166e0; --link:#355ac7;
+}
+* {box-sizing:border-box; margin:0}
+body {width:1440px; height:900px; display:grid; grid-template-columns:224px 1fr;
+  background:var(--chrome); color:var(--ink); font:400 13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum","cv11"; -webkit-font-smoothing:antialiased}
+.i {width:16px; height:16px; flex:none; stroke:currentColor; stroke-width:1.65;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle}
+a {color:inherit; text-decoration:none}
+button,input,select {font:inherit; color:inherit; background:none; border:0; padding:0}
+button,a[href],select,summary,input[type=checkbox],label {cursor:pointer}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+button,.button,kbd,.flex,header,nav,summary,aside a,.brand,.pair {display:flex; align-items:center; gap:8px}
+aside {display:flex; flex-direction:column; padding:10px 8px 12px 10px; gap:1px}
+.brand {height:36px; padding:0 8px; font-size:13.5px; font-weight:600; margin-bottom:10px; gap:9px}
+aside a {height:30px; padding:0 8px; gap:10px; color:var(--sub); border-radius:6px; font-weight:500}
+aside a .i {color:var(--quiet)}
+aside .active {background:var(--raised); color:var(--ink)}
+aside .active .i {color:inherit}
+aside a:last-of-type {margin-top:auto}
+aside small {padding:5px 0 0 34px; color:var(--quiet); font-size:11px}
+main {margin:8px 8px 8px 0; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden}
+header {height:52px; padding:0 14px; border-bottom:1px solid var(--line); flex:none}
+header strong {font-size:14px; letter-spacing:-.3px; font-weight:600}
+nav {height:100%; margin-left:15px; gap:4px}
+nav a {height:100%; display:grid; align-items:center; padding:0 12px; position:relative; font-weight:500; color:var(--sub)}
+nav a[aria-current],nav a:hover {color:var(--ink)}
+nav a[aria-current]:after {content:""; position:absolute; inset:auto 9px -1px; height:2px; background:var(--accent)}
+button,.button {height:29px; padding:0 10px; border-radius:6px; font-size:12.5px; font-weight:500; gap:6px; white-space:nowrap}
+button:hover,.button:hover,aside a:hover {background:var(--hover)}
+.square {width:28px; justify-content:center; padding:0; color:var(--sub)}
+.out {border:1px solid var(--edge)}
+button.primary {color:#fff; background:var(--accent)}
+.primary kbd {border-color:#ffffff52; color:#fff; margin-left:4px}
+kbd {padding:0 5px; height:18px; border:1px solid var(--edge); border-radius:4px; color:var(--sub); font:500 11px Inter,system-ui,sans-serif}
+.end {margin-left:auto}
+.sub,small {color:var(--sub)}
+small {font-size:12px}
+.quiet {color:var(--quiet)}
+.good {color:var(--up)}
+.warn {color:var(--warn)}
+.late {color:var(--down)}
+.link {color:var(--link)}
+h1 {font-size:22px; font-weight:600; letter-spacing:-.65px; line-height:1.3}
+h2 {font-size:16px; font-weight:600; letter-spacing:-.35px}
+b {font-weight:550}
+summary {list-style:none; font-weight:600; letter-spacing:-.22px; font-size:15px; gap:9px}
+summary::-webkit-details-marker {display:none}
+summary>.i:first-child {width:14px; color:var(--quiet)}
+summary:hover>.i:first-child {color:var(--ink)}
+details:not([open])>summary>.i:first-child {transform:rotate(-90deg)}
+.count {color:var(--quiet); font-size:12px; font-weight:500; letter-spacing:0}
+input[type=checkbox] {appearance:none; width:15px; height:15px; flex:none; border:1.4px solid var(--quiet); border-radius:4px; display:grid; place-items:center}
+input[type=checkbox]:checked {background:var(--sub); border-color:transparent}
+input[type=checkbox]:checked:before {content:""; width:7px; height:4px; border:solid var(--surface); border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg)}
+input[type=checkbox]:hover {border-color:var(--accent)}
+.star {position:relative; display:grid; place-items:center; color:var(--quiet); height:26px; width:24px}
+.star input {position:absolute; opacity:0; inset:0; width:100%; height:100%}
+.star:has(:focus-visible) {outline:2px solid var(--accent)}
+.star input:checked+.i {color:var(--warn); fill:currentColor}
+code,pre,.mono {font-family:Consolas,"Liberation Mono",monospace}
+code {font-size:.93em; border-radius:4px; background:var(--line); padding:2px 5px}
+.tag {font-size:11px; font-weight:550; letter-spacing:.25px; color:var(--sub); line-height:18px; padding:0 5px; border:1px solid var(--edge); border-radius:4px}
+.split {display:grid; flex:1; min-height:0}
+.rail {border-left:1px solid var(--line); background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
+.scroll {overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) transparent}
+.pair {gap:6px; font-size:12px; font-weight:450; letter-spacing:0}
+.pair .i {width:14px; height:14px}
+
+.crumb {height:42px; padding:0 18px 0 24px; border-bottom:1px solid var(--line); font-size:12.5px; flex:none}
+.crumb a:hover {color:var(--ink)}
+.crumb>.i {width:13px}
+.crumb .pair {margin-right:12px}
+.split {grid-template-columns:1fr 312px}
+.rail {padding:18px 23px 15px; display:flex; flex-direction:column}
+.rail h2 {font-size:14px; margin-bottom:9px}
+.field {display:grid; grid-template-columns:88px 1fr; height:37px; align-items:center; color:var(--sub)}
+.field input,.field select {width:100%; padding:6px 8px; color:var(--ink); border-radius:5px; border:1px solid var(--edge); background:var(--surface)}
+.field label {cursor:text}
+.project {gap:4px}
+.project a {color:var(--link); width:20px; flex:none}
+.metadata {display:grid; gap:7px; margin-top:18px; padding-top:17px; border-top:1px solid var(--line)}
+.doc {display:flex; flex-direction:column; min-height:0}
+article {flex:1; padding:28px 60px 22px}
+h1 input {width:100%; letter-spacing:-.6px; font-size:24px}
+.body {font-size:14px; line-height:1.7; outline:none; caret-color:var(--link)}
+.body h2 {margin:22px 0 8px; font-size:17px}
+.body p {margin:4px 0}
+.body .flex {gap:10px; margin:5px 0}
+.body .flex:has(:checked) {color:var(--quiet); text-decoration:line-through}
+[hidden] {display:none!important}
+.body a {color:var(--link); text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--link) 45%,transparent); text-underline-offset:3px}
+.body a:hover {text-decoration-color:currentColor}
+.body .cursor,.body .target {background:color-mix(in srgb,var(--accent) 8%,transparent); padding:1px 6px; margin:6px 0 6px -6px}
+.body .target {box-shadow:inset 2px 0 var(--accent)}
+.body .cursor {font:13px/1.9 Consolas,"Liberation Mono",monospace}
+article {position:relative}
+#popup {position:absolute; width:406px; padding:5px; border-radius:8px; background:var(--raised);
+  border:1px solid var(--edge); box-shadow:0 12px 30px #0005,0 2px 6px #0003}
+#options button {width:100%; height:36px; padding:0 10px; gap:10px; font-weight:450; font-size:13px}
+#options button[aria-selected=true] {background:color-mix(in srgb,var(--accent) 15%,var(--raised))}
+#options button[aria-selected=true] .i {color:var(--link)}
+#options .i {color:var(--sub); width:15px}
+#options small {width:68px; text-align:right; font-size:11.5px}
+#options .end {color:var(--sub); font-size:11.5px}
+.hint {border-top:1px solid var(--line); margin-top:5px; padding:8px 10px 4px; color:var(--sub); font-size:11.5px}
+footer {height:34px; border-top:1px solid var(--line); padding:0 20px; flex:none; font-size:11.5px; color:var(--sub)}
+footer b {font-size:11px; color:var(--link); margin-right:10px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 11 1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/></symbol>
+<symbol id="network" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+<symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></symbol>
+<symbol id="desk" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-10h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.4 7 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+<symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+<symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.4"/><path d="m3 18 6-5 4 3 5-6 3 3"/></symbol>
+</svg>
+<aside><div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17181b"/><path d="M21 21V15C21 12.2 23.2 10.5 26 10.5H38C40.8 10.5 43 12.2 43 15V21" fill="none" stroke="#e8e9ec" stroke-width="3.6" stroke-linejoin="round"/><path d="M15 20H49L56 26V29H54V37H37.2L29.2 29H8V26Z" fill="#6c8cf5"/><path d="M10 37H25.8L33.8 45H54V50A4 4 0 0 1 50 54H14A4 4 0 0 1 10 50Z" fill="#6c8cf5"/></svg>
+netdeck</div><a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#home"/></svg>Start</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#activity"/></svg>Ping-Monitor</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#gauge"/></svg>Bandbreitenrechner</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#network"/></svg>MAC-Abgleich</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#clipboard"/></svg>Bestandesaufnahme</a>
+<a class="active" href="dashboard.html"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#desk"/></svg>Desk</a>
+<a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#settings"/></svg>Einstellungen</a>
+<small>Version 0.6.0</small></aside>
+<main>
+<header>
+<button class="square" title="Seitenleiste umschalten (Ctrl+B)" aria-label="Seitenleiste umschalten (Ctrl+B)"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-left"/></svg></button><strong>Desk</strong>
+<nav><a href="dashboard.html">Dashboard</a><a href="notes.html" aria-current="page">Notizen</a><a href="tasks.html">Tasks</a></nav>
+<span class="end"></span><a class="button sub" href="dashboard.html#heute"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#date"/></svg>Tagesnotiz <kbd>Alt+Q</kbd></a>
+<button class="out"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#edit"/></svg>Neue Notiz</button>
+<button class="primary"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#plus"/></svg>Neuer Task <kbd>Alt+N</kbd></button>
+<button class="square" title="Weitere Aktionen" aria-label="Weitere Aktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button>
+</header>
+
+<div class="crumb flex">
+<a href="notes.html" class="sub">Notizen</a><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron-right"/></svg><span id="name">Call Betrieb 12.12.</span>
+<span class="end"></span>
+<span class="saved pair sub"><svg class="i good" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>Gespeichert</span>
+<button class="square" title="Notiz kopieren" aria-label="Notiz kopieren"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#copy"/></svg></button><button class="square" title="Notizaktionen" aria-label="Notizaktionen"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#more"/></svg></button><button class="square" title="Eigenschaften ein- oder ausblenden" aria-label="Eigenschaften ein- oder ausblenden"><svg class="i " aria-hidden="true" viewBox="0 0 24 24"><use href="#panel-right"/></svg></button>
+</div>
+<div class="split">
+<div class="doc">
+<article class="scroll">
+<h1><input aria-label="Titel" value="Call Betrieb 12.12."></h1>
+<div class="body" contenteditable="true" role="textbox" aria-label="Markdown" aria-multiline="true" spellcheck="false">
+<h2>Wartungsfenster</h2>
+<p>Der Betrieb bestätigt den Wechsel am 19.12. von <b>06:00 bis 07:30 Uhr</b>. Team Nord ist ab 05:45 Uhr<br>erreichbar und übernimmt die Abnahme.</p>
+<h2>Abnahme</h2>
+<p>Die Uplinks einzeln umstecken. Nach jedem Wechsel die Erreichbarkeit von <code>192.0.2.10</code> prüfen.<br>Die Zeiten für beide Pfade im <a contenteditable="false" href="?note=protocol">Messprotokoll Abnahme</a> festhalten.</p>
+<h2>Offene Punkte</h2>
+<p class="flex"><input aria-label="Task erledigen" type="checkbox">Rufnummer für die Übergabe bestätigen</p>
+<p class="flex"><input aria-label="Task erledigen" type="checkbox">Einladung zur Abnahme an Team Nord senden</p>
+<h2>Verweise</h2>
+<p class="cursor">Ablauf und Rückfallplan siehe [[core</p>
+</div>
+<div id="popup" hidden>
+  <div id="options" role="listbox" aria-label="Notiz verknüpfen"></div>
+  <div class="hint flex"><kbd>Enter</kbd> einfügen · <kbd>Esc</kbd> schliessen</div>
+</div>
+</article>
+<footer class="flex">Vim <b>EINFÜGEN</b>Markdown<span class="end">Zeile 11 · Spalte 37</span></footer>
+</div>
+<div class="rail scroll">
+<h2>Eigenschaften</h2><div class="field"><label for="type">Typ</label><select id="type"><option>CHA</option><option>SR</option></select></div>
+<div class="field"><label for="customer">Kunde</label><input id="customer" value="KNT"></div>
+<div class="field"><label for="ticket">Ticket</label><input id="ticket" value="CHA-1234"></div>
+<div class="field"><label for="person">Person</label><input id="person" value="Team Nord"></div>
+<div class="field"><label for="status">Status</label><select id="status"><option>Aktiv</option><option>Abgeschlossen</option></select></div>
+<div class="field"><div class="project flex"><label for="project">Projekt</label>
+    <a class="button square" href="editor.html" aria-label="Projekt öffnen" title="Projekt öffnen"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+  </div>
+  <select id="project"><option value="">Kein Projekt</option><option selected>Core-Wechsel Nord</option><option>Gastnetz</option><option>WLAN im Lager</option></select>
+</div>
+<div class="metadata">
+<small class="flex">Erstellt<span class="end">12.12.2026, 09:10</span></small>
+<small class="flex">Geändert<span class="end" id="modified">Heute, 13:48</span></small>
+</div>
+</div></div>
+</main>
+<script>
+const params = new URLSearchParams(location.search)
+const note = params.get('note') || 'call'
+const body = document.querySelector('.body')
+const popup = document.querySelector('#popup')
+const options = document.querySelector('#options')
+const project = document.querySelector('#project')
+project.onchange = () => {
+  document.querySelector('.project a').hidden = project.selectedIndex !== 1
+  const [customer, ticket] = [[], ['KNT','CHA-1234'], ['ORX','SR-5678'], ['BLU','CHA-1208']][project.selectedIndex]
+  document.querySelector('#customer').value ||= customer || ''
+  document.querySelector('#ticket').value ||= ticket || ''
+}
+
+// Most recently modified first.
+const notes = [
+  ['Core-Wechsel Nord', 'Notiz', 'editor.html', 'a24d379f-0705-41bd-940b-5d43a257fd90'],
+  ['Call Betrieb 12.12.', 'Notiz', 'editor-member.html', '4f8648c0-a081-446c-95b3-22645efcb4d2'],
+  ['Messprotokoll Abnahme', 'Notiz', '?note=protocol', '35773b9b-9d63-4736-b692-aebcacceb13d'],
+  ['Core-Reserve bestellen', 'Task-Notiz', '?note=reserve', '39240c31-83fb-4e18-a96b-5c1cff59bc39']
+]
+let replaceRange
+function select(index) {
+  const items = [...options.children]
+  items.forEach((item, i) => item.setAttribute('aria-selected', i === index))
+  body.setAttribute('aria-activedescendant', items[index].id)
+}
+function closeMenu() {
+  popup.hidden = true
+  body.removeAttribute('aria-activedescendant')
+}
+function insert([title, , url, id]) {
+  const link = document.createElement('a')
+  link.href = url
+  link.contentEditable = 'false'
+  link.textContent = '[' + title + '](desk:' + id + ')'
+  body.addEventListener('blur', () => { link.textContent = title }, {once:true})
+  replaceRange.deleteContents()
+  replaceRange.insertNode(link)
+  getSelection().collapse(link.nextSibling, 0)
+  closeMenu()
+}
+function suggest() {
+  closeMenu()
+  const {anchorNode: node, anchorOffset: end} = getSelection()
+  if (node?.nodeType !== Node.TEXT_NODE) return
+  const text = node.data.slice(0, end)
+  const start = text.lastIndexOf('[[')
+  if (start < 0) return
+  const query = text.slice(start + 2).toLowerCase()
+  const matches = notes.filter(([title]) => title.toLowerCase().includes(query)).slice(0, 10)
+  if (!matches.length) return
+  replaceRange = new Range()
+  replaceRange.setStart(node, start)
+  replaceRange.setEnd(node, end)
+  options.replaceChildren()
+  matches.forEach((entry, i) => {
+    const [title, kind] = entry
+    const button = document.createElement('button')
+    button.id = 'option-' + i
+    button.setAttribute('role', 'option')
+    button.innerHTML = '<svg class="i" aria-hidden="true"><use href="#' + (kind === 'Notiz' ? 'desk' : 'task') + '"/></svg>' +
+      title + '<span class="end">KNT</span><small>' + kind + '</small>'
+    button.onmousedown = event => event.preventDefault()
+    button.onclick = () => insert(entry)
+    button.onmousemove = () => select(i)
+    options.append(button)
+  })
+  select(0)
+  popup.hidden = false
+  const rect = replaceRange.getBoundingClientRect()
+  const article = popup.parentElement
+  const area = article.getBoundingClientRect()
+  popup.style.left = Math.min(rect.left - area.left, article.clientWidth - popup.offsetWidth - 12) + 'px'
+  popup.style.top = article.scrollTop - area.top + (rect.bottom + popup.offsetHeight + 10 < area.bottom
+    ? rect.bottom + 6 : rect.top - popup.offsetHeight - 6) + 'px'
+}
+body.setAttribute('aria-controls', 'options')
+body.setAttribute('aria-autocomplete', 'list')
+body.oninput = suggest
+body.onblur = body.onpointerdown = closeMenu
+body.onkeydown = event => {
+  if (popup.hidden) return
+  const item = options.querySelector('[aria-selected=true]')
+  if (event.key === 'Escape') closeMenu()
+  else if (event.key === 'Enter' || event.key === 'Tab') item.click()
+  else if (['ArrowUp','ArrowDown'].includes(event.key)) {
+    const index = [...options.children].indexOf(item)
+    select((index + (event.key === 'ArrowUp' ? -1 : 1) + options.childElementCount) % options.childElementCount)
+  } else return
+  event.preventDefault()
+}
+
+if (note === 'protocol' || note === 'reserve') {
+  const taskNote = note === 'reserve'
+  const title = notes[taskNote ? 3 : 2][0]
+  document.title = title + ' – Desk · netdeck'
+  document.querySelector('#name').textContent = document.querySelector('h1 input').value = title
+  document.querySelector('#modified').textContent = taskNote ? 'Gestern, 16:32' : 'Heute, 10:15'
+  if (taskNote) {
+    document.querySelector('#type').closest('.field').hidden = true
+    document.querySelector('#status').innerHTML = '<option>Offen</option><option>Wartend</option><option>Erledigt</option>'
+  }
+  body.innerHTML = taskNote
+    ? '<h2>Ersatzgerät</h2><p>Eine Reserve für den Standort Nord mit dem Betrieb abstimmen.</p>'
+    : '<h2>Messung</h2><p>Je Pfad die Unterbrechung bis zur ersten Antwort von <code>192.0.2.10</code> messen.</p>'
+  document.querySelector('footer .end').textContent = 'Zeile 1 · Spalte 1'
+}
+let jump
+if (params.has('fromTasks')) {
+  try { jump = JSON.parse(sessionStorage.getItem('astra.jump')) } catch {}
+}
+if (jump || note !== 'call') {
+  const cursor = body.querySelector('.cursor')
+  body.querySelectorAll('.flex').forEach(row => row.remove())
+  if (cursor) {
+    cursor.previousElementSibling.remove()
+    cursor.remove()
+  }
+  const lines = jump?.lines || [{text:note === 'protocol' ? 'Messdauer je Pfad ergänzen' : 'Lieferfrist beim Einkauf abklären'}]
+  for (const line of lines) {
+    const row = document.createElement('p')
+    row.className = line.target ? 'flex target' : 'flex'
+    row.innerHTML = '<input type="checkbox" aria-label="Task erledigen">'
+    row.firstChild.checked = Boolean(line.done)
+    row.append(line.text + (line.star ? ' ⭐' : ''))
+    body.append(row)
+  }
+  if (jump) {
+    const back = document.querySelector('.crumb a')
+    back.href = 'tasks.html'
+    back.textContent = 'Zurück zu Tasks'
+    back.onclick = event => { event.preventDefault(); history.back() }
+    if (jump.done) document.querySelector('#status').value = 'Erledigt'
+    body.querySelector('.target')?.scrollIntoView({block:'nearest'})
+  }
+} else {
+  const line = body.querySelector('.cursor').firstChild
+  body.focus()
+  getSelection().collapse(line, line.length)
+  suggest()
+}
+</script>
+</body>
+</html>
