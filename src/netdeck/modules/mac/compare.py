@@ -21,6 +21,8 @@ class Capture(Source):
     time: AwareDatetime
     version: int = VERSION
     status: str = ""
+    # Discarded captures stay in the history but no longer count.
+    discarded: bool = False
 
 
 class Switch(BaseModel):
@@ -55,6 +57,7 @@ class Observation(NamedTuple):
     vlan: str
     location: str
     time: datetime
+    switch: str
 
 
 @lru_cache(maxsize=8192)
@@ -91,20 +94,22 @@ def evaluate(plan: Plan) -> dict:
     for vlan in (*plan.vlans, *plan.vlans.values()):
         if int(vlan) > 4094:
             raise ValueError("VLAN muss zwischen 1 und 4094 liegen.")
-    for sw in plan.switches:
+    for index, sw in enumerate(plan.switches):
         if (sw.name, sw.after) in names:
             raise ValueError("Switch-Name pro Seite nur einmal verwenden.")
         names.add((sw.name, sw.after))
         active = sw.stage in plan.active
+        counted = [c for c in sw.captures if not c.discarded]
         if active:
             sides[sw.stage].add(sw.after)
-            if not sw.captures:
+            if not counted:
                 if not sw.after:
                     partial_before = True
                 incomplete = True
                 warnings.append(f"{sw.name} · Erfassung ausstehend")
-        captures = sorted(sw.captures, key=lambda c: c.time)
-        for c in captures:
+        captures = sorted(enumerate(sw.captures), key=lambda item: item[1].time)
+        last = max(counted, key=lambda c: c.time, default=None)
+        for position, c in captures:
             data = parse(c)
             if not data.entries:
                 raise ValueError(f"{sw.name} · Keine verwertbaren Einträge.")
@@ -118,9 +123,12 @@ def evaluate(plan: Plan) -> dict:
             kept = [e for e in data.entries if e.port not in excluded]
             if not kept:
                 raise ValueError(f"{sw.name} · Alle Einträge ausgeschlossen.")
-            current = c is captures[-1]
+            current = c is last
             history.append(
                 dict(
+                    switch=index,
+                    capture=position,
+                    discarded=c.discarded,
                     name=sw.name,
                     after=sw.after,
                     stage=sw.stage,
@@ -137,7 +145,7 @@ def evaluate(plan: Plan) -> dict:
                     excluded=", ".join(c.excluded),
                 )
             )
-            if not active:
+            if not active or c.discarded:
                 continue
             if data.problems:
                 warnings.append(f"{sw.name} · {stamp(c.time)} · unvollständig")
@@ -148,7 +156,8 @@ def evaluate(plan: Plan) -> dict:
             for mac, addresses in data.ips.items():
                 ips[mac].update(addresses)
             for e in kept:
-                obs = Observation(e.vlan, f"{sw.name}/{e.port}" if e.port else sw.name, c.time)
+                location = f"{sw.name}/{e.port}" if e.port else sw.name
+                obs = Observation(e.vlan, location, c.time, sw.name)
                 (after if sw.after else before)[e.mac].append(obs)
                 if sw.after and current:
                     latest[e.mac].append(obs)
@@ -234,6 +243,7 @@ def evaluate(plan: Plan) -> dict:
                     evidence=evidence,
                     changed=changed,
                     mac=mac,
+                    switches=sorted({o.switch for o in (*prior, *ever)}),
                     vendor=vendor(mac[:8]),
                     ips=sorted(ips.get(mac, ())),
                     old=locations(prior),

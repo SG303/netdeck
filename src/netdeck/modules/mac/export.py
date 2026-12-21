@@ -70,7 +70,7 @@ def sections(plan: Plan, report: dict, appendix: bool) -> dict:
                     c["name"],
                     "Nachher" if c["after"] else "Vorher",
                     c["time"],
-                    "Aktuell" if c["current"] else "Früher",
+                    "Verworfen" if c.get("discarded") else "Aktuell" if c["current"] else "Früher",
                     c["format"],
                     str(c["count"]),
                     "Teilweise" if c["status"] == "partial" else "Vollständig",

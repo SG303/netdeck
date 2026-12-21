@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- MAC comparison: view saved captures with their raw data, discard or restore
+  them and correct one as a new capture; remove switches without captures.
+- MAC comparison: "Vergleich MAC-Adressen erfassen" on an old switch creates its replacement
+  and opens the capture directly.
+- MAC comparison: filter the results by one or more switches.
+
+### Changed
+
+- MAC comparison: the first Nachher capture of a stage starts its evaluation.
+  Stage fields only appear for migrations split into stages.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

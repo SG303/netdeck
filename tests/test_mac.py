@@ -205,3 +205,42 @@ def test_only_explicitly_trusted_origin_can_save_a_plan(client):
     )
     assert response.status_code == 403
     assert client.get(API + "/plans").json() == []
+
+
+def test_a_discarded_capture_stays_in_the_history_but_no_longer_counts():
+    p = plan(switch("A", False, table((1, 10, 1))), switch("B", True, table((1, 10, 1))))
+    later = p.switches[-1].captures
+    later.append(Capture(**capture(table((1, 20, 1)), 1)))
+    assert evaluate(p)["rows"][0]["status"] == "Anderes VLAN"
+    later[-1].discarded = True
+    report = evaluate(p)
+    assert report["rows"][0]["status"] == "Korrekt"
+    entry = next(h for h in report["history"] if h["discarded"])
+    assert (entry["switch"], entry["capture"], entry["current"]) == (1, 1, False)
+    p.switches[0].captures[0].discarded = True
+    assert "A · Erfassung ausstehend" in evaluate(p)["warnings"]
+
+
+def test_rows_name_the_switches_that_saw_them():
+    p = plan(
+        switch("A/1", False, table((1, 10, 1))),
+        switch("A", False, table((2, 10, 1))),
+        switch("Neu", True, table((1, 10, 1), (2, 10, 2))),
+    )
+    rows = evaluate(p)["rows"]
+    assert [r["switches"] for r in rows] == [["A/1", "Neu"], ["A", "Neu"]]
+
+
+def test_only_the_discarded_flag_of_a_saved_capture_may_change(client):
+    p = plan(switch("A", False, table((1, 10, 1))), switch("B", True, table((1, 10, 1))))
+    saved = client.post(API + "/plans", json=p.model_dump(mode="json")).json()
+    url = API + f"/plans/{saved['id']}?revision="
+    body = deepcopy(saved["plan"])
+    body["switches"][1]["captures"][0]["discarded"] = True
+    response = client.put(url + "1", json=body)
+    assert response.status_code == 200
+    assert response.json()["report"]["warnings"] == ["B · Erfassung ausstehend"]
+    body["switches"][1]["captures"][0]["discarded"] = False
+    assert client.put(url + "2", json=body).status_code == 200
+    body["switches"][1]["captures"][0]["raw"] = table((1, 20, 1))
+    assert client.put(url + "3", json=body).status_code == 409

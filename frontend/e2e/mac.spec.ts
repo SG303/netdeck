@@ -80,7 +80,7 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await page.getByText('Migration speichern',{exact:true}).click();
 	await page.getByLabel('Switch-Name').fill('Alt');
 	await page.getByText('Switch hinzufügen').click();
-	await page.getByText('MAC-Daten erfassen').click();
+	await page.getByText('MAC-Adressen erfassen', {exact: true}).click();
 	await page.getByLabel('MAC-Tabelle Vorher').fill(table);
 	await page.getByText('ARP, LLDP und Importoptionen').click();
 	await expect(page.getByLabel(/Erfassungszeitpunkt/)).toBeVisible();
@@ -93,12 +93,12 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await page.getByLabel('Switch-Name').fill('Neu');
 	await page.getByLabel('Seite',{exact:true}).selectOption({label:'Nachher'});
 	await page.getByText('Switch hinzufügen').click();
-	await page.getByRole('row').filter({hasText:'Neu'}).getByText('MAC-Daten erfassen').click();
+	await page.getByRole('row').filter({hasText:'Neu'}).getByText('MAC-Adressen erfassen', {exact: true}).click();
 	await page.getByLabel('MAC-Tabelle Nachher').fill('99 0011.2233.4401 dynamic Gi1');
 	await page.getByText('Daten speichern').click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('Erfassungsverlauf · 2 Erfassungen')).toBeVisible();
-	await page.getByText('Etappe 1 auswerten').click();
+	await expect(page.getByText('Etappe 1 auswerten')).toHaveCount(0);
 	await expect(page.getByText('2 ungeklärt')).toBeVisible();
 	await page.getByRole('checkbox',{name:/Auswählen .*01/}).check();
 	await page.getByText('Ping-Sitzung erstellen (1)').click();
@@ -123,10 +123,59 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await expect(page.getByText('Wieder öffnen')).toBeVisible();
 	page.once('dialog', dialog => void dialog.accept());
 	await page.getByText('Wieder öffnen').click();
-	await page.getByText('MAC-Daten erfassen').first().click();
+	await page.getByText('MAC-Adressen erfassen', {exact: true}).first().click();
 	await page.getByLabel('MAC-Tabelle Vorher').fill(table);
 	await expect(page.getByRole('checkbox',{name:/Gi3/})).toBeChecked();
 	await expect(page.getByRole('checkbox',{name:/Gi2/})).not.toBeChecked();
+});
+
+test('capture Nachher on a Vorher switch, correct or discard captures and filter by switch', async ({page}) => {
+	await page.goto('/m/mac?plan=new');
+	await page.getByLabel('Projektname').fill('Etagen');
+	await page.getByText('Migration speichern',{exact:true}).click();
+	await expect(page.getByText('Etappe',{exact:true})).toHaveCount(0);
+	for (const [name, raw] of [['SW-A', '10 0011.2233.4401 dynamic Gi1'], ['SW-B', '10 0011.2233.4402 dynamic Gi1']]) {
+		await page.getByLabel('Switch-Name').fill(name);
+		await page.getByText('Switch hinzufügen').click();
+		await page.getByRole('row').filter({hasText:name}).getByText('MAC-Adressen erfassen', {exact: true}).click();
+		await page.getByLabel('MAC-Tabelle Vorher').fill(raw);
+		await page.getByText('Daten speichern').click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	}
+	await page.getByRole('row').filter({hasText:'SW-A'}).getByText('Vergleich MAC-Adressen erfassen').click();
+	await expect(page.getByRole('dialog', {name: 'MAC-Adressen erfassen · SW-A'})).toBeVisible();
+	await page.getByLabel('MAC-Tabelle Nachher').fill('20 0011.2233.4401 dynamic Gi1');
+	await page.getByText('Daten speichern').click();
+	const after = page.getByRole('row').filter({hasText: /^SW-A\s+Nachher/});
+	await expect(after).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anderes VLAN · 1' })).toBeVisible();
+
+	await after.getByText('1 anzeigen').click();
+	await page.getByRole('button', {name: 'Rohdaten anzeigen'}).click();
+	await expect(page.locator('pre.raw')).toHaveText('20 0011.2233.4401 dynamic Gi1');
+	await page.getByRole('button', {name: 'Korrigieren'}).click();
+	await expect(page.getByLabel('MAC-Tabelle Nachher')).toHaveValue('20 0011.2233.4401 dynamic Gi1');
+	await page.getByLabel('MAC-Tabelle Nachher').fill('10 0011.2233.4401 dynamic Gi1');
+	await page.getByText('Daten speichern').click();
+	await expect(page.getByRole('button', { name: 'Korrekt · 1' })).toBeVisible();
+	await expect(page.getByText('1 anzeigen · 1 verworfen')).toBeVisible();
+
+	await after.getByText('1 anzeigen').click();
+	await page.getByRole('button', {name: 'Wiederherstellen'}).click();
+	await expect(page.getByRole('dialog').getByText('Verworfen', {exact: true})).toHaveCount(0);
+	await page.getByRole('button', {name: 'Verwerfen'}).last().click();
+	await expect(page.getByRole('dialog').getByText('Verworfen', {exact: true})).toHaveCount(1);
+	await page.getByRole('button', {name: 'Schliessen', exact: true}).click();
+	await expect(page.getByRole('button', { name: 'Korrekt · 1' })).toBeVisible();
+
+	await expect(page.getByRole('button', { name: 'Alle · 2' })).toBeVisible();
+	await page.getByText('Alle Switches').click();
+	await page.getByRole('group', {name: 'Switches filtern'}).getByLabel('SW-B').check();
+	await expect(page.getByRole('button', { name: 'Alle · 1' })).toBeVisible();
+	await expect(page.getByText('00:11:22:33:44:02')).toBeVisible();
+	await expect(page.getByText('00:11:22:33:44:01')).toHaveCount(0);
+	await page.getByRole('heading', {name: 'Vergleichsergebnisse'}).click();
+	await expect(page.getByRole('group', {name: 'Switches filtern'})).toBeHidden();
 });
 
 test('search a large comparison, then print a multi-page appendix', async ({page}) => {
