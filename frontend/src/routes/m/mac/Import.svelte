@@ -1,12 +1,16 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { base, formats, errorText, type Capture, type Preview } from './model';
 
-	let { label, result = $bindable(null), previous, peers = [] }: {
+	let { label, result = $bindable(null), previous, peers = [], initial }: {
 		label: string; result: Capture | null; previous?: Capture; peers?: Capture[];
+		/** A saved capture to start from when correcting it. */
+		initial?: Capture;
 	} = $props();
+	const seed = untrack(() => initial);
 
-	let raw = $state('');
+	let raw = $state(seed?.raw ?? '');
 	// Keep very large pastes out of the browser's editable text layout.
 	function paste(event: ClipboardEvent & { currentTarget: HTMLTextAreaElement }) {
 		const text = event.clipboardData?.getData('text/plain');
@@ -15,17 +19,21 @@
 		const field = event.currentTarget;
 		raw = raw.slice(0,field.selectionStart) + text + raw.slice(field.selectionEnd);
 	}
-	let format = $state('auto');
-	let columns = $state([1,2,3]);
-	let arp = $state('');
-	let lldp = $state('');
-	let excludeStatic = $state(false);
+	let format = $state(seed?.format ?? 'auto');
+	let columns = $state(seed ? [...seed.columns] : [1,2,3]);
+	let arp = $state(seed?.arp ?? '');
+	let lldp = $state(seed?.lldp ?? '');
+	let excludeStatic = $state(seed?.exclude_static ?? false);
 	let excluded = $state<string[]>([]);
 	let accept = $state(false);
 	let preview = $state.raw<Preview | null>(null);
 	let error = $state('');
 	let start = $state(0);
-	let time = $state('');
+	let time = $state(seed ? localTime(seed.time) : '');
+	function localTime(value: string) {
+		const date = new Date(value);
+		return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+	}
 	const source = $derived({ raw, format, columns: [...columns], arp, lldp, exclude_static: excludeStatic });
 	const problems = $derived(preview ? [...preview.problems, ...preview.warnings, ...preview.skipped] : []);
 	const needsCheck = $derived(problems.length || preview?.duplicates || excluded.length);

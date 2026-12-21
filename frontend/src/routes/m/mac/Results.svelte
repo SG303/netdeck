@@ -11,6 +11,25 @@
 		'Anderer Port': 'warn', 'Unklar': 'unk', 'Neu': 'info', 'Nicht mehr gesehen': 'off'
 	};
 	let query = $state('');
+	let picked = $state<string[]>([]);
+	let picker = $state<HTMLDetailsElement>();
+	const names = $derived([...new Set(plan.switches.map(s => s.name))]);
+	// Frozen reports from earlier versions lack the switch list; derive it from the locations.
+	function switchesOf(r: Row) {
+		if (r.switches) return r.switches;
+		const places = [r.old, r.history].flatMap(text => text.split(', '));
+		return names.filter(n => places.some(l => l === n || l.startsWith(n + '/') || l.startsWith(n + ' · ')));
+	}
+	const scoped = $derived.by(() => {
+		if (!picked.length) return report.rows;
+		const wanted = new Set(picked);
+		return report.rows.filter(r => switchesOf(r).some(n => wanted.has(n)));
+	});
+	const counts = $derived.by(() => {
+		const result: Record<string, number> = {};
+		for (const r of scoped) result[r.status] = (result[r.status] ?? 0) + 1;
+		return result;
+	});
 	let status = $state('');
 	let reviewState = $state('');
 	let cumulative = $state(false);
@@ -29,7 +48,7 @@
 	const addresses = $derived([...new Set((chosen.length ? chosen : report.rows).flatMap(r => r.ips))]);
 	const filtered = $derived.by(() => {
 		const text = query.trim().toLowerCase();
-		return report.rows.filter(r => (!status || r.status === status)
+		return scoped.filter(r => (!status || r.status === status)
 			&& (!reviewState || r.state === reviewState)
 			&& (!text || [r.mac,r.vendor,...r.ips,r.old,r.now,r.expected,r.port,r.comment,r.history]
 				.some(v => v.toLowerCase().includes(text))));
@@ -81,11 +100,11 @@
 	<p class="s">Vorhanden · nur Präsenz geprüft, kein vollständiger VLAN-Abgleich möglich.</p>
 {/if}
 <div class="toolbar filters">
-	<button class="vt" class:on={!status} onclick={() => { status = ''; offset = 0; }}>Alle · {report.rows.length}</button>
+	<button class="vt" class:on={!status} onclick={() => { status = ''; offset = 0; }}>Alle · {scoped.length}</button>
 	{#each Object.entries(colors) as [label,color] (label)}
-		{#if report.counts[label]}
+		{#if counts[label] || status === label}
 			<button class="vt" class:on={status === label} onclick={() => { status = label; offset = 0; }}>
-				<span class="p {color}"></span>{label} · {report.counts[label]}
+				<span class="p {color}"></span>{label} · {counts[label] ?? 0}
 			</button>
 		{/if}
 	{/each}
@@ -96,6 +115,17 @@
 		<option value="">Alle Bearbeitungsstände</option>
 		<option>Offen</option><option>In Abklärung</option><option>Geklärt</option>
 	</select>
+	{#if names.length > 1}
+		<details class="picker" bind:this={picker}>
+			<summary class="input">{picked.length ? `Switches · ${picked.length} gewählt` : 'Alle Switches'}</summary>
+			<div class="menu" role="group" aria-label="Switches filtern">
+				{#each names as name (name)}
+					<label><input type="checkbox" value={name} bind:group={picked} onchange={() => offset = 0} /> {name}</label>
+				{/each}
+				<button class="link" disabled={!picked.length} onclick={() => { picked = []; offset = 0; }}>Alle anzeigen</button>
+			</div>
+		</details>
+	{/if}
 	<div class="spacer"></div>
 	{#if selected.length}
 		<button class="btn" onclick={() => selected = []}>Auswahl aufheben ({selected.length})</button>
@@ -108,6 +138,9 @@
 	{/if}
 	{#if pingId}<a href="/m/ping/{pingId}" class="link" target="_blank" rel="noreferrer">Ping-Sitzung öffnen ↗</a>{/if}
 </div>
+<svelte:window onclick={(e: MouseEvent) => {
+	if (picker?.open && !picker.contains(e.target as Node)) picker.open = false;
+}} />
 <div class="scroller">
 	<table>
 		<thead><tr>
@@ -181,6 +214,13 @@
 	.filters { margin: 16px 0 10px; padding: 10px 0; border-block: 1px solid var(--line); }
 	.vt { gap: 6px; }
 	input[type=search] { width: 245px; }
+	.picker { position: relative; }
+	.picker summary { display: flex; align-items: center; list-style: none; color: var(--t1); font-weight: 400; }
+	.picker summary::after { content: '▾'; margin-left: 8px; color: var(--t2); }
+	.menu { position: absolute; z-index: 3; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 320px; overflow: auto;
+		display: grid; gap: 2px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; }
+	.menu label { padding: 4px 0; white-space: nowrap; }
+	.menu .link { margin-top: 6px; }
 	textarea.input { height: 84px; padding: 8px; }
 	td:first-child { width: 32px; }
 	td:nth-child(2) { min-width: 115px; }

@@ -172,12 +172,20 @@ the local app.
   tool to discard the inputs. **Als Migration speichern** keeps the inputs
   and reviewed choices. Downloads and new ping sessions are separate actions.
 - **Migrationen → Neue Migration** saves a project. Add the old switches under
-  **Vorher**, then use **MAC-Daten erfassen** on each. Later add the new switches
-  or stacks under **Nachher**. You can reuse names across sides and add more
-  captures to either side. Set **Erfassungszeitpunkt** when pasting older
-  tables. The default is the time of entry. Select **Daten speichern**.
-- **Etappe … auswerten** includes that stage in the comparison across switches.
-  Leave later stages pending. If baseline or replacement data is incomplete,
+  **Vorher**, then use **MAC-Adressen erfassen** on each. **Vergleich
+  MAC-Adressen erfassen** on an old switch creates its replacement (the assigned new switch, otherwise the same
+  name) and opens the capture directly. You can also add new switches or stacks
+  under **Nachher** yourself and add more captures to either side. Set
+  **Erfassungszeitpunkt** when pasting older tables. The default is the time of
+  entry. Select **Daten speichern**. A switch without captures can be removed.
+- The capture count of a switch opens its captures with the raw data. Saved
+  captures are never changed: **Verwerfen** stops one from counting but keeps it
+  in the history (**Wiederherstellen** undoes this), and **Korrigieren** saves an
+  edited copy as a new capture and discards the original.
+- The first Nachher capture starts the evaluation. **In Etappen umbauen** splits a
+  migration into stages, for example per floor or night. A stage counts once its
+  first Nachher capture is saved; **Etappe … zurückstellen** and **auswerten**
+  switch it manually. If baseline or replacement data is incomplete,
   check the coverage warnings before drawing conclusions. Under **Projekt und
   Zuordnungen**, map VLAN IDs and optionally enter full port paths such as
   `Old/Gi1/0/1` and `New/GE1/0/2`. Without a port mapping, moves are informational.
@@ -185,6 +193,8 @@ the local app.
   also shows earlier sightings. The baseline combines all original captures,
   retaining distinct MAC/VLAN pairs. An absent entry can simply have aged out.
   Seeing a MAC proves neither reachability nor successful NAC authentication.
+- **Alle Switches** limits the results to entries seen on the selected switches,
+  before or after. Exports always contain all entries.
 - Review exceptions individually or in bulk. **Abschliessen** freezes the report
   after confirmation. **Wieder öffnen** resumes evaluation. Saved plans include
   raw imports, internal notes and capture history in the local database and backups.

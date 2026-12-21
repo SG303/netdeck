@@ -6,7 +6,7 @@
 	import ReportBrand from '#lib/components/ReportBrand.svelte';
 	import { dayTime } from '#lib/format.ts';
 	import { toast } from '#lib/toast.svelte.ts';
-	import { base, emptyPlan, errorText, formats, states, type Brand, type Capture,
+	import { base, emptyPlan, errorText, formats, latest, states, type Brand, type Capture,
 		type Device, type Plan, type Report, type Saved } from './model';
 	import Import from './Import.svelte';
 	import Mappings from './Mappings.svelte';
@@ -23,8 +23,13 @@
 	const closed = $derived(status === 'closed');
 	let before = $state<Capture | null>(null);
 	let after = $state<Capture | null>(null);
-	let activeDevice = $state<number | null>(null);
+	/** The switch being captured: an existing one by index or a new Nachher switch. */
+	let target = $state<{ index: number | null; device: Device; replaces: number | null } | null>(null);
 	let capturing = $state(false);
+	let viewing = $state<number | null>(null);
+	let viewOpen = $state(false);
+	let rawShown = $state<number | null>(null);
+	let staged = $state(false);
 	let capture = $state<Capture | null>(null);
 	let switchName = $state('');
 	let stage = $state('1');
@@ -39,12 +44,20 @@
 	let appendix = $state(true);
 	let tables = $state.raw<Record<string,string[][]> | null>(null);
 	const stages = $derived([...new Set(plan.switches.map(s => s.stage))]);
+	// Stages only matter once a migration is split into more than one.
+	const showStages = $derived(staged || stages.length > 1);
 	const peers = $derived.by(() => {
-		if (activeDevice === null) return [];
-		const current = plan.switches[activeDevice];
-		return plan.switches.filter(s => s !== current && s.after === current.after)
-			.flatMap(s => s.captures.slice(-1));
+		if (!target) return [];
+		const { name, after } = target.device;
+		return plan.switches.filter(s => s.name !== name && s.after === after)
+			.flatMap(s => latest(s) ?? []);
 	});
+	const viewed = $derived(viewing === null ? null : plan.switches[viewing]);
+
+	/** Name of the Nachher switch that continues a Vorher switch. */
+	function successor(sw: Device) {
+		return sw.peer || sw.name;
+	}
 
 	function loaded(value: Saved) {
 		plan = value.plan;
@@ -93,7 +106,7 @@
 				toast('Migration gespeichert');
 			}
 			editing = false;
-			activeDevice = null;
+			target = null;
 			capture = null;
 			return true;
 		} catch (e) {
@@ -125,19 +138,48 @@
 	}
 
 	async function addDevice() {
-		const device: Device = {name: switchName.trim(), stage: stage.trim(), after: replacement,
+		const device: Device = {name: switchName.trim(), after: replacement,
+			stage: showStages ? stage.trim() : stages[0] ?? '1',
 			peer: replacement ? '' : peer, captures: []};
 		if (await save({ ...plan, switches: [...plan.switches, device] })) {
 			switchName = peer = '';
 		}
 	}
 
+	function startCapture(index: number | null, device: Device, replaces: number | null = null) {
+		error = '';
+		capture = null;
+		target = { index, device, replaces };
+		capturing = true;
+	}
+
 	async function record() {
-		if (!capture || activeDevice === null) return;
+		if (!capture || !target) return;
+		const { index, device, replaces } = target;
+		const captures = [...device.captures];
+		if (replaces !== null) captures[replaces] = { ...captures[replaces], discarded: true };
+		captures.push(timed(capture));
 		const switches = [...plan.switches];
-		const device = switches[activeDevice];
-		switches[activeDevice] = { ...device, captures: [...device.captures, timed(capture)] };
-		await save({ ...plan, switches });
+		if (index === null) switches.push({ ...device, captures });
+		else switches[index] = { ...device, captures };
+		// The first Nachher capture of a stage starts its evaluation.
+		const first = device.after && !plan.switches.some(s => s.after && s.stage === device.stage && s.captures.length);
+		const active = first && !plan.active.includes(device.stage) ? [...plan.active, device.stage] : plan.active;
+		await save({ ...plan, switches, active });
+	}
+
+	function discard(index: number, position: number, discarded: boolean) {
+		const switches = [...plan.switches];
+		const captures = [...switches[index].captures];
+		captures[position] = { ...captures[position], discarded };
+		switches[index] = { ...switches[index], captures };
+		void save({ ...plan, switches });
+	}
+
+	function remove(index: number) {
+		if (confirm(`${plan.switches[index].name} entfernen?`)) {
+			void save({ ...plan, switches: plan.switches.filter((_, i) => i !== index) });
+		}
 	}
 
 	function toggleStage(stage: string) {
@@ -222,38 +264,69 @@
 				<div class="toolbar spread">
 					<h2>Switches · {plan.switches.length}</h2>
 					{#if !closed}
-						{#each stages as s (s)}
-							<button class="btn out" disabled={busy} onclick={() => toggleStage(s)}>
-								Etappe {s} {plan.active.includes(s) ? 'zurückstellen' : 'auswerten'}
-							</button>
-						{/each}
+						<div class="toolbar">
+							{#if stages.length > 1}
+								{#each stages as s (s)}
+									<button class="btn out" disabled={busy} onclick={() => toggleStage(s)}>
+										Etappe {s} {plan.active.includes(s) ? 'zurückstellen' : 'auswerten'}
+									</button>
+								{/each}
+							{:else if stages.length && !plan.active.length && plan.switches.some(s => s.after && s.captures.length)}
+								<button class="btn out" disabled={busy} onclick={() => toggleStage(stages[0])}>Auswerten</button>
+							{/if}
+						</div>
 					{/if}
 				</div>
+				{#if showStages}
+					<p class="s">Etappen teilen den Umbau in Schritte, zum Beispiel pro Stockwerk oder Nacht.
+						Eine Etappe zählt im Vergleich, sobald ihr erster Nachher-Switch erfasst ist. Spätere Etappen bleiben bis dahin ausstehend.</p>
+				{/if}
 				{#if !closed}
 					<form class="toolbar" onsubmit={e => { e.preventDefault(); void addDevice(); }}>
 						<input class="input" aria-label="Switch-Name" placeholder="Switch oder Stack" maxlength="120" bind:value={switchName} />
 						<select class="input" aria-label="Seite" bind:value={replacement}>
 							<option value={false}>Vorher</option><option value={true}>Nachher</option>
 						</select>
-						<label>Etappe <input class="input short" maxlength="120" bind:value={stage} /></label>
+						{#if showStages}
+							<label>Etappe <input class="input short" maxlength="120" bind:value={stage} /></label>
+						{/if}
 						{#if !replacement}
 							<input class="input" aria-label="Zugeordneter Switch" placeholder="Neuer Switch (optional)" bind:value={peer} maxlength="120" />
 						{/if}
-						<button class="btn pri" disabled={busy || !stage.trim() || !switchName.trim()}>Switch hinzufügen</button>
+						<button class="btn pri" disabled={busy || (showStages && !stage.trim()) || !switchName.trim()}>Switch hinzufügen</button>
+						{#if stages.length < 2}
+							<label class="s"><input type="checkbox" bind:checked={staged} /> In Etappen umbauen</label>
+						{/if}
 					</form>
 				{/if}
 				{#if plan.switches.length}
 					<div class="scroller">
 						<table>
-							<thead><tr><th>Switch</th><th>Seite</th><th>Etappe</th><th>Erfassungen</th><th>Letzte Erfassung</th><th></th></tr></thead>
+							<thead><tr><th>Switch</th><th>Seite</th>{#if showStages}<th>Etappe</th>{/if}<th>Erfassungen</th><th>Letzte Erfassung</th><th></th></tr></thead>
 							<tbody>
 								{#each plan.switches as sw,i (i)}
-									{@const last = sw.captures.map(c => c.time).sort().at(-1)}
+									{@const counted = sw.captures.filter(c => !c.discarded)}
+									{@const last = counted.map(c => c.time).sort().at(-1)}
+									{@const next = successor(sw)}
 									<tr><td><b>{sw.name}</b> {sw.peer ? '→ ' + sw.peer : ''}</td>
-										<td>{sw.after ? 'Nachher' : 'Vorher'}</td><td>{sw.stage} · {plan.active.includes(sw.stage) ? 'aktiv' : 'ausstehend'}</td>
-										<td>{sw.captures.length}</td><td>{last ? dayTime(last) : 'Ausstehend'}</td>
-										<td class="tr">{#if !closed}
-											<button class="link" onclick={() => { error = ''; capture = null; activeDevice = i; capturing = true; }}>MAC-Daten erfassen</button>
+										<td>{sw.after ? 'Nachher' : 'Vorher'}</td>
+										{#if showStages}<td>{sw.stage} · {plan.active.includes(sw.stage) ? 'aktiv' : 'ausstehend'}</td>{/if}
+										<td>{#if sw.captures.length}
+											<button class="link" onclick={() => { rawShown = null; viewing = i; viewOpen = true; }}>
+												{counted.length} anzeigen{sw.captures.length > counted.length ? ` · ${sw.captures.length - counted.length} verworfen` : ''}
+											</button>
+										{:else}0{/if}</td>
+										<td>{last ? dayTime(last) : 'Ausstehend'}</td>
+										<td class="tr actions">{#if !closed}
+											<button class="link" onclick={() => startCapture(i, sw)}>MAC-Adressen erfassen</button>
+											{#if !sw.after && !plan.switches.some(s => s.after && s.name === next)}
+												<button class="link" onclick={() => startCapture(null, {
+													name: next, after: true, stage: sw.stage, peer: '', captures: []
+												})}>Vergleich MAC-Adressen erfassen</button>
+											{/if}
+											{#if !sw.captures.length}
+												<button class="link" disabled={busy} onclick={() => remove(i)}>Entfernen</button>
+											{/if}
 										{/if}</td>
 									</tr>
 								{/each}
@@ -272,9 +345,10 @@
 				<details class="block">
 					<summary>Erfassungsverlauf · {report.history.length} Erfassungen</summary>
 					{#each report.history as c,i (i)}
-						<p>{c.time} · {c.name} ({c.after ? 'Nachher' : 'Vorher'}) · {formats[c.format]} · {c.count} Einträge ·
+						<p class:gone={c.discarded}>{c.time} · {c.name} ({c.after ? 'Nachher' : 'Vorher'}) · {formats[c.format]} · {c.count} Einträge ·
 							{c.skipped} ausgelassen {c.status === 'partial' ? '· Unvollständig' : ''} {c.excluded ? '· Ohne ' + c.excluded : ''}
 							{#if c.current}<span class="tag">Aktuell</span>{/if}
+							{#if c.discarded}<span class="tag">Verworfen</span>{/if}
 						</p>
 					{/each}
 				</details>
@@ -315,11 +389,17 @@
 		<button class="btn pri" disabled={busy || !draft.name.trim() || !draft.day} onclick={() => save(draft, revision ? 'save' : 'create')}>Migration speichern</button>
 	{/snippet}
 </Dialog>
-{#if activeDevice !== null && capturing}
-	{@const sw = plan.switches[activeDevice]}
-	<Dialog bind:open={capturing} wide title="MAC-Daten erfassen · {sw.name}">
+{#if target && capturing}
+	{@const sw = target.device}
+	{@const replaced = target.replaces === null ? undefined : sw.captures[target.replaces]}
+	<Dialog bind:open={capturing} wide title="{replaced ? 'Erfassung korrigieren' : 'MAC-Adressen erfassen'} · {sw.name}">
 		<div class="scroll-form">
-			<Import label={sw.after ? 'Nachher' : 'Vorher'} previous={sw.captures.at(-1)} {peers} bind:result={capture} />
+			{#if replaced}
+				<p class="s">Die Korrektur wird als neue Erfassung gespeichert. Die bisherige bleibt verworfen im Verlauf.</p>
+			{:else if target.index === null}
+				<p class="s">Legt {sw.name} als Nachher-Switch an.</p>
+			{/if}
+			<Import label={sw.after ? 'Nachher' : 'Vorher'} previous={replaced ?? latest(sw)} initial={replaced} {peers} bind:result={capture} />
 			{#if error}<p class="down">{error}</p>{/if}
 		</div>
 		{#snippet actions()}
@@ -328,9 +408,55 @@
 		{/snippet}
 	</Dialog>
 {/if}
+{#if viewed && viewing !== null}
+	{@const index = viewing}
+	<Dialog bind:open={viewOpen} wide title="Erfassungen · {viewed.name} ({viewed.after ? 'Nachher' : 'Vorher'})">
+		<div class="scroll-form">
+			<p class="s">Verworfene Erfassungen zählen nicht mehr, bleiben aber im Verlauf. Zum Korrigieren eine Erfassung als Vorlage für eine neue verwenden.</p>
+			<ol class="captures">
+				{#each viewed.captures.map((c, j) => ({ c, j })).reverse() as { c, j } (j)}
+					{@const info = report?.history.find(h => h.switch === index && h.capture === j)}
+					<li class:gone={c.discarded}>
+						<div class="toolbar spread">
+							<div>
+								<b>{dayTime(c.time)}</b>
+								{#if c.discarded}<span class="tag">Verworfen</span>{:else if c === latest(viewed)}<span class="tag">Aktuell</span>{/if}
+								<span class="muted">{formats[info?.format ?? c.format]}{info ? ` · ${info.count} Einträge · ${info.skipped} ausgelassen` : ''}{c.excluded.length ? ' · Ohne ' + c.excluded.join(', ') : ''}</span>
+							</div>
+							<div class="toolbar">
+								<button class="link" onclick={() => rawShown = rawShown === j ? null : j}>{rawShown === j ? 'Rohdaten ausblenden' : 'Rohdaten anzeigen'}</button>
+								{#if !closed}
+									{#if !c.discarded}
+										<button class="link" onclick={() => { viewOpen = false; startCapture(index, viewed, j); }}>Korrigieren</button>
+									{/if}
+									<button class="link" disabled={busy} onclick={() => discard(index, j, !c.discarded)}>{c.discarded ? 'Wiederherstellen' : 'Verwerfen'}</button>
+								{/if}
+							</div>
+						</div>
+						{#if rawShown === j}
+							<pre class="raw">{c.raw.length > 200_000 ? c.raw.slice(0, 200_000) + '\n… gekürzt' : c.raw}</pre>
+							{#if c.arp}<p class="s">ARP</p><pre class="raw">{c.arp}</pre>{/if}
+							{#if c.lldp}<p class="s">LLDP</p><pre class="raw">{c.lldp}</pre>{/if}
+						{/if}
+					</li>
+				{/each}
+			</ol>
+			{#if error}<p class="down">{error}</p>{/if}
+		</div>
+		{#snippet actions()}
+			<button class="btn" onclick={() => viewOpen = false}>Schliessen</button>
+		{/snippet}
+	</Dialog>
+{/if}
 {#if tables}<Print {tables} logo={plan.brand.logo} />{/if}
 
 <style>
 	.short { width: 85px; }
 	form { margin-top: 14px; }
+	.actions .link + .link { margin-left: 12px; }
+	.gone { color: var(--t2); }
+	.gone b { text-decoration: line-through; }
+	.captures { list-style: none; padding: 0; margin: 12px 0 0; }
+	.captures li { padding: 10px 0; border-top: 1px solid var(--line); }
+	.raw { max-height: 260px; overflow: auto; margin: 8px 0 0; padding: 8px 10px; background: var(--raised); font: 12px/1.6 monospace; white-space: pre; }
 </style>

@@ -85,12 +85,17 @@ def save(
     previous, row = get_plan(request, id)
     if row["status"] == "closed":
         raise HTTPException(409, "Migration zuerst wieder öffnen.")
+
     # Existing measurements are append-only, including their source and filters.
+    # Only the discarded flag may change.
+    def kept(captures):
+        return [c.model_copy(update={"discarded": False}) for c in captures]
+
     current = {(s.name, s.after): s for s in plan.switches}
     for old in previous.switches:
         if old.captures:
             sw = current.get((old.name, old.after))
-            if not sw or sw.captures[: len(old.captures)] != old.captures:
+            if not sw or kept(sw.captures[: len(old.captures)]) != kept(old.captures):
                 raise HTTPException(
                     409, "Gespeicherte Erfassungen dürfen nicht überschrieben werden."
                 )
