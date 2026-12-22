@@ -132,14 +132,25 @@ def serve(cfg: Config, open_browser: bool) -> int:
     return 0 if server.started else 1
 
 
-def launch(cfg: Config) -> int:
+def app_path(value: str) -> str:
+    if (
+        not value.startswith("/")
+        or value.startswith("//")
+        or any(c in value for c in "@\\:")
+        or not value.isprintable()
+    ):
+        raise argparse.ArgumentTypeError("expected a local application path")
+    return value
+
+
+def launch(cfg: Config, path: str = "/") -> int:
     """Open the app; start the server in the background first if needed."""
     if not lifecycle.is_running(cfg.port):
         lifecycle.spawn_server(["--data-dir", str(cfg.data_dir)])
         if not lifecycle.wait_until_running(cfg.port):
             log.error("netdeck did not start; see %s", cfg.log_dir / "netdeck.log")
             return 1
-    lifecycle.open_app(cfg.port)
+    lifecycle.open_app(cfg.port, path)
     return 0
 
 
@@ -187,8 +198,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--data-dir", type=Path, default=None, help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command")
 
-    sub.add_parser("open", help="open the app, starting the server if needed (default)")
+    p_open = sub.add_parser("open", help="open the app, starting the server if needed (default)")
 
+    p_open.add_argument("path", nargs="?", type=app_path, default="/")
     p_serve = sub.add_parser("serve", help="run the server in the foreground")
     p_serve.add_argument("--no-browser", action="store_true", help="do not open the app")
     p_serve.add_argument(
@@ -250,7 +262,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(serve(cfg, open_browser=not args.no_browser and not cfg.dev))
     setup_logging(cfg, console=command != "open")
     if command == "open":
-        sys.exit(launch(cfg))
+        sys.exit(launch(cfg, getattr(args, "path", "/")))
     if command == "setup":
         if not lifecycle.DESKTOP_SUPPORTED:
             print("netdeck setup creates app menu entries and only runs on Windows and Linux.")

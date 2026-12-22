@@ -298,3 +298,50 @@ def test_excerpts_of_long_notes(client):
     assert "Port 10/1/17 am Ende Zeile 0 Link" in text(late)
     # A term that only matches the title falls back to the start of the note.
     assert text(search(client, "Lang")) == start
+
+
+def test_daily_lifecycle(client):
+    url = "/api/m/desk/daily/2026-12-17"
+    assert client.put(url, json={"body": "  \n"}).json() is None
+    assert client.get(url).json() is None
+    data = {"body": "- [ ] Uplink"}
+    entry = client.put(url, json=data).json()
+    assert client.get(url).json() == entry
+    assert client.put(url, json=data).status_code == 409
+    assert not titles(search(client, ""))
+    assert titles(search(client, "Uplink")) == ["Tagesnotiz 17.12.2026"]
+    assert titles(search(client, "", kind="daily")) == ["Tagesnotiz 17.12.2026"]
+    assert client.get("/api/m/desk/tasks").json()["rows"][0]["entry"] == entry["id"]
+    clear = {"id": entry["id"], "revision": 1, "body": ""}
+    assert client.put(url, json=clear).json() is None
+    assert not titles(search(client, "Uplink"))
+    client.put(url, json=data)
+    assert client.put(url, json=clear).status_code == 409
+
+
+def test_dashboard(client, monkeypatch):
+    from datetime import date
+
+    from netdeck.modules.desk import dashboard
+
+    monkeypatch.setattr(store, "now", lambda: "2026-12-03T12:00:00+00:00")
+    due = create(
+        client, kind="task", title="Due", status="waiting", follow_up="2026-12-17", starred=True
+    )
+    create(client, kind="task", title="Later", status="waiting", follow_up="2026-12-18")
+    create(client, kind="task", title="Undated", status="waiting")
+    create(client, title="Closed", status="closed", body="- [ ] hidden ⭐")
+    create(
+        client, title="Project", project=True, body=f"## Test\n- [x] ok\n- [Due](desk:{due['id']})"
+    )
+    client.put("/api/m/desk/daily/2026-12-03", json={"body": "- [ ] Log ⭐"})
+    with client.app.state.core.db.read() as conn:
+        assert not dashboard.snapshot(conn, date(2026, 12, 16))["stale"]
+        data = dashboard.snapshot(conn, date(2026, 12, 17))
+        assert dashboard.snapshot(conn, date(2026, 12, 17), True) == data["counts"]
+    assert data["counts"] == {"pending": 4, "focus": 2, "due": 1}
+    assert {i["text"] for i in data["focus"]} == {"Log", "Due"}
+    assert [i["title"] for i in data["waiting"]] == ["Due", "Later", "Undated"]
+    assert data["projects"][0]["phases"] == [{"name": "Test", "done": 1, "total": 2}]
+    assert {i["title"] for i in data["stale"]} == {"Project", "Due", "Undated"}
+    assert len(data["recent"]) == 5

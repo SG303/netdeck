@@ -1,5 +1,4 @@
 <script lang="ts">
-	// Shared header of the Desk views; Dashboard and Tasks join in later stages.
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -7,7 +6,8 @@
 	import { deskKeys } from './shortcuts.svelte';
 
 	const tabs = [
-		{ href: '/m/desk', label: 'Notizen' },
+		{ href: '/m/desk', label: 'Dashboard' },
+		{ href: '/m/desk/notes', label: 'Notizen' },
 		{ href: '/m/desk/tasks', label: 'Tasks' }
 	];
 	let { trail, tools, details = false }: { trail?: Snippet; tools?: Snippet; details?: boolean } = $props();

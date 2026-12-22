@@ -1,8 +1,9 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import { Annotation, Compartment, EditorState, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
+import { leadingTime, localTime } from './format';
 import { imageUpload } from './images';
 import { noteLinks } from './links';
 import { livePreview } from './preview';
@@ -13,6 +14,7 @@ export interface EditorOptions {
 	body: string;
 	/** The loaded Vim extension, or an empty one. */
 	vimMode: Extension;
+	daily?: boolean;
 	onchange: () => void;
 	onerror: (text: string) => void;
 	onlink: (target: string) => void;
@@ -40,6 +42,27 @@ const flashed = StateField.define<DecorationSet>({
 	provide: (field) => EditorView.decorations.from(field)
 });
 
+// Match the labelled Z key on both Swiss QWERTZ and QWERTY keyboards, before Vim.
+const timeShortcut = Prec.highest(EditorView.domEventHandlers({
+	keydown(event, view) {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== 'z') {
+			return false;
+		}
+		if (event.repeat) return true;
+		const { doc, selection } = view.state;
+		const line = doc.lineAt(selection.main.head);
+		const prefix = leadingTime.exec(line.text)?.[0] ?? '';
+		const insert = localTime(new Date()) + (prefix && line.length > prefix.length ? '' : ' ');
+		view.dispatch({
+			changes: { from: line.from, to: line.from + prefix.length, insert },
+			selection: { anchor: Math.max(line.from + 6, selection.main.head + insert.length - prefix.length) },
+			scrollIntoView: true,
+			userEvent: 'input'
+		});
+		return true;
+	}
+}));
+
 export function createEditor(options: EditorOptions) {
 	const mode = new Compartment();
 	let wanted: boolean;
@@ -55,12 +78,13 @@ export function createEditor(options: EditorOptions) {
 		state: EditorState.create({
 			doc: options.body,
 			extensions: [
-				mode.of(options.vimMode), // before every other key map
+				timeShortcut,
+				mode.of(options.vimMode),
 				history(),
 				drawSelection(),
 				dropCursor(),
 				EditorView.lineWrapping,
-				EditorView.contentAttributes.of({ 'aria-label': 'Notiz' }),
+				EditorView.contentAttributes.of({ 'aria-label': options.daily ? 'Tagesnotiz' : 'Notiz' }),
 				markdown({
 					// Headings are ATX only, as in the task grammar (issue #25, decision 7).
 					extensions: [GFM, { remove: ['SetextHeading'] }],
@@ -68,7 +92,7 @@ export function createEditor(options: EditorOptions) {
 					pasteURLAsLink: false
 				}),
 				keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-				livePreview(options.onlink),
+				livePreview(options.onlink, options.daily),
 				imageUpload(options.onerror),
 				noteLinks(),
 				flashed,
@@ -86,6 +110,13 @@ export function createEditor(options: EditorOptions) {
 		text: () => view.state.doc.toString(),
 		focus: () => view.focus(),
 		setVim,
+		changeLine(index: number, expected: string, insert: string) {
+			if (index >= view.state.doc.lines) return false;
+			const line = view.state.doc.line(index + 1);
+			if (line.text !== expected) return false;
+			view.dispatch({ changes: { from: line.from, to: line.to, insert } });
+			return true;
+		},
 		/** Replaces the whole text without counting as an edit or an undo step. */
 		replace(body: string) {
 			const head = Math.min(view.state.selection.main.head, body.length);

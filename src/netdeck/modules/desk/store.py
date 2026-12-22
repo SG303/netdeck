@@ -374,7 +374,7 @@ def listing(conn: sqlite3.Connection, filters: dict) -> dict:
     if kind:
         where.append("e.kind = ?")
         params.append(kind)
-    else:
+    elif not filters.get("q", "").strip():
         where.append("e.kind IN ('note', 'task')")
     for key in ("type", "status"):
         if filters.get(key):

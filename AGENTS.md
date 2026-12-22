@@ -54,6 +54,10 @@ personal data; English for everything in the repo; talk to me in German.
   the only parser of checkbox lines (the frontend never parses tasks);
   `desk/board.py` holds line patches (checked against the exact line text),
   promotion, "+ Task" and the placement of task notes for the Tasks view.
+  Keep date-bound saves and clears in `desk/daily.py` and the dashboard and
+  Start counts in `desk/dashboard.py`. The daily editor shares `NoteEditor`
+  with ordinary notes. Desk opens the dashboard, with notes at `/m/desk/notes`.
+  The daily launcher uses `netdeck open /m/desk?focus=daily`.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
