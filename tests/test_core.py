@@ -121,28 +121,39 @@ def test_logs_go_to_a_rotating_file(tmp_path):
 
 
 def test_small_answers_are_not_delayed(tmp_path):
-    """asyncio only sets TCP_NODELAY if the listening socket names its protocol."""
-    from netdeck.cli import _sockets
+    """Every accepted connection has TCP_NODELAY set, on Windows as well."""
+    import uvicorn
+
+    from netdeck.cli import _sockets, server_config
     from netdeck.config import Config
 
-    async def nodelay(listener):
-        seen = asyncio.get_running_loop().create_future()
+    async def nodelay():
+        server = uvicorn.Server(server_config(lambda scope: None))
+        listeners = _sockets(Config(data_dir=tmp_path, port=0))
+        serving = asyncio.create_task(server.serve(sockets=listeners))
+        async with asyncio.timeout(10):
+            while not server.started:
+                await asyncio.sleep(0.01)
+            writers = [
+                (await asyncio.open_connection(*listener.getsockname()[:2]))[1]
+                for listener in listeners
+            ]
+            while len(server.server_state.connections) < len(listeners):
+                await asyncio.sleep(0.01)
+            options = [
+                c.transport.get_extra_info("socket").getsockopt(
+                    socket.IPPROTO_TCP, socket.TCP_NODELAY
+                )
+                for c in server.server_state.connections
+            ]
+            for writer in writers:
+                writer.close()
+            server.should_exit = True
+            await serving
+        return options
 
-        def accepted(reader, writer):
-            sock = writer.get_extra_info("socket")
-            seen.set_result(sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
-            writer.close()
-
-        async with await asyncio.start_server(accepted, sock=listener):
-            _, writer = await asyncio.open_connection(*listener.getsockname()[:2])
-            result = await asyncio.wait_for(seen, 5)
-            writer.close()
-        return result
-
-    listeners = _sockets(Config(data_dir=tmp_path, port=0))
-    assert listeners
-    for listener in listeners:
-        assert asyncio.run(nodelay(listener))
+    options = asyncio.run(nodelay())
+    assert options and all(options)
 
 
 def test_excel_and_image_support_load_on_first_use():
