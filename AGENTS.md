@@ -57,6 +57,10 @@ personal data; English for everything in the repo; talk to me in German.
   Keep date-bound saves and clears in `desk/daily.py` and the dashboard and
   Start counts in `desk/dashboard.py`. The daily editor shares `NoteEditor`
   with ordinary notes. Desk opens the dashboard, with notes at `/m/desk/notes`.
+  Keep ZIP validation and temporary previews in `desk/transfer.py`, Markdown
+  conversion in `desk/markdown.py` and the copyable guide in `docs/desk-format.md`.
+  Test native round trips, converted ZIPs, conflicts and rollback after image
+  installation. Import commits publish one batched `desk.changed` event.
   The daily launcher uses `netdeck open /m/desk?focus=daily`.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests

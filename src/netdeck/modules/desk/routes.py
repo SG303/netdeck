@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import tempfile
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.background import BackgroundTask
 
 from netdeck.core import Core
 
-from . import board, daily, dashboard, images, store
+from . import board, daily, dashboard, images, store, transfer
 
 router = APIRouter(prefix="/api/m/desk")
 
@@ -281,3 +284,71 @@ async def save_day(day: date, body: DailySave, core: Ctx) -> dict | None:
 async def dashboard_view(core: Ctx, summary: bool = False) -> dict:
     with core.db.read() as conn:
         return dashboard.snapshot(conn, date.today(), summary)
+
+
+class Archive(BaseModel):
+    archive: str
+
+
+class Confirm(BaseModel):
+    client: Client
+
+
+def desk(request: Request) -> transfer.DeskService:
+    return request.app.state.services["desk"]
+
+
+Service = Annotated[transfer.DeskService, Depends(desk)]
+
+
+@router.post("/import")
+async def preview_import(body: Archive, service: Service) -> dict:
+    tmp = tempfile.TemporaryDirectory(prefix="netdeck-import-")
+    try:
+        result = await asyncio.to_thread(
+            transfer.preview, service.core, Path(tmp.name), body.archive
+        )
+        if result["errors"]:
+            tmp.cleanup()
+            return result
+        return result | {"id": service.register("import", tmp)}
+    except BaseException:
+        tmp.cleanup()
+        raise
+
+
+@router.post("/import/{key}")
+async def confirm_import(key: str, body: Confirm, service: Service) -> dict:
+    with service.take(key, "import") as folder:
+        count = await asyncio.to_thread(transfer.commit, service.core, Path(folder))
+    if count:
+        service.core.broker.publish("desk.changed", {"imported": count, "client": body.client})
+    return {"imported": count}
+
+
+@router.post("/export")
+async def prepare_export(service: Service) -> dict:
+    tmp = tempfile.TemporaryDirectory(prefix="netdeck-export-")
+    try:
+        result = await asyncio.to_thread(transfer.export_zip, service.core, Path(tmp.name))
+        return result | {"id": service.register("export", tmp)}
+    except BaseException:
+        tmp.cleanup()
+        raise
+
+
+@router.get("/export/{key}")
+async def download_export(key: str, service: Service) -> FileResponse:
+    tmp = service.take(key, "export")
+    return FileResponse(
+        Path(tmp.name) / "desk.zip",
+        filename=f"desk-{date.today()}.zip",
+        media_type="application/zip",
+        background=BackgroundTask(tmp.cleanup),
+    )
+
+
+@router.delete("/transfer/{key}")
+async def cancel_transfer(key: str, service: Service) -> dict:
+    service.discard(key)
+    return {"cancelled": True}

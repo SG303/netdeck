@@ -218,6 +218,10 @@
 
 	let metaTimer: ReturnType<typeof setTimeout> | undefined;
 	function onChanged(data: unknown) {
+		if (data && typeof data === 'object' && 'imported' in data) {
+			void onReconnected();
+			return;
+		}
 		const event = data as { id: string; revision?: number; client: string; deleted?: boolean; day?: string };
 		if (day) {
 			if (event.client === CLIENT || (event.day !== day && event.id !== entry?.id)) return;
@@ -292,6 +296,11 @@
 				.then(async ([loaded, { createEditor }]) => {
 					const vimMode = settings.vim ? (await import('./vim')).vimMode() : [];
 					if (gone) return;
+					// Imported links can also address a daily note by UUID.
+					if (!day && loaded?.date) {
+						await goto(`/m/desk?day=${loaded.date}`, { replace: true });
+						return;
+					}
 					if (!day && id !== 'new' && !loaded) {
 						missing = true;
 						return;

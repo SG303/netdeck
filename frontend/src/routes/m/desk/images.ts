@@ -3,6 +3,7 @@
 import { StateEffect, StateField, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { api } from '#lib/api.ts';
+import { readBase64 } from './file';
 
 const LIMIT = 10 * 1024 * 1024;
 const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -47,15 +48,6 @@ function placeOf(view: EditorView, id: object): number | null {
 	const cursor = view.state.field(pending).iter();
 	for (; cursor.value; cursor.next()) if (idOf(cursor.value) === id) return cursor.from;
 	return null;
-}
-
-function readBase64(file: File): Promise<string> {
-	return new Promise((ok, fail) => {
-		const reader = new FileReader();
-		reader.onload = () => ok((reader.result as string).split(',', 2)[1]);
-		reader.onerror = () => fail(new Error('Datei konnte nicht gelesen werden.'));
-		reader.readAsDataURL(file);
-	});
 }
 
 async function upload(view: EditorView, file: File, id: object, onerror: (text: string) => void) {

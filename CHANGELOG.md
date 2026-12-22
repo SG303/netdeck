@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Einstellungen → Desk** offers Markdown ZIP import and export with images.
+  Preview conflicts and conversion warnings before adding entries.
+  Existing notes stay unchanged.
 - Alt+Z inserts or updates the current line’s time in all Desk note editors.
 - Desk opens on a dashboard with daily notes, project progress, focused tasks,
   follow-ups, stale work and recent notes. Alt+Q opens today’s note. Start shows
