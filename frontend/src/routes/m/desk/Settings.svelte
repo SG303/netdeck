@@ -1,10 +1,11 @@
 <script lang="ts">
-	// "Desk" section of the settings page: note types and Vim mode (decisions 1, 4 and 15).
+	// "Desk" section of the settings page: editor, note types and ZIP transfer.
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/toast.svelte.ts';
+	import Transfer from './Transfer.svelte';
 	import type { DeskSettings } from './model';
 
 	let settings = $state<DeskSettings | null>(null);
@@ -74,6 +75,13 @@
 					<input class="input" bind:value={draft} placeholder="Neuer Typ" aria-label="Neuer Typ" maxlength="60" />
 				</form>
 			</div>
+		</div>
+		<div class="set">
+			<div>
+				<div class="l">Import und Export</div>
+				<div class="d">Notizen, Tasks und Bilder als Markdown-ZIP übertragen.</div>
+			</div>
+			<div class="chips"><Transfer /></div>
 		</div>
 	</div>
 {/if}

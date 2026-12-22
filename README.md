@@ -494,6 +494,23 @@ ones first. The arrow button on a checkbox line turns it into a task note and
 leaves a link in its place, for example to wait for an answer. In
 **Projekte**, every active project shows its progress per phase.
 
+### Import and export
+
+In **Einstellungen → Desk**, choose **Exportieren** to download all notes, task
+notes, daily notes and referenced images as one Markdown ZIP, regardless of
+filters. Review size warnings before downloading. Use netdeck backups for
+full recovery, including settings.
+
+Choose **Importieren** to preview a ZIP locally. Problems appear before the
+counts. **Jetzt importieren** adds new entries only. Matching IDs or daily
+dates are skipped, with conflicting content listed separately. Nothing is
+overwritten. Cancel or wait an hour to discard the preview.
+
+For prepared ZIPs from other tools, **Anleitung kopieren** copies the
+[format and conversion instructions](docs/desk-format.md). Omit the Desk
+marker to convert wiki links and local images. Reimporting notes without
+IDs can create duplicates. Keep customer data out of cloud AI services.
+
 ## Development
 
 Development happens on Linux; netdeck runs on Windows and Linux. Needs uv, Node.js (LTS) and npm.

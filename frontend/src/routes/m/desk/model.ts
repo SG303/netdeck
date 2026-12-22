@@ -17,6 +17,7 @@ export interface Fields {
 }
 
 export interface Entry extends Fields {
+	date: string | null;
 	id: string;
 	kind: Kind;
 	revision: number;

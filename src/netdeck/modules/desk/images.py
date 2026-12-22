@@ -38,12 +38,19 @@ def folder(core: Core) -> Path:
 
 def decode(encoded: str) -> tuple[bytes, str]:
     """The raw bytes and the file extension of the real format."""
-    from PIL import Image
-
     if len(encoded) > ENCODED_LIMIT:
         raise HTTPException(413, "Bild grösser als 10 MB.")
     try:
         raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(422, "Kein lesbares Bild.") from exc
+    return raw, validate(raw)
+
+
+def validate(raw: bytes) -> str:
+    from PIL import Image
+
+    try:
         if len(raw) > LIMIT:
             raise HTTPException(413, "Bild grösser als 10 MB.")
         with Image.open(io.BytesIO(raw), formats=["PNG", "JPEG", "WEBP", "GIF"]) as image:
@@ -58,7 +65,7 @@ def decode(encoded: str) -> tuple[bytes, str]:
         binascii.Error,
     ) as exc:
         raise HTTPException(422, "Kein lesbares Bild (PNG, JPEG, WebP oder GIF).") from exc
-    return raw, extension
+    return extension
 
 
 def store(core: Core, encoded: str) -> str:
