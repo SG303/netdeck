@@ -139,6 +139,15 @@
 		return status === 'Gespeichert';
 	}
 
+	/** Takes over one line that the task list changed on the server and keeps text typed since. */
+	export function adopt(index: number, expected: string, stored: Entry) {
+		if (!entry || stored.id !== entry.id || conflict) return;
+		// Another tab was faster: load its version, or report the conflict.
+		if (stored.revision !== entry.revision + 1) return void reload(true);
+		entry = { ...entry, ...stored };
+		if (!editor?.changeLine(index, expected, stored.body.split('\n')[index])) conflict = 'changed';
+	}
+
 	export function changeLine(index: number, expected: string, insert: string) {
 		return editor?.changeLine(index, expected, insert);
 	}

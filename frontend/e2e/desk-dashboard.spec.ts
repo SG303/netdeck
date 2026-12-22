@@ -211,3 +211,33 @@ test('the notes list filters by customer and kind', async ({ page }) => {
 	await expect(row('Filter B')).toBeVisible();
 	await expect(row('Filter A')).toHaveCount(0);
 });
+
+test('typing while the task list changes the daily note keeps both changes', async ({ page }) => {
+	await page.goto('/m/desk?day=2026-10-09');
+	const journal = page.getByRole('textbox', { name: 'Tagesnotiz' });
+	await journal.focus();
+	await page.keyboard.insertText('- [ ] Kabel');
+	await saved(page);
+	const rail = page.locator('.rail');
+	await rail.getByRole('button', { name: /^Alle Tasks/ }).click();
+	// Hold the answer back until the editor has new text.
+	let release = () => {};
+	const held = new Promise<void>((ok) => (release = ok));
+	await page.route('**/lines', async (route) => {
+		const response = await route.fetch();
+		await held;
+		await route.fulfill({ response });
+	});
+	const sent = page.waitForRequest('**/lines');
+	await rail.getByRole('checkbox', { name: 'Erledigt: Kabel' }).click();
+	await sent;
+	await journal.focus();
+	await page.keyboard.press('Control+End');
+	await page.keyboard.insertText('\nWeiter');
+	release();
+	await expect(journal.getByRole('checkbox')).toBeChecked();
+	await saved(page);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	const stored = await page.request.get(API + '/daily/2026-10-09');
+	expect(await stored.json()).toMatchObject({ body: '- [x] Kabel\nWeiter' });
+});

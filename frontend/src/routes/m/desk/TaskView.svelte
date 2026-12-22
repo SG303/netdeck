@@ -20,15 +20,16 @@
 	let {
 		embedded = false,
 		settle,
+		adopt,
 		openDaily
 	}: {
 		embedded?: boolean;
 		/** Saves the daily note open next to the list; false stops the change. */
 		settle?: (date: string | null) => Promise<boolean>;
+		/** Hands a changed line to the daily note's editor. */
+		adopt?: (line: number, raw: string, stored: Entry) => void;
 		openDaily?: (date: string, line: number) => void;
 	} = $props();
-	// The daily editor skips events of its own tab, so the list next to it uses its own id.
-	const client = $derived(embedded ? `${CLIENT}-tasks` : CLIENT);
 
 	const SCROLL = $derived(embedded ? 'netdeck.desk.dashboard.scroll' : 'netdeck.desk.tasks.scroll');
 	const FOLDED = 'netdeck.desk.tasks.folded';
@@ -101,10 +102,11 @@
 		};
 	});
 
-	async function act(item: Item, request: () => Promise<unknown>) {
+	async function act(item: Item, request: () => Promise<Entry>) {
 		if (settle && !(await settle(item.host.date))) return;
 		try {
-			await request();
+			const stored = await request();
+			if (item.row.kind === 'line') adopt?.(item.row.line, item.row.raw, stored);
 		} catch (e) {
 			toast(e instanceof ApiError ? e.message : 'Fehlgeschlagen');
 		}
@@ -115,19 +117,19 @@
 		const { task, row } = item;
 		if (task) {
 			void act(item, () =>
-				api.patch(`/api/m/desk/entries/${task.id}/task`, {
+				api.patch<Entry>(`/api/m/desk/entries/${task.id}/task`, {
 					revision: task.revision,
 					done: !item.done,
-					client
+					client: CLIENT
 				})
 			);
 		} else if (row.kind === 'line') {
 			void act(item, () =>
-				api.post(`/api/m/desk/entries/${item.host.id}/lines`, {
+				api.post<Entry>(`/api/m/desk/entries/${item.host.id}/lines`, {
 					line: row.line,
 					expected: row.raw,
 					op: 'toggle',
-					client
+					client: CLIENT
 				})
 			);
 		}
@@ -137,19 +139,19 @@
 		const { task, row } = item;
 		if (task) {
 			void act(item, () =>
-				api.patch(`/api/m/desk/entries/${task.id}/task`, {
+				api.patch<Entry>(`/api/m/desk/entries/${task.id}/task`, {
 					revision: task.revision,
 					starred: !item.starred,
-					client
+					client: CLIENT
 				})
 			);
 		} else if (row.kind === 'line') {
 			void act(item, () =>
-				api.post(`/api/m/desk/entries/${item.host.id}/lines`, {
+				api.post<Entry>(`/api/m/desk/entries/${item.host.id}/lines`, {
 					line: row.line,
 					expected: row.raw,
 					op: 'star',
-					client
+					client: CLIENT
 				})
 			);
 		}
@@ -160,12 +162,15 @@
 		if (row.kind !== 'line') return;
 		void act(item, () =>
 			api
-				.post<{ task: Entry }>(`/api/m/desk/entries/${item.host.id}/promote`, {
+				.post<{ task: Entry; note: Entry }>(`/api/m/desk/entries/${item.host.id}/promote`, {
 					line: row.line,
 					expected: row.raw,
-					client
+					client: CLIENT
 				})
-				.then(({ task }) => toast('Task-Notiz angelegt', { label: 'Öffnen', href: `/m/desk/note/${task.id}` }))
+				.then(({ task, note }) => {
+					toast('Task-Notiz angelegt', { label: 'Öffnen', href: `/m/desk/note/${task.id}` });
+					return note;
+				})
 		);
 	}
 
@@ -217,7 +222,7 @@
 				heading: phase.heading,
 				expected: phase.raw,
 				text,
-				client
+				client: CLIENT
 			});
 			draft = '';
 		} catch (e) {

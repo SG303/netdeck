@@ -11,13 +11,14 @@
 	import TaskView from './TaskView.svelte';
 	import { watchDashboard, type Dashboard, type Focus } from './dashboard';
 	import { changedAt, followUpLabel, isoDay, isDue } from './format';
-	import { CLIENT } from './model';
+	import { CLIENT, type Entry } from './model';
 	import { deskKeys } from './shortcuts.svelte';
 
 	let data = $state.raw<Dashboard>();
 	let journal = $state<{
 		focus(line?: number): void;
 		settle(): Promise<boolean>;
+		adopt(index: number, expected: string, stored: Entry): void;
 		changeLine(index: number, expected: string, insert: string): boolean | undefined;
 	}>();
 	// Keep the date fixed while typing, even across midnight.
@@ -65,11 +66,14 @@
 	}
 
 	// The task list on the right changes notes on the server. Save the open daily
-	// note first, so its editor can take over the changed line without a conflict.
+	// note first; its editor then takes over the changed line (adopt).
 	async function settle(date: string | null) {
 		if (date !== day || !journal || (await journal.settle())) return true;
 		toast('Die Tagesnotiz ist noch nicht gespeichert.');
 		return false;
+	}
+	function adopt(line: number, raw: string, stored: Entry) {
+		journal?.adopt(line, raw, stored);
 	}
 	function openDaily(date: string, line: number) {
 		if (date === day) focus(line);
@@ -217,7 +221,7 @@
 			</button>
 		</div>
 		{#if ui.deskTasks}
-			<TaskView embedded {settle} {openDaily} />
+			<TaskView embedded {settle} {adopt} {openDaily} />
 		{:else}
 			<div class="lists">
 				{#if data}
