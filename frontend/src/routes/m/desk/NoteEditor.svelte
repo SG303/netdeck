@@ -16,7 +16,7 @@
 	import { CLIENT, fieldsOf, type DeskSettings, type Entry, type Fields, type Project } from './model';
 	import Properties from './Properties.svelte';
 
-	let { id, oncreated }: { id: string; oncreated: (id: string) => void } = $props();
+	let { id, day, oncreated }: { id: string; day?: string; oncreated?: (id: string) => void } = $props();
 
 	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
 	const blank = (): Fields => ({
@@ -77,6 +77,7 @@
 		}
 		if (conflict || !editor) return Promise.resolve();
 		clearTimeout(timer);
+		reloadSequence++;
 		const sent = snapshot();
 		const started = dirtySince;
 		dirtySince = 0;
@@ -84,7 +85,11 @@
 		saving = (async () => {
 			try {
 				const body = { ...sent, client: CLIENT };
-				if (entry) {
+				if (day) {
+					entry = await api.put<Entry | null>(`/api/m/desk/daily/${day}`, {
+						body: sent.body, client: CLIENT, id: entry?.id, revision: entry?.revision ?? 0
+					});
+				} else if (entry) {
 					const saved = await api.put<Entry>(`/api/m/desk/entries/${entry.id}`, {
 						...body,
 						revision: entry.revision
@@ -95,7 +100,7 @@
 					const created = await api.post<Entry>('/api/m/desk/entries', body);
 					acknowledged.add(created.revision);
 					entry = { ...created, members: [], parent: null };
-					oncreated(created.id);
+					oncreated?.(created.id);
 					void goto(`/m/desk/note/${created.id}`, { replace: true, reset: false });
 					void loadMeta();
 				}
@@ -123,8 +128,18 @@
 		edited();
 	}
 
+	export function focus(line?: number) {
+		if (line === undefined) editor?.focus();
+		else editor?.reveal(line);
+	}
+
+	export function changeLine(index: number, expected: string, insert: string) {
+		return editor?.changeLine(index, expected, insert);
+	}
+
 	async function fetchEntry(): Promise<Entry | null> {
 		try {
+			if (day) return await api.get<Entry | null>(`/api/m/desk/daily/${day}`);
 			return await api.get<Entry>(`/api/m/desk/entries/${entry?.id ?? id}`);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404) return null;
@@ -132,16 +147,24 @@
 		}
 	}
 
+	let reloadSequence = 0;
+
 	/** Takes the stored version and drops local edits. */
-	async function reload() {
+	async function reload(automatic = false) {
+		const request = ++reloadSequence;
 		const current = await fetchEntry();
-		if (!current) {
+		if (request !== reloadSequence) return;
+		if (automatic && status !== 'Gespeichert') {
+			conflict = current ? 'changed' : 'deleted';
+			return;
+		}
+		if (!current && !day) {
 			conflict = 'deleted';
 			return;
 		}
 		entry = current;
-		fields = fieldsOf(current);
-		editor?.replace(current.body);
+		fields = current ? fieldsOf(current) : blank();
+		editor?.replace(current?.body ?? '');
 		conflict = '';
 		failure = '';
 		status = 'Gespeichert';
@@ -169,7 +192,7 @@
 
 	async function discard() {
 		leaving = true;
-		await goto('/m/desk');
+		await goto('/m/desk/notes');
 	}
 
 	/** Members and project of this note, which other notes change. */
@@ -182,6 +205,10 @@
 	}
 
 	async function loadChoices() {
+		if (day) {
+			settings = await api.get<DeskSettings>('/api/m/desk/settings');
+			return;
+		}
 		[settings, customers, projects] = await Promise.all([
 			api.get<DeskSettings>('/api/m/desk/settings'),
 			api.get<string[]>('/api/m/desk/customers'),
@@ -191,7 +218,13 @@
 
 	let metaTimer: ReturnType<typeof setTimeout> | undefined;
 	function onChanged(data: unknown) {
-		const event = data as { id: string; revision?: number; client: string; deleted?: boolean };
+		const event = data as { id: string; revision?: number; client: string; deleted?: boolean; day?: string };
+		if (day) {
+			if (event.client === CLIENT || (event.day !== day && event.id !== entry?.id)) return;
+			if (status === 'Gespeichert' && !saving) void reload(true);
+			else conflict = event.deleted ? 'deleted' : 'changed';
+			return;
+		}
 		if (!entry) return;
 		if (event.id !== entry.id) {
 			clearTimeout(metaTimer);
@@ -203,17 +236,25 @@
 		}
 		if (event.client === CLIENT || (event.revision && acknowledged.has(event.revision))) return;
 		if (event.deleted) conflict = 'deleted';
-		else if (status === 'Gespeichert' && !saving) void reload();
+		else if (status === 'Gespeichert' && !saving) void reload(true);
 		else conflict = 'changed';
 	}
 
 	async function onReconnected() {
 		void loadChoices();
+		if (day) {
+			const latest = await fetchEntry();
+			if (latest?.id !== entry?.id || latest?.revision !== entry?.revision) {
+				if (status === 'Gespeichert' && !saving) await reload(true);
+				else conflict = latest ? 'changed' : 'deleted';
+			}
+			return;
+		}
 		if (!entry) return;
 		const current = await fetchEntry();
 		if (!current) conflict = 'deleted';
 		else if (current.revision !== entry.revision) {
-			if (status === 'Gespeichert' && !saving) await reload();
+			if (status === 'Gespeichert' && !saving) await reload(true);
 			else conflict = 'changed';
 		} else void loadMeta();
 	}
@@ -225,7 +266,7 @@
 			confirmDelete = false;
 			leaving = true;
 			toast('Notiz gelöscht');
-			await goto('/m/desk');
+			await goto('/m/desk/notes');
 		} catch (e) {
 			confirmDelete = false;
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
@@ -251,7 +292,7 @@
 				.then(async ([loaded, { createEditor }]) => {
 					const vimMode = settings.vim ? (await import('./vim')).vimMode() : [];
 					if (gone) return;
-					if (id !== 'new' && !loaded) {
+					if (!day && id !== 'new' && !loaded) {
 						missing = true;
 						return;
 					}
@@ -261,6 +302,7 @@
 					}
 					created = createEditor({
 						parent,
+						daily: Boolean(day),
 						body: fields.body,
 						vimMode,
 						onchange: edited,
@@ -273,6 +315,7 @@
 					await tick();
 					const line = page.url.searchParams.get('line');
 					if (line !== null && /^\d+$/.test(line)) created.reveal(Number(line));
+					else if (day && page.url.searchParams.get('focus') === 'daily') created.focus();
 					else if (!loaded) titleInput?.focus();
 				})
 				.catch((e: unknown) => (failure = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.'));
@@ -298,7 +341,7 @@
 		};
 	});
 
-	$effect(() => setTitle(`${fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')} – Desk`));
+	$effect(() => setTitle(day ? 'Dashboard – Desk' : `${fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')} – Desk`));
 
 	// In-app navigation waits for a pending save (decision 16).
 	beforeNavigate((nav) => {
@@ -323,49 +366,58 @@
 	}}
 />
 
-<DeskHeader details>
-	{#snippet trail()}
-		<span class="sep">›</span>
-		{#if fromTasks}
-			<button type="button" class="back" onclick={() => history.back()}>Zurück zu Tasks</button>
-		{:else}
-			<a href="/m/desk">Notizen</a>
-		{/if}
-		<span class="sep">›</span>
-		<b>{fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')}</b>
-	{/snippet}
-	{#snippet tools()}
+{#if day}
+	<div class="daily-state">
 		{#if failure}<span class="err" role="alert">{failure}</span>{/if}
 		<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
-		{#if entry}
-			<Menu
-				title="Weitere Aktionen"
-				items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
-			/>
-		{/if}
-	{/snippet}
-</DeskHeader>
+	</div>
+{:else}
+	<DeskHeader details>
+		{#snippet trail()}
+			<span class="sep">›</span>
+			{#if fromTasks}
+				<button type="button" class="back" onclick={() => history.back()}>Zurück zu Tasks</button>
+			{:else}
+				<a href="/m/desk/notes">Notizen</a>
+			{/if}
+			<span class="sep">›</span>
+			<b>{fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')}</b>
+		{/snippet}
+		{#snippet tools()}
+			{#if failure}<span class="err" role="alert">{failure}</span>{/if}
+			<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			{#if entry}
+				<Menu
+					title="Weitere Aktionen"
+					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
+				/>
+			{/if}
+		{/snippet}
+	</DeskHeader>
+{/if}
 
 {#if conflict}
 	<div class="banner" role="alert">
 		{#if conflict === 'changed'}
 			<span>Diese Notiz wurde anderswo geändert.</span>
-			<button type="button" class="btn out" onclick={reload}>Neu laden</button>
+			<button type="button" class="btn out" onclick={() => reload()}>Neu laden</button>
 			<button type="button" class="btn pri" onclick={keepMine}>Meine Version behalten</button>
 		{:else}
 			<span>Diese Notiz wurde anderswo gelöscht.</span>
-			<button type="button" class="btn out" onclick={discard}>Verwerfen</button>
+			<button type="button" class="btn out" onclick={() => day ? reload() : discard()}>Verwerfen</button>
 			<button type="button" class="btn pri" onclick={saveAsNew}>Als neue Notiz speichern</button>
 		{/if}
 	</div>
 {/if}
 
-{#if missing}
+{#if day}
+	<div class="editor journal" {@attach mount}></div>
+{:else if missing}
 	<div class="page">
 		<div class="gone">
 			<h1>Notiz nicht gefunden</h1>
 			<p class="s">Sie wurde gelöscht oder der Link ist falsch.</p>
-			<a class="btn out" href="/m/desk">Zu den Notizen</a>
+			<a class="btn out" href="/m/desk/notes">Zu den Notizen</a>
 		</div>
 	</div>
 {:else}
@@ -414,6 +466,23 @@
 </Dialog>
 
 <style>
+	.daily-state {
+		font-size: 12px;
+		text-align: right;
+		padding-bottom: 4px;
+	}
+	.journal :global(.cm-time) {
+		display: inline-block;
+		margin-left: -60px;
+		width: 60px;
+		font-variant-numeric: tabular-nums;
+		font-size: 12px;
+		color: var(--t2);
+	}
+	.journal :global(.cm-content) {
+		padding: 12px 12px 100px 64px;
+		margin: 0;
+	}
 	.sep {
 		color: var(--t3);
 	}

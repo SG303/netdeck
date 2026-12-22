@@ -8,6 +8,11 @@
 	import { setTitle } from '#lib/title.svelte.ts';
 	import type { ModuleInfo, SystemInfo } from '#lib/types.ts';
 
+	import { watchDashboard, type Counts } from './m/desk/dashboard';
+
+	let desk = $state<Counts>();
+	watchDashboard<Counts>(true, (counts) => (desk = counts));
+
 	let modules = $state<ModuleInfo[]>([]);
 	let system = $state<SystemInfo | null>(null);
 	const sessions = $derived(openSessions());
@@ -53,6 +58,20 @@
 			</div>
 		</section>
 
+		{#if desk}
+			<section class="blk">
+				<h2>Desk</h2>
+				<div class="rows">
+					<a class="lrow desk" href="/m/desk">
+						<span>{desk.pending} offene Tasks</span>
+						<span>{desk.focus} im Fokus</span>
+						<span class:warnc={desk.due > 0}>Nachfassen · {desk.due} fällig</span>
+						<span class="tr"><span class="kbd">Alt+Q</span> Tagesnotiz</span>
+					</a>
+				</div>
+			</section>
+		{/if}
+
 		<section class="blk">
 			<h2>Werkzeuge</h2>
 			<div class="rows">
@@ -79,6 +98,9 @@
 <style>
 	.first {
 		margin-top: 8px;
+	}
+	.desk {
+		grid-template-columns: 1fr 1fr 1fr auto;
 	}
 	.run {
 		grid-template-columns: 12px minmax(0, 1fr) 200px 150px;

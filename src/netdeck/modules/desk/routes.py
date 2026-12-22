@@ -1,4 +1,4 @@
-"""Desk API (issue #25, stage 1: notes). Every mutation is revision-checked."""
+"""Desk API (issue #25, notes and tasks). Every mutation is revision-checked."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from netdeck.core import Core
 
-from . import board, images, store
+from . import board, daily, dashboard, images, store
 
 router = APIRouter(prefix="/api/m/desk")
 
@@ -242,3 +242,42 @@ async def save_settings(body: DeskSettings, core: Ctx) -> dict:
     core.settings.set("desk.vim", body.vim)
     core.broker.publish("desk.settings")
     return {"types": types, "vim": body.vim}
+
+
+class DailySave(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str | None = None
+    revision: int = 0
+    body: str = Field(max_length=store.BODY_LIMIT)
+    client: Client
+
+
+@router.get("/daily/{day}")
+async def daily_note(day: date, core: Ctx) -> dict | None:
+    with core.db.read() as conn:
+        return daily.load(conn, day)
+
+
+@router.put("/daily/{day}")
+async def save_day(day: date, body: DailySave, core: Ctx) -> dict | None:
+    with core.db.write() as conn:
+        entry = daily.save(conn, day, body.id, body.revision, body.body)
+    if entry and entry["revision"] != body.revision:
+        core.broker.publish(
+            "desk.changed",
+            {
+                "day": day.isoformat(),
+                "id": entry["id"],
+                "revision": entry["revision"],
+                "client": body.client,
+            },
+        )
+    elif not entry and body.id:
+        core.broker.publish("desk.changed", {"id": body.id, "deleted": True, "client": body.client})
+    return entry
+
+
+@router.get("/dashboard")
+async def dashboard_view(core: Ctx, summary: bool = False) -> dict:
+    with core.db.read() as conn:
+        return dashboard.snapshot(conn, date.today(), summary)

@@ -50,8 +50,8 @@ offline, listens on localhost only and keeps customer data on the laptop.
 - **Desk** for notes and tasks: Markdown notes that render while you type,
   with customer, ticket and project fields, pasted screenshots, links between
   notes and a search that finds IPs, interface names and ticket ids. Checkbox
-  lines are tasks; larger ones become task notes with a follow-up date. A daily
-  note and a dashboard follow ([#25](https://github.com/SG303/netdeck/issues/25)).
+  lines are tasks; larger ones become task notes with a follow-up date. The dashboard
+  brings today’s note, tasks, follow-ups and project progress together.
 
 Planned later: professional-services effort estimation and a redundancy risk calculator.
 
@@ -97,7 +97,8 @@ uv tool install --force https://github.com/SG303/netdeck/releases/download/vX.Y.
 netdeck setup
 ```
 
-- `netdeck setup` writes `~/.local/share/applications/netdeck.desktop` (app menu)
+- `netdeck setup` writes `netdeck.desktop` and `netdeck-daily.desktop` under
+  `~/.local/share/applications/` (app menu)
   and, with autostart, `~/.config/autostart/netdeck.desktop`. Without a desktop,
   skip it and run `netdeck` or `netdeck serve`.
 - If `~/.local/bin` is not on `PATH`, run `uv tool update-shell` once.
@@ -116,7 +117,8 @@ In Edge or Chrome, use "Install app" to get netdeck as its own window.
 | Command | What it does |
 | --- | --- |
 | `netdeck` | Open the app; start the server in the background first if needed |
-| `netdeck setup [--autostart \| --no-autostart]` | Create the app menu entry and, if chosen, the autostart entry |
+| `netdeck open [path]` | Open a local app path such as `/m/desk?focus=daily` (default `/`) |
+| `netdeck setup [--autostart \| --no-autostart]` | Create both app menu entries and, if chosen, the autostart entry |
 | `netdeck serve` | Run the server in the foreground (logs to the console) |
 | `netdeck stop` | Stop the running server cleanly |
 | `netdeck update [--yes]` | Install the latest release from GitHub (`--yes`: do not ask) |
@@ -428,7 +430,30 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
 
 ## Desk notes and tasks
 
-Open **Desk** from the sidebar or press Alt+6. **Neue Notiz** (Alt+N) opens an empty
+Open **Desk** from the sidebar or press Alt+6. The dashboard shows today’s
+note and active projects with progress by phase. **Fokus** lists starred
+open tasks. **Nachfassen** highlights follow-ups due today or earlier.
+**Liegengeblieben** lists unfinished work untouched for at least 14 days,
+excluding future follow-ups and daily notes. **Zuletzt bearbeitet** lists
+the ten most recently edited notes and task notes. Each section remembers
+whether you collapsed it. Start shows the open, focused and due counts.
+
+Press Alt+Q anywhere in netdeck to write in today’s **Tagesnotiz**.
+In any Desk note body, Alt+Z inserts the local time at the start of the
+current line or updates an existing HH:MM prefix. In daily notes a leading
+time such as `08:15 ` appears in the margin. Use the arrows to change days.
+An open editor stays on its date past midnight. Empty days take no space.
+Clearing the text deletes the entry. Daily notes show up in search, in the
+**Tagesnotizen** filter and, for checkboxes, in Tasks under **Ohne Kunde**.
+
+Run `netdeck setup` to add **netdeck Tagesnotiz** to the app menu. On Windows,
+open the shortcut’s Properties and set the Shortcut key if desired. No global
+hotkey is assigned by default. Avoid Ctrl+Alt+letter combinations that overlap
+with AltGr on Swiss keyboards.
+
+### Notes
+
+**Neue Notiz** (Alt+N) opens an empty
 note; it is stored with the first change and then saves itself while you type
 (the header shows Gespeichert, Speichert … or Nicht gespeichert). Notes are
 Markdown: headings, lists, checkboxes, code, tables and links render on all

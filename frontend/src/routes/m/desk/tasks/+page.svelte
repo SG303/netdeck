@@ -154,6 +154,10 @@
 
 	function open(item: Item) {
 		if (list) sessionStorage.setItem(SCROLL, String(list.scrollTop));
+		if (!item.task && item.host.date) {
+			void goto(`/m/desk?day=${item.host.date}&line=${item.row.line}&from=tasks`);
+			return;
+		}
 		const target =
 			item.task && item.row.kind === 'task'
 				? `/m/desk/note/${item.task.id}?from=tasks`
@@ -311,7 +315,7 @@
 				<Icon name="copy" />Notiz kopieren
 			</button>
 		{/if}
-		<a class="btn" href="/m/desk/note/{group.entry.id}?from=tasks"><Icon name="external" />Zur Notiz</a>
+		<a class="btn" href={group.entry.date ? `/m/desk?day=${group.entry.date}&from=tasks` : `/m/desk/note/${group.entry.id}?from=tasks`}><Icon name="external" />Zur Notiz</a>
 	</div>
 {/snippet}
 

@@ -271,7 +271,7 @@ def create_desktop_entry(path: Path, arguments: list[str], description: str) -> 
     lines = [
         "[Desktop Entry]",
         "Type=Application",
-        "Name=netdeck",
+        "Name=netdeck Tagesnotiz" if path.name == "netdeck-daily.desktop" else "Name=netdeck",
         f"Comment={description}",
         f"Exec={command}",
         "Terminal=false",
@@ -312,6 +312,11 @@ def setup(autostart: bool) -> list[Path]:
     menu = programs_dir() / _entry_name()
     create_entry(menu, ["-m", "netdeck"], "netdeck öffnen")
     created.append(menu)
+    daily = programs_dir() / (
+        "netdeck Tagesnotiz.lnk" if sys.platform == "win32" else "netdeck-daily.desktop"
+    )
+    create_entry(daily, ["-m", "netdeck", "open", "/m/desk?focus=daily"], "Tagesnotiz öffnen")
+    created.append(daily)
     set_autostart(autostart)
     if autostart:
         created.append(autostart_path())

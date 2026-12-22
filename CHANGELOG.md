@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Alt+Z inserts or updates the current line’s time in all Desk note editors.
+- Desk opens on a dashboard with daily notes, project progress, focused tasks,
+  follow-ups, stale work and recent notes. Alt+Q opens today’s note. Start shows
+  task counts and `netdeck setup` adds a daily note launcher on Windows and Linux.
+
 ## [0.9.1] - 2026-12-22
 
 ### Changed

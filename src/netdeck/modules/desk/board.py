@@ -19,7 +19,7 @@ LINE_CHANGED = "Notiz wurde geändert. Bitte neu laden."
 NO_TASK = "In dieser Zeile steht keine Aufgabe."
 
 
-def write_body(conn: sqlite3.Connection, row: sqlite3.Row, body: str) -> dict:
+def write_body(conn: sqlite3.Connection, row: sqlite3.Row | dict, body: str) -> dict:
     stamp = now()
     conn.execute(
         "UPDATE desk_entries SET body=?, revision=revision+1, modified=? WHERE id=?",

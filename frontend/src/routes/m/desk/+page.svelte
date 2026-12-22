@@ -1,365 +1,233 @@
 <script lang="ts">
-	// Notes list with search (issue #25, decisions 27 and 28). Becomes the
-	// "Notizen" view once the dashboard is the module home (stage 3).
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
-	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
-	import { setTitle } from '#lib/title.svelte.ts';
+	import { toast } from '#lib/toast.svelte.ts';
 	import DeskHeader from './DeskHeader.svelte';
-	import { changedAt } from './format';
-	import { KIND, STATUS, type DeskSettings, type ListItem, type Project } from './model';
+	import NoteEditor from './NoteEditor.svelte';
+	import { watchDashboard, type Dashboard, type Focus } from './dashboard';
+	import { changedAt, followUpLabel, isoDay, isDue } from './format';
+	import { CLIENT } from './model';
+	import { deskKeys } from './shortcuts.svelte';
 
-	let items = $state<ListItem[]>([]);
-	let hint = $state('');
-	let error = $state('');
-	let loaded = $state(false);
-	let q = $state('');
-	let kind = $state('');
-	let type = $state('');
-	let status = $state('');
-	let customer = $state('');
-	let project = $state('');
-	let types = $state<string[]>([]);
-	let customers = $state<string[]>([]);
-	let projects = $state<Project[]>([]);
-	let search = $state<HTMLInputElement>();
-	let sequence = 0;
-
-	async function load() {
-		const mine = ++sequence;
-		const params = new URLSearchParams({ q, kind, type, status, customer, project });
+	let data = $state.raw<Dashboard>();
+	let journal = $state<{
+		focus(line?: number): void;
+		changeLine(index: number, expected: string, insert: string): boolean | undefined;
+	}>();
+	// Keep the date fixed while typing, even across midnight.
+	const day = $derived.by(() => {
+		const requested = page.url.searchParams.get('day');
+		if (requested && !requested.startsWith('0000') && /^\d{4}-\d\d-\d\d$/.test(requested) && isoDay(new Date(requested + 'T12:00')) === requested) return requested;
+		return isoDay(new Date());
+	});
+	const date = $derived(new Date(day + 'T12:00'));
+	const dailyLink = $derived(page.url.searchParams.has('focus') || page.url.searchParams.has('day'));
+	const key = 'netdeck.desk.dashboard.';
+	function expanded(name: string) {
 		try {
-			const result = await api.get<{ items: ListItem[]; hint: string }>(`/api/m/desk/entries?${params}`);
-			if (mine !== sequence) return;
-			items = result.items;
-			hint = result.hint;
-			error = '';
-		} catch (e) {
-			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
-		} finally {
-			if (mine === sequence) loaded = true;
+			return localStorage.getItem(key + name) !== 'closed';
+		} catch {
+			return true;
 		}
 	}
-
-	async function loadChoices() {
-		const [settings, names, list] = await Promise.all([
-			api.get<DeskSettings>('/api/m/desk/settings'),
-			api.get<string[]>('/api/m/desk/customers'),
-			api.get<Project[]>('/api/m/desk/projects')
-		]);
-		types = settings.types;
-		customers = names;
-		projects = list;
+	let opened = $state<Record<string, boolean>>({});
+	function show(name: string, open: boolean) {
+		opened[name] = open;
+		try {
+			localStorage.setItem(key + name, open ? 'open' : 'closed');
+		} catch {
+			// Folding still works during this visit.
+		}
+	}
+	function move(offset: number) {
+		const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+		return `/m/desk?day=${isoDay(next)}`;
+	}
+	function focus(line?: number) {
+		show('Tagesnotiz', true);
+		void tick().then(() => journal?.focus(line));
 	}
 
-	function refresh() {
-		void load();
-		void loadChoices();
-	}
-
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	function typed() {
-		clearTimeout(timer);
-		timer = setTimeout(() => void load(), 200);
+	watchDashboard<Dashboard>(false, (snapshot) => (data = snapshot));
+	$effect(() => {
+		if (dailyLink && day) show('Tagesnotiz', true);
+	});
+	function today() {
+		const current = isoDay(new Date());
+		if (day === current) focus();
+		else void goto(`/m/desk?day=${current}&focus=daily`);
 	}
 
 	onMount(() => {
-		setTitle('Desk – netdeck');
-		refresh();
-		search?.focus();
-		const off = subscribe(['desk.changed', 'desk.settings'], refresh);
-		const offReconnect = onReconnect(refresh);
-		return () => {
-			clearTimeout(timer);
-			off();
-			offReconnect();
-		};
+		deskKeys.focusToday = today;
+		return () => { deskKeys.focusToday = undefined; };
 	});
 
-	const statuses = $derived(
-		kind === 'task' ? ['open', 'waiting', 'done'] : kind === 'note' ? ['active', 'closed'] : Object.keys(STATUS)
-	);
-	const filtered = $derived(Boolean(q || kind || type || status || customer || project));
-	const kindIcon = (item: ListItem) => (item.kind === 'task' ? 'check' : item.project ? 'folder' : 'note');
+	async function change(item: Focus, op: 'toggle' | 'star') {
+		const url = `/api/m/desk/entries/${item.entry.id}`;
+		try {
+			if (item.line === null) {
+				await api.patch(url + '/task', {
+					revision: item.entry.revision, client: CLIENT,
+					...(op === 'toggle' ? { done: true } : { starred: false })
+				});
+			} else if (item.entry.date === day) {
+				if (!journal?.changeLine(item.line, item.raw, item[op])) toast('Zeile geändert. Bitte zuerst speichern.');
+			} else {
+				await api.post(url + '/lines', { line: item.line, expected: item.raw, op, client: CLIENT });
+			}
+		} catch (error) {
+			toast(error instanceof ApiError ? error.message : 'Änderung fehlgeschlagen.');
+		}
+	}
 </script>
 
 <DeskHeader />
 
-<div class="page">
-	<div class="list">
-		<header class="top">
-			<h1>Notizen</h1>
-			{#if loaded && !hint}<span class="count">{items.length} {filtered ? 'Treffer' : 'Einträge'}</span>{/if}
-		</header>
+{#snippet heading(name: string, count?: number)}
+	<button type="button" class="heading" aria-expanded={opened[name] ?? expanded(name)}
+		onclick={() => show(name, !(opened[name] ?? expanded(name)))}>
+		<Icon name={(opened[name] ?? expanded(name)) ? 'chevron-down' : 'chevron-right'} />
+		{name}
+		{#if count !== undefined}<span>{count}</span>{:else}<span class="kbd">Alt+Q</span>{/if}
+	</button>
+{/snippet}
 
-		<label class="search">
-			<Icon name="search" />
-			<input
-				bind:this={search}
-				bind:value={q}
-				oninput={typed}
-				onkeydown={(e) => e.key === 'Escape' && q && ((q = ''), void load())}
-				placeholder="Suchen: Titel, Text, Kunde, Ticket, IP …"
-				aria-label="Notizen durchsuchen"
-				spellcheck="false"
-			/>
-			{#if q}
-				<button
-					type="button"
-					class="btn sq"
-					aria-label="Suche leeren"
-					onclick={() => {
-						q = '';
-						void load();
-						search?.focus();
-					}}><Icon name="x" /></button
-				>
+<div class="split">
+	<div class="column">
+		<div class="bar">
+			{@render heading('Tagesnotiz')}
+			{#if page.url.searchParams.get('from') === 'tasks'}
+				<button class="btn" onclick={() => history.back()}>Zurück zu Tasks</button>
 			{/if}
-		</label>
-
-		<div class="filters">
-			<select class="input" bind:value={kind} onchange={() => ((status = ''), void load())} aria-label="Art">
-				<option value="">Notizen und Task-Notizen</option>
-				<option value="note">Notizen</option>
-				<option value="task">Task-Notizen</option>
-				<option value="daily">Tagesnotizen</option>
-			</select>
-			<select class="input" bind:value={type} onchange={load} aria-label="Typ">
-				<option value="">Alle Typen</option>
-				{#each types as name (name)}<option value={name}>{name}</option>{/each}
-			</select>
-			<select class="input" bind:value={status} onchange={load} aria-label="Status">
-				<option value="">Jeder Status</option>
-				{#each statuses as key (key)}<option value={key}>{STATUS[key]}</option>{/each}
-			</select>
-			<select class="input" bind:value={customer} onchange={load} aria-label="Kunde">
-				<option value="">Alle Kunden</option>
-				{#each customers as name (name)}<option value={name}>{name}</option>{/each}
-			</select>
-			<select class="input" bind:value={project} onchange={load} aria-label="Projekt">
-				<option value="">Alle Projekte</option>
-				{#each projects as p (p.id)}<option value={p.id}>{p.title}</option>{/each}
-			</select>
 		</div>
-
-		{#if error}
-			<p class="msg down" role="alert">{error}</p>
-		{:else if hint}
-			<p class="msg">{hint}</p>
-		{:else if loaded && !items.length}
-			<div class="empty">
-				{#if filtered}
-					<p>Keine Notiz passt zur Suche oder zu den Filtern.</p>
-				{:else}
-					<p>Noch keine Notizen. Lege die erste an, zum Beispiel für ein Kundengespräch.</p>
-					<a class="btn pri" href="/m/desk/note/new"><Icon name="note" />Neue Notiz</a>
+		<div class="daily" class:closed={!(opened.Tagesnotiz ?? expanded('Tagesnotiz'))}>
+			<div class="date">
+				<h1>{date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })} <span>{date.getFullYear()}</span></h1>
+				<a class="btn out sq" href={move(-1)} aria-label="Vorheriger Tag">‹</a>
+				<a class="btn out sq" href={move(1)} aria-label="Nächster Tag">›</a>
+				<button type="button" class="btn out" onclick={today}>Heute</button>
+			</div>
+			{#key day}
+				<NoteEditor bind:this={journal} id="daily" {day} />
+			{/key}
+		</div>
+		{#if data}
+			<section>
+				{@render heading('Aktive Projekte', data.projects.length)}
+				{#if opened['Aktive Projekte'] ?? expanded('Aktive Projekte')}
+					{#each data.projects as project (project.entry.id)}
+						<a class="project" href="/m/desk/note/{project.entry.id}">
+							<div class="row"><Icon name="folder" /><b>{project.entry.title || 'Ohne Titel'}</b>
+								<small>{project.entry.customer}</small><strong>{project.done} / {project.total}</strong></div>
+							<div class="phases">
+								{#each project.phases as phase, i (i)}
+									<div><small>{phase.name} <span>{phase.done} / {phase.total}</span></small>
+										<progress max={phase.total} value={phase.done} aria-label={phase.name}></progress></div>
+								{/each}
+							</div>
+						</a>
+					{:else}<p>Keine aktiven Projekte</p>{/each}
 				{/if}
-			</div>
-		{:else if items.length}
-			<div class="table" role="table" aria-label="Notizen">
-				<div class="head" role="row">
-					<span role="columnheader">Art</span>
-					<span role="columnheader">Kunde</span>
-					<span role="columnheader">Titel und Text</span>
-					<span role="columnheader">Status</span>
-					<span role="columnheader" class="tr">Geändert</span>
+			</section>
+		{/if}
+	</div>
+	<div class="rail">
+		{#if data}
+			<section>
+				<div class="bar">{@render heading('Fokus', data.focus.length)}<a href="/m/desk/tasks?sel=focus">Zu Tasks ›</a></div>
+				{#if opened.Fokus ?? expanded('Fokus')}
+					{#each data.focus as item (`${item.entry.id}:${item.line}`)}
+						{@const entry = item.entry}
+						<div class="row task">
+							<input type="checkbox" aria-label="Erledigt: {item.text}" onchange={(event) => {
+								event.currentTarget.checked = false;
+								void change(item, 'toggle');
+							}} />
+							<a href={entry.date ? `/m/desk?day=${entry.date}&line=${item.line}` : `/m/desk/note/${entry.id}${item.line === null ? '' : '?line=' + item.line}`}
+								onclick={(event) => {
+									if (entry.date === day && item.line !== null) {
+										event.preventDefault();
+										focus(item.line);
+									}
+								}}>
+								{item.text}
+								<small>{[entry.customer, item.line !== null && entry.title, item.line !== null && item.phase !== 'Allgemein' && item.phase, entry.ticket].filter(Boolean).join(' · ')}</small>
+							</a>
+							<button class="btn sq star" aria-label="Aus Fokus entfernen: {item.text}" onclick={() => change(item, 'star')}><Icon name="star" /></button>
+						</div>
+					{:else}<p>Mit dem Stern in Tasks setzt du deinen Fokus.</p>{/each}
+				{/if}
+			</section>
+			<section>
+				<div class="bar">{@render heading('Nachfassen', data.waiting.length)}
+					{#if data.counts.due}<a class="warnc" href="/m/desk/tasks?sel=follow">{data.counts.due} fällig</a>{/if}
 				</div>
-				{#each items as item (item.id)}
-					<a class="row" role="row" href="/m/desk/note/{item.id}">
-						<span class="kind" role="cell"><Icon name={kindIcon(item)} />{KIND[item.kind]}</span>
-						<span role="cell">{#if item.customer}<span class="tag">{item.customer}</span>{/if}</span>
-						<span class="main" role="cell">
-							<span class="title">
-								<b>
-									{#if item.title_marks.length}
-										{#each item.title_marks as seg, i (i)}{#if seg.hit}<mark>{seg.text}</mark>{:else}{seg.text}{/if}{/each}
-									{:else}{item.title}{/if}
-								</b>
-								{#if item.ticket || item.type}<span class="ticket">{item.ticket || item.type}</span>{/if}
-							</span>
-							{#if item.excerpt.length}
-								<span class="excerpt">
-									{#each item.excerpt as seg, i (i)}{#if seg.hit}<mark>{seg.text}</mark>{:else}{seg.text}{/if}{/each}
-								</span>
-							{/if}
-						</span>
-						<span class="status" class:done={item.status === 'closed' || item.status === 'done'} role="cell">
-							<Icon name={item.status === 'closed' || item.status === 'done' ? 'check' : 'activity'} />{STATUS[item.status] ?? ''}
-						</span>
-						<span class="when tr" role="cell">{changedAt(item.modified)}</span>
-					</a>
-				{/each}
-			</div>
+				{#if opened.Nachfassen ?? expanded('Nachfassen')}
+					{#each data.waiting as item (item.id)}
+						<a class="row" href="/m/desk/note/{item.id}">
+							<b>{item.title}</b><small>{item.customer}</small>
+							<span class:warnc={isDue(item.follow_up)}>{item.follow_up ? followUpLabel(item.follow_up) : 'Ohne Datum'}</span>
+						</a>
+					{:else}<p>Keine wartenden Tasks</p>{/each}
+				{/if}
+			</section>
+			{#each ['Liegengeblieben', 'Zuletzt bearbeitet'] as name (name)}
+				{@const items = name === 'Liegengeblieben' ? data.stale : data.recent}
+				<section>
+					{@render heading(name, items.length)}
+					{#if opened[name] ?? expanded(name)}
+						{#each items as item (item.id)}
+							<a class="row" href="/m/desk/note/{item.id}">
+								<b>{item.title || 'Ohne Titel'}</b><small>{item.customer}</small>
+								<small>{'days' in item && typeof item.days === 'number' ? `${item.days} Tage` : changedAt(item.modified)}</small>
+							</a>
+						{:else}<p>{name === 'Liegengeblieben' ? 'Keine seit 14 Tagen offenen Einträge' : 'Noch keine Einträge'}</p>{/each}
+					{/if}
+				</section>
+			{/each}
 		{/if}
 	</div>
 </div>
 
 <style>
-	.list {
-		padding: 28px 28px 60px;
-	}
-	.top {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-		margin-bottom: 16px;
-	}
-	.count {
-		color: var(--t3);
-	}
-	.search {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		height: 38px;
-		padding: 0 6px 0 12px;
-		background: var(--field);
-		border: 1px solid var(--line-strong);
-		border-radius: 8px;
-		color: var(--t3);
-	}
-	.search:focus-within {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
-	}
-	.search input {
-		flex: 1;
-		min-width: 0;
-		height: 100%;
-		border: 0;
-		outline: 0;
-		background: none;
-		font-size: 14px;
-		color: var(--t1);
-	}
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 12px 0 18px;
-	}
-	.filters select {
-		width: auto;
-		max-width: 220px;
-	}
-	.msg {
-		color: var(--t2);
-		padding: 18px 0;
-	}
-	.empty {
-		padding: 48px 0;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 14px;
-		color: var(--t2);
-	}
-	.table {
-		margin: 0 -28px;
-		border-top: 1px solid var(--line);
-	}
-	.head,
-	.row {
-		display: grid;
-		grid-template-columns: 130px 90px minmax(0, 1fr) 140px 110px;
-		gap: 16px;
-		align-items: center;
-		padding: 0 28px;
-	}
-	.head {
-		height: 34px;
-		color: var(--t3);
-		font-size: 12px;
-		border-bottom: 1px solid var(--line);
-	}
-	.row {
-		min-height: 64px;
-		padding-block: 12px;
-		border-bottom: 1px solid var(--line);
-	}
-	.row:hover {
-		background: var(--hover);
-	}
-	.row:focus-visible {
-		outline-offset: -2px;
-		border-radius: 0;
-	}
-	.kind,
-	.status {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		color: var(--t2);
-	}
-	.status :global(.i) {
-		color: var(--up);
-	}
-	.status.done :global(.i) {
-		color: var(--t3);
-	}
-	.tag {
-		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-		color: var(--t2);
-		border: 1px solid var(--line-strong);
-		border-radius: 4px;
-		padding: 1px 5px;
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		min-width: 0;
-	}
-	.title {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-		min-width: 0;
-	}
-	.title b {
-		font-weight: 600;
-		font-size: 14px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.ticket {
-		color: var(--t3);
-		font-size: 12px;
-		white-space: nowrap;
-	}
-	.excerpt {
-		color: var(--t2);
-		line-height: 1.5;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	mark {
-		background: color-mix(in srgb, var(--warn) 26%, transparent);
-		color: var(--t1);
-		border-radius: 2px;
-	}
-	.when {
-		color: var(--t2);
-		white-space: nowrap;
-	}
-	@media (max-width: 900px) {
-		.head {
-			display: none;
-		}
-		.row {
-			grid-template-columns: minmax(0, 1fr) auto;
-		}
-		.kind,
-		.row > span:nth-child(2),
-		.status {
-			display: none;
-		}
+	.split { display: grid; grid-template-columns: 59% 1fr; min-height: 0; flex: 1; }
+	.column, .rail { min-width: 0; overflow: auto; padding: 4px 32px 20px; }
+	.column { display: flex; flex-direction: column; }
+	.rail { padding-inline: 24px; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--chrome) 30%, var(--surface)); }
+	.daily { flex: 1; min-height: 310px; display: flex; flex-direction: column; }
+	.closed { display: none; }
+	.date, .row, .heading, .bar, small { display: flex; align-items: center; gap: 10px; }
+	.date { margin-top: 5px; gap: 5px; flex-wrap: wrap; }
+	h1 { margin-right: auto; font-size: 22px; letter-spacing: -.025em; }
+	h1 span { font-weight: 400; color: var(--t3); }
+	.date .sq { font-size: 21px; }
+	section { border-top: 1px solid var(--line); padding-bottom: 14px; }
+	.rail section:first-child { border: 0; }
+	.heading { min-height: 48px; font-weight: 600; font-size: 14px; gap: 8px; }
+	.heading :global(.i), .heading span, small, p, .bar a { color: var(--t2); font-size: 12px; font-weight: 400; }
+	.bar { justify-content: space-between; }
+	p { margin: 0 0 8px; }
+	.row { min-height: 34px; padding: 5px 0; }
+	.row b, .task a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; }
+	.row small { max-width: 40%; overflow: hidden; white-space: nowrap; }
+	.task { min-height: 54px; }
+	.task small { margin-top: 4px; max-width: 100%; }
+	.task input { accent-color: var(--accent); }
+	.star :global(.i) { fill: currentColor; color: var(--warn); }
+	a:hover, .heading:hover { color: var(--accent); }
+	.bar .warnc { color: var(--warn); }
+	.project { display: block; padding-bottom: 10px; }
+	.project b { font-weight: 550; }
+	.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+	.phases small { justify-content: space-between; }
+	progress { width: 100%; height: 6px; accent-color: var(--accent); }
+	@media (max-width: 1050px) {
+		.split { display: block; overflow: auto; }
+		.column, .rail { padding-inline: 16px; overflow: visible; }
+		.daily { flex: none; height: 52vh; }
 	}
 </style>

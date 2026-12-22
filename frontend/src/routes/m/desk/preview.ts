@@ -11,6 +11,7 @@ import {
 	type ViewUpdate
 } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { leadingTime } from './format';
 import { imageSource, linkTarget } from './policy';
 
 /** Width of one list level in pixels; the text of an item always starts at level * INDENT. */
@@ -139,7 +140,7 @@ function listLevel(node: SyntaxNode): number {
 	return level;
 }
 
-function decorate(view: EditorView, active: Set<number>): DecorationSet {
+function decorate(view: EditorView, active: Set<number>, daily: boolean): DecorationSet {
 	const { doc } = view.state;
 	const { from: start, to: end } = view.viewport;
 	const out: Range<Decoration>[] = [];
@@ -181,6 +182,16 @@ function decorate(view: EditorView, active: Set<number>): DecorationSet {
 			add(Decoration.replace({ widget }), from, to);
 		}
 	};
+
+	// Align leading times in the journal margin without changing the Markdown.
+	if (daily) {
+		for (let n = doc.lineAt(start).number; n <= doc.lineAt(end).number; n++) {
+			const line = doc.line(n);
+			if (leadingTime.test(line.text) && line.length > 5) {
+				add(Decoration.mark({ class: 'cm-time' }), line.from, line.from + 6);
+			}
+		}
+	}
 
 	syntaxTree(view.state).iterate({
 		from: start,
@@ -329,7 +340,7 @@ function decorate(view: EditorView, active: Set<number>): DecorationSet {
 
 const released = StateEffect.define<null>();
 
-export function livePreview(openLink: (target: string) => void): Extension {
+export function livePreview(openLink: (target: string) => void, daily = false): Extension {
 	const linkAt = (event: MouseEvent) => {
 		const el = event.target instanceof Element ? event.target.closest('.cm-link') : null;
 		if (!(el instanceof HTMLElement) || event.button !== 0) return null;
@@ -346,7 +357,7 @@ export function livePreview(openLink: (target: string) => void): Extension {
 
 			constructor(readonly view: EditorView) {
 				this.active = activeLines(view);
-				this.decorations = decorate(view, this.active);
+				this.decorations = decorate(view, this.active, daily);
 				window.addEventListener('mouseup', this.release);
 				window.addEventListener('dragend', this.release);
 			}
@@ -369,7 +380,7 @@ export function livePreview(openLink: (target: string) => void): Extension {
 					return;
 				}
 				if (!this.pressed || update.docChanged) this.active = activeLines(update.view);
-				this.decorations = decorate(update.view, this.active);
+				this.decorations = decorate(update.view, this.active, daily);
 			}
 			destroy() {
 				window.removeEventListener('mouseup', this.release);

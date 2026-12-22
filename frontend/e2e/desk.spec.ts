@@ -44,6 +44,7 @@ async function sendImage(page: Page, type: 'paste' | 'drop', bytes: Buffer, mime
 
 test('a new note is stored on its first edit, found and kept after a reload', async ({ page, guard }) => {
 	await page.goto('/m/desk');
+	await page.getByRole('link', { name: 'Notizen' }).click();
 	await expect(page.getByText('Noch keine Notizen')).toBeVisible();
 	await page.getByRole('link', { name: 'Neue Notiz' }).first().click();
 	await expect(page).toHaveURL(/\/m\/desk\/note\/new$/);
@@ -207,7 +208,7 @@ test('fields, customer suggestions, project membership and delete', async ({ pag
 	await page.getByRole('menuitem', { name: 'Löschen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Notiz löschen?' });
 	await dialog.getByRole('button', { name: 'Löschen' }).click();
-	await expect(page).toHaveURL(/\/m\/desk$/);
+	await expect(page).toHaveURL(/\/m\/desk\/notes$/);
 	expect((await page.request.get(`${API}/entries/${project.id}`)).status()).toBe(404);
 	expect((await load(page, id)).in_project).toBeNull();
 	await expect(page.getByRole('row').filter({ hasText: 'Call Betrieb' })).toBeVisible();
