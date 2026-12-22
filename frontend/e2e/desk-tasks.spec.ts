@@ -38,7 +38,9 @@ test('a project note shows its tasks per phase; check-off and star change one li
 	await task(page, 'Portplan').getByRole('checkbox').click(); // the server's answer sets the box
 	await expect.poll(() => stored(page, note.id)).toBe(LIFECYCLE.replace('- [ ] Portplan', '- [x] Portplan'));
 	await expect(task(page, 'Portplan')).toHaveCount(0); // done tasks are hidden
-	await page.getByLabel('Erledigte einblenden').check();
+	await page.getByRole('button', { name: 'Einblenden' }).click();
+	await page.getByRole('menuitemcheckbox', { name: 'Erledigte Tasks' }).click();
+	await page.keyboard.press('Escape');
 	await expect(task(page, 'Portplan').getByRole('checkbox')).toBeChecked();
 
 	await task(page, 'Uplinks').getByRole('button', { name: 'Fokus: Uplinks' }).click();

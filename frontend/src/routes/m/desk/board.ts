@@ -39,11 +39,16 @@ export interface Group {
 
 export const NO_CUSTOMER = 'Ohne Kunde';
 
+const byCustomer = (a: string, b: string) =>
+	a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, 'de', { sensitivity: 'base' });
+
 export function entryTitle(entry: BoardEntry): string {
 	if (entry.kind !== 'daily' || !entry.date) return entry.title;
 	const [y, m, d] = entry.date.split('-');
 	return `Tagesnotiz ${d}.${m}.${y}`;
 }
+
+const customerOf = (item: Item) => (item.task ?? item.host).customer || NO_CUSTOMER;
 
 /** Projects whose grouping is shown: active notes with the project switch on (decision 3a). */
 function shownProject(entries: Map<string, BoardEntry>, id: string | null): BoardEntry | null {
@@ -54,6 +59,8 @@ function shownProject(entries: Map<string, BoardEntry>, id: string | null): Boar
 export class Arrangement {
 	readonly entries: Map<string, BoardEntry>;
 	readonly items: Item[];
+	/** Customers to choose from: the other filters apply, the chosen customer stays listed. */
+	readonly customers: string[];
 	private readonly byHost = new Map<string, Item[]>();
 	private panelRows?: ReturnType<Arrangement['arrangePanel']>;
 
@@ -64,14 +71,17 @@ export class Arrangement {
 		this.entries = new Map(board.entries.map((e) => [e.id, e]));
 		const own = new Map<string, Item[]>();
 		const top: Item[] = [];
+		const customers = new Set(filters.customer ? [filters.customer] : []);
 		for (const row of board.rows) {
 			const item = this.item(row);
 			if (!item) continue;
+			if (this.matches(item)) customers.add(customerOf(item));
 			const parent = this.entries.get(row.entry);
 			if (row.kind === 'line' && parent?.kind === 'task') {
 				own.set(row.entry, [...(own.get(row.entry) ?? []), item]);
 			} else top.push(item);
 		}
+		this.customers = [...customers].sort(byCustomer);
 		for (const item of top) if (item.task) item.children = (own.get(item.task.id) ?? []).filter((c) => this.visible(c));
 		this.items = top.filter((item) => this.visible(item) || item.children.length > 0);
 		for (const item of this.items) {
@@ -93,11 +103,14 @@ export class Arrangement {
 	}
 
 	private visible(item: Item): boolean {
+		return this.matches(item) && (!this.filters.customer || customerOf(item) === this.filters.customer);
+	}
+
+	/** All filters except the customer. */
+	private matches(item: Item): boolean {
 		const f = this.filters;
 		if (item.done && !f.done) return false;
 		if (f.focus && !item.starred) return false;
-		const source = item.task ?? item.host;
-		if (f.customer && (source.customer || NO_CUSTOMER) !== f.customer) return false;
 		if (f.type && item.host.type !== f.type) return false;
 		if (f.kind && (item.task ? 'task' : item.host.kind) !== f.kind) return false;
 		return true;
@@ -159,9 +172,7 @@ export class Arrangement {
 			groups.set(customer, rows);
 		}
 		return [...groups.entries()]
-			.sort(([a], [b]) =>
-				a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, 'de', { sensitivity: 'base' })
-			)
+			.sort(([a], [b]) => byCustomer(a, b))
 			.map(([customer, entries]) => ({
 				customer,
 				entries,

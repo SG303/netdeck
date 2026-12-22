@@ -69,6 +69,13 @@ export interface DeskSettings {
 
 export const KIND: Record<Kind, string> = { note: 'Notiz', task: 'Task-Notiz', daily: 'Tagesnotiz' };
 
+/** Filter choices for the kind of an entry. */
+export const KINDS = [
+	{ value: 'note', label: 'Notizen' },
+	{ value: 'task', label: 'Task-Notizen' },
+	{ value: 'daily', label: 'Tagesnotizen' }
+];
+
 export const STATUS: Record<string, string> = {
 	active: 'Aktiv',
 	closed: 'Abgeschlossen',

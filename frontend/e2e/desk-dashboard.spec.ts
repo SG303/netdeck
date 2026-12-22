@@ -110,3 +110,104 @@ test('Alt+Z inserts and updates local time in all Desk editors', async ({ page }
 	}
 	await setVim(page, false);
 });
+
+test('the right column lists all tasks and works with the open daily note', async ({ page }) => {
+	const note = await create(page, { title: 'Standort', customer: 'Beispiel AG', body: '- [ ] Patchen' });
+	await create(page, { kind: 'task', title: 'Rückruf', customer: 'Testkunde' });
+	await page.goto('/m/desk');
+	const journal = page.getByRole('textbox', { name: 'Tagesnotiz' });
+	const rail = page.locator('.rail');
+	const row = (text: string) => rail.getByRole('button', { name: text, exact: true });
+	await expect(rail.getByRole('button', { name: /^Liegengeblieben/ })).toBeVisible();
+	await rail.getByRole('button', { name: /^Alle Tasks/ }).click();
+	await expect(rail.getByRole('button', { name: /^Liegengeblieben/ })).toHaveCount(0);
+	await expect(page.getByRole('complementary', { name: 'Auswahl' })).toHaveCount(0);
+	await expect(row('Patchen')).toBeVisible();
+
+	// Tick, star and promote lines of the open note while it has unsaved text.
+	await journal.focus();
+	await page.keyboard.insertText('- [ ] Tagestask\n- [ ] Anruf');
+	await saved(page);
+	await expect(row('Tagestask')).toBeVisible();
+	await page.keyboard.press('Control+End');
+	await page.keyboard.insertText('\nNoch nicht gespeichert');
+	await rail.getByRole('checkbox', { name: 'Erledigt: Tagestask' }).click();
+	await expect(row('Tagestask')).toHaveCount(0);
+	await expect(journal.getByRole('checkbox').first()).toBeChecked();
+	await expect(journal).toContainText('Noch nicht gespeichert');
+	await rail.getByRole('button', { name: 'Weitere Aktionen: Anruf' }).click();
+	await page.getByRole('menuitem', { name: 'Als Task-Notiz anlegen' }).click();
+	const day = new Date();
+	const iso = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+	const body = async () => ((await (await page.request.get(`${API}/daily/${iso}`)).json()) as { body: string }).body;
+	await expect.poll(body).toMatch(/^- \[x\] Tagestask\n.*\[Anruf\]\(desk:.*\)\nNoch nicht gespeichert$/);
+	await journal.focus();
+	await page.keyboard.press('Control+End');
+	await page.keyboard.insertText('\n- [ ] Danach');
+	await saved(page);
+	await expect.poll(body).toMatch(/\[Anruf\]\(desk:.*\)\nNoch nicht gespeichert\n- \[ \] Danach$/);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+
+	// A task of the open note jumps to its line, other tasks open their note.
+	await row('Danach').click();
+	await expect(journal).toBeFocused();
+	await expect(page.locator('.cm-flash')).toContainText('Danach');
+	// The menu keeps all customers, so one filter changes directly to another.
+	const customer = rail.getByLabel('Kunde', { exact: true });
+	await customer.selectOption('Testkunde');
+	await expect(row('Patchen')).toHaveCount(0);
+	await customer.selectOption('Beispiel AG');
+	await expect(row('Rückruf')).toHaveCount(0);
+	await row('Patchen').click();
+	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${note.id}`));
+	await page.getByRole('button', { name: 'Zurück zu Tasks' }).click();
+	await expect(row('Rückruf')).toBeVisible(); // the tab is remembered
+	await rail.getByRole('button', { name: 'Übersicht' }).click();
+	await expect(rail.getByRole('button', { name: /^Liegengeblieben/ })).toBeVisible();
+});
+
+test('the right column resizes by dragging and keyboard, persists and resets', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/m/desk');
+	const rail = page.locator('.rail');
+	const width = async () => (await rail.boundingBox())!.width;
+	const grip = page.getByRole('separator', { name: 'Breite des rechten Bereichs' });
+	const initial = await width();
+	const drag = async (offset: number) => {
+		const box = (await grip.boundingBox())!;
+		await page.mouse.move(box.x, 400);
+		await page.mouse.down();
+		await page.mouse.move(box.x + offset, 400, { steps: 4 });
+		await page.mouse.up();
+	};
+	await drag(-120);
+	expect(Math.abs((await width()) - initial - 120)).toBeLessThan(4);
+	const wide = await width();
+	await page.reload();
+	await grip.waitFor();
+	expect(Math.abs((await width()) - wide)).toBeLessThan(1);
+	await drag(1000);
+	expect(Math.abs((await width()) - 280)).toBeLessThan(2);
+	await grip.focus();
+	await page.keyboard.press('ArrowLeft');
+	expect(await width()).toBeGreaterThan(295);
+	await grip.dblclick();
+	expect(Math.abs((await width()) - initial)).toBeLessThan(1);
+});
+
+test('the notes list filters by customer and kind', async ({ page }) => {
+	await create(page, { title: 'Filter A', customer: 'Kunde A' });
+	await create(page, { kind: 'task', title: 'Filter B', customer: 'Kunde A' });
+	await create(page, { title: 'Filter C', customer: 'Kunde C' });
+	await page.goto('/m/desk/notes');
+	const row = (text: string) => page.getByRole('row').filter({ hasText: text });
+	await expect(row('Filter C')).toBeVisible();
+	await page.getByLabel('Kunde', { exact: true }).selectOption('Kunde A');
+	await expect(row('Filter C')).toHaveCount(0);
+	await expect(row('Filter B')).toBeVisible();
+	await page.getByLabel('Status', { exact: true }).selectOption('active');
+	await expect(row('Filter B')).toHaveCount(0);
+	await page.getByLabel('Art', { exact: true }).selectOption('task'); // resets the status
+	await expect(row('Filter B')).toBeVisible();
+	await expect(row('Filter A')).toHaveCount(0);
+});

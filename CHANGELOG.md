@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The right column of the Desk dashboard switches between **Übersicht** and
+  **Alle Tasks**, with the same tasks and filters as **Alle** in the Tasks view.
+- Drag the line between the dashboard columns to resize them. netdeck remembers
+  the width; a double click resets it.
+
+### Changed
+
+- Task and note filters fit on one compact line. **Einblenden** (slider icon) shows done
+  tasks and closed notes. Desk checkboxes are smaller and look the same in lists
+  and notes.
+- Desk comes first after Start and opens with Alt+2. Ping-Monitor, Bandbreitenrechner,
+  MAC-Abgleich and Bestandesaufnahme move back one place to Alt+3 through Alt+6.
+
+### Fixed
+
+- The customer filter in Tasks keeps listing all customers once one is chosen.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

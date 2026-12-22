@@ -165,7 +165,7 @@ as a "nicht gemessen" gap and never counted as up or down.
 
 ## MAC comparison
 
-Open **MAC-Abgleich** from the sidebar or press Alt+4. No device access or
+Open **MAC-Abgleich** from the sidebar or press Alt+5. No device access or
 credentials are needed. Use only the table output you intend to share with
 the local app.
 
@@ -228,7 +228,7 @@ override the defaults for a migration. Use PNG or JPEG logos up to 1 MB and
 
 ## Site assessments
 
-Open **Bestandesaufnahme** from the home page or press Alt+5. Start a project
+Open **Bestandesaufnahme** from the home page or press Alt+6. Start a project
 with **Neue Aufnahme**. The 15 templates include a short first interview and
 a WLAN measurement brief. **Umfang** lets you choose topics, set a depth per
 topic, select current and target platforms and include or hide individual
@@ -430,13 +430,18 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
 
 ## Desk notes and tasks
 
-Open **Desk** from the sidebar or press Alt+6. The dashboard shows today’s
+Open **Desk** from the sidebar or press Alt+2. The dashboard shows today’s
 note and active projects with progress by phase. **Fokus** lists starred
 open tasks. **Nachfassen** highlights follow-ups due today or earlier.
 **Liegengeblieben** lists unfinished work untouched for at least 14 days,
 excluding future follow-ups and daily notes. **Zuletzt bearbeitet** lists
 the ten most recently edited notes and task notes. Each section remembers
 whether you collapsed it. Start shows the open, focused and due counts.
+
+The right column switches between **Übersicht** with these lists and
+**Alle Tasks** with the same tasks and filters as **Alle** in the Tasks view.
+Drag the line between the columns to resize them; netdeck remembers the width
+and the selected tab. A double click resets the width.
 
 Press Alt+Q anywhere in netdeck to write in today’s **Tagesnotiz**.
 In any Desk note body, Alt+Z inserts the local time at the start of the

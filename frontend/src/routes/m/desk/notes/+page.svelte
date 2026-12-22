@@ -7,7 +7,8 @@
 	import { setTitle } from '#lib/title.svelte.ts';
 	import DeskHeader from '../DeskHeader.svelte';
 	import { changedAt } from '../format';
-	import { KIND, STATUS, type DeskSettings, type ListItem, type Project } from '../model';
+	import { KIND, KINDS, STATUS, type DeskSettings, type ListItem, type Project } from '../model';
+	import Pick from '../Pick.svelte';
 
 	let items = $state<ListItem[]>([]);
 	let hint = $state('');
@@ -118,28 +119,17 @@
 		</label>
 
 		<div class="filters">
-			<select class="input" bind:value={kind} onchange={() => ((status = ''), void load())} aria-label="Art">
-				<option value="">{q.trim() ? 'Alle Arten' : 'Notizen und Task-Notizen'}</option>
-				<option value="note">Notizen</option>
-				<option value="task">Task-Notizen</option>
-				<option value="daily">Tagesnotizen</option>
-			</select>
-			<select class="input" bind:value={type} onchange={load} aria-label="Typ">
-				<option value="">Alle Typen</option>
-				{#each types as name (name)}<option value={name}>{name}</option>{/each}
-			</select>
-			<select class="input" bind:value={status} onchange={load} aria-label="Status">
-				<option value="">Jeder Status</option>
-				{#each statuses as key (key)}<option value={key}>{STATUS[key]}</option>{/each}
-			</select>
-			<select class="input" bind:value={customer} onchange={load} aria-label="Kunde">
-				<option value="">Alle Kunden</option>
-				{#each customers as name (name)}<option value={name}>{name}</option>{/each}
-			</select>
-			<select class="input" bind:value={project} onchange={load} aria-label="Projekt">
-				<option value="">Alle Projekte</option>
-				{#each projects as p (p.id)}<option value={p.id}>{p.title}</option>{/each}
-			</select>
+			<Pick
+				label="Art"
+				all={q.trim() ? 'Alle Arten' : 'Notizen und Task-Notizen'}
+				options={KINDS}
+				bind:value={kind}
+				onchange={() => ((status = ''), void load())}
+			/>
+			<Pick label="Typ" all="Alle Typen" options={types.map((name) => ({ value: name, label: name }))} bind:value={type} onchange={load} />
+			<Pick label="Status" all="Jeder Status" options={statuses.map((key) => ({ value: key, label: STATUS[key] }))} bind:value={status} onchange={load} />
+			<Pick label="Kunde" all="Alle Kunden" options={customers.map((name) => ({ value: name, label: name }))} bind:value={customer} onchange={load} />
+			<Pick label="Projekt" all="Alle Projekte" options={projects.map((p) => ({ value: p.id, label: p.title }))} bind:value={project} onchange={load} />
 		</div>
 
 		{#if error}
@@ -235,12 +225,8 @@
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
-		margin: 12px 0 18px;
-	}
-	.filters select {
-		width: auto;
-		max-width: 220px;
+		gap: 4px;
+		margin: 10px 0 14px;
 	}
 	.msg {
 		color: var(--t2);

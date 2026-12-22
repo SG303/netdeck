@@ -43,11 +43,11 @@ test('start page lists exactly the five tools without CSP violations', async ({ 
 	await page.goto('/');
 	const tools = page.locator('section', { hasText: 'Werkzeuge' }).locator('a.lrow');
 	await expect(tools).toHaveCount(5);
-	await expect(tools.nth(0)).toContainText('Ping-Monitor');
-	await expect(tools.nth(1)).toContainText('Bandbreitenrechner');
-	await expect(tools.nth(2)).toContainText('MAC-Abgleich');
-	await expect(tools.nth(3)).toContainText('Bestandesaufnahme');
-	await expect(tools.nth(4)).toContainText('Desk');
+	await expect(tools.nth(0)).toContainText('Desk');
+	await expect(tools.nth(1)).toContainText('Ping-Monitor');
+	await expect(tools.nth(2)).toContainText('Bandbreitenrechner');
+	await expect(tools.nth(3)).toContainText('MAC-Abgleich');
+	await expect(tools.nth(4)).toContainText('Bestandesaufnahme');
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
 	expect(violations).toEqual([]);
@@ -58,7 +58,7 @@ test('the bandwidth calculator loads inside the shell', async ({ page }) => {
 	await page.goto('/settings');
 	await expect(page.getByRole('navigation').or(page.getByLabel('Navigation')).getByRole('link', { name: /Bandbreitenrechner/ })).toBeVisible();
 	await page.getByRole('radio', { name: 'Dunkel' }).click();
-	await page.keyboard.press('Alt+3');
+	await page.keyboard.press('Alt+4');
 	await expect(page).toHaveURL(/\/embed\/bandwidth$/);
 	const frame = page.frameLocator('iframe[title="Bandbreitenrechner"]');
 	await expect(page.locator('iframe')).toHaveAttribute('data-netdeck', 'dark');

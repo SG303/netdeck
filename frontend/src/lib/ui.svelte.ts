@@ -7,11 +7,16 @@ export const SIDEBAR_DEFAULT = 224;
 export const SIDEBAR_MIN = 180;
 export const SIDEBAR_MAX = 360;
 export const SIDEBAR_ICONS = 52;
+/** Share of the right column on the Desk dashboard in percent. */
+export const DESK_RAIL_DEFAULT = 41;
 
 interface UiState {
 	sidebarWidth: number;
 	sidebarIcons: boolean;
 	detailsOpen: boolean;
+	deskRail: number;
+	/** The right column shows all tasks instead of the overview. */
+	deskTasks: boolean;
 	theme: Theme;
 }
 
@@ -20,6 +25,8 @@ function load(): UiState {
 		sidebarWidth: SIDEBAR_DEFAULT,
 		sidebarIcons: false,
 		detailsOpen: true,
+		deskRail: DESK_RAIL_DEFAULT,
+		deskTasks: false,
 		theme: 'system'
 	};
 	try {

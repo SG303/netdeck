@@ -47,6 +47,7 @@
 <div class="task" class:done={item.done} class:nested>
 	<input
 		type="checkbox"
+		class="tick"
 		checked={item.done}
 		aria-label="Erledigt: {item.text}"
 		onchange={(e) => {
@@ -55,14 +56,16 @@
 		}}
 	/>
 	<button type="button" class="text" title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
-	{#if task?.status === 'waiting'}
-		<span class="badge" class:due>
-			<Icon name="clock" />Nachfassen{task.follow_up ? ` ${followUpLabel(task.follow_up).toLowerCase()}` : ''}
-		</span>
-	{/if}
-	{#if task && !compact}<span class="badge kind"><Icon name="check" />Task-Notiz</span>{/if}
-	{#if linkedProject}<span class="badge"><Icon name="folder" />{linkedProject}</span>{/if}
-	{#if context && where}<span class="where">{where}</span>{/if}
+	<span class="meta">
+		{#if task?.status === 'waiting'}
+			<span class="badge" class:due>
+				<Icon name="clock" />Nachfassen{task.follow_up ? ` ${followUpLabel(task.follow_up).toLowerCase()}` : ''}
+			</span>
+		{/if}
+		{#if task && !compact}<span class="badge kind"><Icon name="check" />Task-Notiz</span>{/if}
+		{#if linkedProject}<span class="badge"><Icon name="folder" />{linkedProject}</span>{/if}
+		{#if context && where}<span class="where">{where}</span>{/if}
+	</span>
 	{#if !compact}
 		<span class="tools">
 			{#if item.row.kind === 'line'}
@@ -119,14 +122,6 @@
 	}
 	.task.nested {
 		padding-left: 34px;
-	}
-	input {
-		width: 15px;
-		height: 15px;
-		margin: 0;
-		accent-color: var(--accent);
-		cursor: pointer;
-		flex: none;
 	}
 	.text {
 		flex: 1;
@@ -189,5 +184,26 @@
 	}
 	.star:hover {
 		color: var(--warn);
+	}
+	.meta {
+		display: contents;
+	}
+	/* Narrow dashboard column: details move below the text. */
+	@container tasks (max-width: 560px) {
+		.task {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			gap: 0 10px;
+		}
+		.meta {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 10px;
+			grid-area: 2 / 2;
+			min-width: 0;
+		}
+		.where {
+			max-width: 100%;
+		}
 	}
 </style>

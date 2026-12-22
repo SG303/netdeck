@@ -37,12 +37,8 @@ export const theme = EditorView.theme({
 	'.cm-li': { paddingLeft: 'var(--w)', textIndent: 'calc(-1 * var(--w))' },
 	'.cm-marker': { color: 'var(--t3)', paddingRight: '8px', boxSizing: 'border-box' },
 	'.cm-check': {
-		width: '15px',
-		height: '15px',
-		margin: '0 11px 0 0',
-		verticalAlign: '-2px',
-		accentColor: 'var(--accent)',
-		cursor: 'pointer'
+		margin: '0 12px 0 0',
+		verticalAlign: '-2px'
 	},
 	'.cm-done, .cm-done *': { color: 'var(--t3)', textDecoration: 'line-through' },
 	'.cm-strong': { fontWeight: '650' },

@@ -46,7 +46,7 @@ class Checkbox extends WidgetType {
 	toDOM(view: EditorView) {
 		const box = document.createElement('input');
 		box.type = 'checkbox';
-		box.className = 'cm-check';
+		box.className = 'cm-check tick';
 		box.checked = this.checked;
 		box.tabIndex = -1;
 		box.setAttribute('aria-label', 'Erledigt');
