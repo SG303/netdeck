@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import date, datetime
-from functools import lru_cache
+from functools import cache, lru_cache
 from typing import Annotated, Literal, NamedTuple
 
 from netaddr import OUI, NotRegisteredError
@@ -70,7 +70,7 @@ def vendor(prefix: str) -> str:
         return ""
 
 
-def stamp(t: datetime) -> str:
+def _stamp(t: datetime) -> str:
     return t.astimezone().strftime("%d.%m.%Y %H:%M:%S")
 
 
@@ -81,6 +81,8 @@ def locations(items: list[Observation]) -> str:
 
 
 def evaluate(plan: Plan) -> dict:
+    # A capture shares one time stamp across all its rows.
+    stamp = cache(_stamp)
     before = defaultdict(list)
     after = defaultdict(list)
     latest = defaultdict(list)

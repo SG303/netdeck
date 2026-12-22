@@ -150,3 +150,22 @@ def test_sleep_gap_resets_counters(client, fake_network):
     assert snap["gaps"][0]["reason"] == "sleep"
     assert 119 < snap["gaps"][0]["seconds"] < 121
     assert svc.runners[sid].epoch == 1
+
+
+def test_overview_keeps_counts_of_closed_sessions(client, fake_network):
+    fake_network.add("192.0.2.10")
+
+    def counts():
+        sessions = client.get("/api/m/ping/summary").json()["sessions"]
+        return {s["name"]: s["counts"] for s in sessions}
+
+    sid = create(client, "192.0.2.10 core\n192.0.2.11 edge", name="Alt")
+    client.post(f"/api/m/ping/sessions/{sid}/close", json={})
+    first = counts()["Alt"]
+    assert first["targets"] == 2
+    assert counts()["Alt"] == first == snapshot(client, sid)["counts"]
+    # SQLite reuses the id of a deleted session; its counts must not survive.
+    client.request("DELETE", f"/api/m/ping/sessions/{sid}", json={})
+    assert create(client, "192.0.2.10 core", name="Neu") == sid
+    client.post(f"/api/m/ping/sessions/{sid}/close", json={})
+    assert counts()["Neu"]["targets"] == 1

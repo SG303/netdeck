@@ -8,7 +8,6 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from netdeck.modules.ping.export import build_workbook
 from netdeck.modules.ping.monitor import DOWN_AFTER_MISSES, PingService
 from netdeck.modules.ping.parse import (
     MAX_ACTIVE_TARGETS,
@@ -139,11 +138,12 @@ def _load(svc: PingService, session_id: int):
 
 
 def _summary(svc: PingService, session: dict) -> dict:
-    _, _, _, report = _load(svc, session["id"])
-    return {
-        **_session_public(svc, session),
-        "counts": _counts(report),
-    }
+    counts = svc.closed_counts.get(session["id"])
+    if counts is None:
+        counts = _counts(_load(svc, session["id"])[3])
+        if session["status"] == "closed":
+            svc.closed_counts[session["id"]] = counts
+    return {**_session_public(svc, session), "counts": counts}
 
 
 def _session_public(svc: PingService, session: dict) -> dict:
@@ -362,12 +362,15 @@ async def delete_session(session_id: int, svc: Svc) -> dict:
     await svc.stop_session(session_id)
     with svc.core.db.write() as conn:
         conn.execute("DELETE FROM ping_sessions WHERE id = ?", (session_id,))
+    svc.closed_counts.pop(session_id, None)
     svc.core.broker.publish("ping.sessions", {"session": session_id, "deleted": True})
     return {"ok": True}
 
 
 @router.post("/sessions/{session_id}/export")
 async def export(session_id: int, svc: Svc) -> Response:
+    from netdeck.modules.ping.export import build_workbook  # loads openpyxl
+
     session, _, events, report = _load(svc, session_id)
     data = build_workbook(session, report, events)
     with svc.core.db.write() as conn:

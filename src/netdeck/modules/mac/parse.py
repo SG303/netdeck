@@ -30,6 +30,12 @@ COUNT = re.compile(
 INTERNAL = re.compile(
     r"(?i)^(?:cpu\d*|router|self|mgmt|switch|drop|discard|null0?|sup-eth\d+|vlan\d+)$"
 )
+KIND = re.compile(
+    r"(?i)dynamic|static|secure|self|system|igmp|primary|permanent|drop|auth(?:en)?|"
+    r"dot1x|mab|securestatic|securedynamic|sticky|cpu|router"
+)
+PORT = re.compile(r"[\w.:/-]{1,100}")
+SEPARATORS = str.maketrans("", "", ":.-")
 
 
 class Source(BaseModel):
@@ -68,7 +74,7 @@ class Parsed:
 
 
 def normalize(mac: str) -> str:
-    return bytes.fromhex(re.sub("[:.-]", "", mac)).hex(":").upper()
+    return bytes.fromhex(mac.translate(SEPARATORS)).hex(":").upper()
 
 
 def detect(text: str) -> str:
@@ -121,11 +127,7 @@ def fields(fmt: str, line: str, m: re.Match, columns: tuple[int, int, int]) -> t
     if fmt in ("ios", "nxos"):
         if not left:
             return right[1], right[2], right[0]
-        if len(right) < 2 or not re.fullmatch(
-            r"(?i)dynamic|static|secure|self|system|igmp|primary|permanent|drop|auth(?:en)?|"
-            r"dot1x|mab|securestatic|securedynamic|sticky|cpu|router",
-            right[0],
-        ):
+        if len(right) < 2 or not KIND.fullmatch(right[0]):
             raise ValueError
         if len(right) == 3 and right[1].endswith(","):
             raise ValueError
@@ -213,7 +215,7 @@ def parse(source: Source) -> Parsed:
                         raise ValueError
                     vlan = str(int(vlan))
                 if (not port and fmt not in ("list", "columns")) or (
-                    port and not re.fullmatch(r"[\w.:/-]{1,100}", port)
+                    port and not PORT.fullmatch(port)
                 ):
                     raise ValueError
                 if (

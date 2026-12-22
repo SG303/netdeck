@@ -57,6 +57,29 @@ def _sockets(cfg: Config) -> list[socket.socket]:
     return sockets
 
 
+def server_config(app):
+    import uvicorn
+    from uvicorn.protocols.http.auto import AutoHTTPProtocol
+
+    class Protocol(AutoHTTPProtocol):
+        def connection_made(self, transport) -> None:
+            # asyncio leaves TCP_NODELAY off here, so small answers would wait for
+            # a delayed ACK. On Windows only the connection itself can set it.
+            sock = transport.get_extra_info("socket")
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            super().connection_made(transport)
+
+    return uvicorn.Config(
+        app,
+        http=Protocol,
+        log_config=None,
+        access_log=False,
+        timeout_graceful_shutdown=3,
+        proxy_headers=False,
+        server_header=False,
+    )
+
+
 def serve(cfg: Config, open_browser: bool) -> int:
     import uvicorn
 
@@ -73,14 +96,6 @@ def serve(cfg: Config, open_browser: bool) -> int:
         log.error("Port %d is in use by another program: %s", cfg.port, exc)
         return 1
     app = create_app(cfg)
-    config = uvicorn.Config(
-        app,
-        log_config=None,
-        access_log=False,
-        timeout_graceful_shutdown=3,
-        proxy_headers=False,
-        server_header=False,
-    )
 
     class Server(uvicorn.Server):
         def handle_exit(self, sig, frame) -> None:
@@ -88,7 +103,7 @@ def serve(cfg: Config, open_browser: bool) -> int:
             app.state.broker.close()
             super().handle_exit(sig, frame)
 
-    server = Server(config)
+    server = Server(server_config(app))
     token = app.state.shutdown_token
 
     def request_exit() -> None:

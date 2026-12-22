@@ -91,6 +91,8 @@ class PingService:
     def __init__(self, core: Core) -> None:
         self.core = core
         self.runners: dict[int, SessionRunner] = {}
+        # Closed sessions never change, so their counts are computed once.
+        self.closed_counts: dict[int, dict] = {}
         self._executor: ThreadPoolExecutor | None = None
         self._supervisor: asyncio.Task | None = None
         self._last_tick = 0.0

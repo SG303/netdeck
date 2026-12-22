@@ -5,7 +5,6 @@ import io
 from typing import Annotated
 
 from fastapi import Request
-from PIL import Image
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Text = Annotated[str, StringConstraints(max_length=500)]
@@ -22,6 +21,8 @@ class Brand(BaseModel):
     def validate_logo(cls, value: str) -> str:
         if not value:
             return ""
+        from PIL import Image
+
         try:
             prefix, encoded = value.split(",", 1)
             if prefix not in {"data:image/png;base64", "data:image/jpeg;base64"}:

@@ -7,14 +7,13 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from netdeck.brand import brand, save_brand
 
 from .compare import Plan, evaluate
-from .export import sections, workbook
 from .parse import Source, preview
 
 router = APIRouter(prefix="/api/m/mac")
 
 
 @router.post("/preview")
-def inspect(source: Source, peers: list[Source]):
+def inspect(source: Source, peers: list[Source]) -> dict:
     return preview(source, peers)
 
 
@@ -31,12 +30,12 @@ def checked(plan: Plan):
 
 
 @router.post("/compare")
-def compare(plan: Plan):
+def compare(plan: Plan) -> dict:
     return checked(plan)
 
 
 @router.get("/plans")
-def plans(request: Request):
+def plans(request: Request) -> list:
     return [
         dict(r)
         for r in request.app.state.core.db.query(
@@ -54,7 +53,7 @@ def get_plan(request: Request, id: int):
 
 
 @router.get("/plans/{id}")
-def load(request: Request, id: int):
+def load(request: Request, id: int) -> dict:
     plan, row = get_plan(request, id)
     return dict(
         id=id,
@@ -66,7 +65,7 @@ def load(request: Request, id: int):
 
 
 @router.post("/plans")
-def create(request: Request, plan: Plan):
+def create(request: Request, plan: Plan) -> dict:
     report = checked(plan)
     status = "active" if plan.active else "prep"
     data = plan.model_dump_json()
@@ -81,7 +80,7 @@ def create(request: Request, plan: Plan):
 @router.put("/plans/{id}")
 def save(
     request: Request, id: int, revision: int, plan: Plan, close: bool = False, confirm: bool = False
-):
+) -> dict:
     previous, row = get_plan(request, id)
     if row["status"] == "closed":
         raise HTTPException(409, "Migration zuerst wieder öffnen.")
@@ -117,7 +116,7 @@ def save(
 
 
 @router.post("/plans/{id}/reopen")
-def reopen(request: Request, id: int, revision: int):
+def reopen(request: Request, id: int, revision: int) -> dict:
     with request.app.state.core.db.write() as conn:
         changed = conn.execute(
             """UPDATE mac_plans SET frozen=NULL,revision=revision+1,
@@ -139,6 +138,8 @@ def export(
     id: int | None = None,
     revision: int | None = None,
 ):
+    from .export import sections, workbook  # loads openpyxl
+
     if id is not None:
         saved = load(request, id)
         if saved["revision"] != revision:

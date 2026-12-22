@@ -54,6 +54,8 @@ function shownProject(entries: Map<string, BoardEntry>, id: string | null): Boar
 export class Arrangement {
 	readonly entries: Map<string, BoardEntry>;
 	readonly items: Item[];
+	private readonly byHost = new Map<string, Item[]>();
+	private panelRows?: ReturnType<Arrangement['arrangePanel']>;
 
 	constructor(
 		readonly board: Board,
@@ -72,6 +74,11 @@ export class Arrangement {
 		}
 		for (const item of top) if (item.task) item.children = (own.get(item.task.id) ?? []).filter((c) => this.visible(c));
 		this.items = top.filter((item) => this.visible(item) || item.children.length > 0);
+		for (const item of this.items) {
+			const list = this.byHost.get(item.host.id);
+			if (list) list.push(item);
+			else this.byHost.set(item.host.id, [item]);
+		}
 	}
 
 	private item(row: Row): Item | null {
@@ -102,7 +109,7 @@ export class Arrangement {
 	}
 
 	group(entry: BoardEntry, withMembers = true): Group {
-		const items = this.items.filter((i) => i.host.id === entry.id);
+		const items = this.byHost.get(entry.id) ?? [];
 		const phases: Phase[] = [];
 		const general = items.filter((i) => i.row.line < (entry.headings[0]?.line ?? Infinity));
 		if (general.length || !entry.headings.length) {
@@ -129,11 +136,15 @@ export class Arrangement {
 	}
 
 	hasItems(entryId: string): boolean {
-		return this.items.some((i) => i.host.id === entryId);
+		return this.byHost.has(entryId);
 	}
 
 	/** Customers with their entries for the panel; members follow their project. */
-	panel(): { customer: string; entries: { entry: BoardEntry; member: boolean; open: number }[]; open: number }[] {
+	panel() {
+		return (this.panelRows ??= this.arrangePanel());
+	}
+
+	private arrangePanel(): { customer: string; entries: { entry: BoardEntry; member: boolean; open: number }[]; open: number }[] {
 		const groups = new Map<string, { entry: BoardEntry; member: boolean; open: number }[]>();
 		const listed = this.board.entries.filter((e) => this.hasItems(e.id) || this.members(e.id).length);
 		const isMember = (e: BoardEntry) => Boolean(shownProject(this.entries, e.in_project));
@@ -159,7 +170,7 @@ export class Arrangement {
 	}
 
 	openOf(entryId: string): number {
-		return this.count(this.items.filter((i) => i.host.id === entryId));
+		return this.count(this.byHost.get(entryId) ?? []);
 	}
 
 	focus(): Item[] {

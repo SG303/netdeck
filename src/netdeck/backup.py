@@ -240,9 +240,14 @@ def prune(directory: Path, keep: int = KEEP) -> None:
 
 
 def latest(directory: Path, kind: str | None = None) -> BackupInfo | None:
-    for info in list_backups(directory):
-        if not info.incomplete and (kind is None or info.kind == kind):
-            return info
+    if not directory.exists():
+        return None
+    names = (m for m in map(_NAME.match, os.listdir(directory)) if m)
+    for match in sorted(names, key=lambda m: m.string, reverse=True):
+        if kind is None or match.group(2) == kind:
+            info = _info(directory / match.string)
+            if not info.incomplete:
+                return info
     return None
 
 

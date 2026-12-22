@@ -281,3 +281,20 @@ def test_images_survive_backup_and_restore(client, cfg):
     assert client.post("/api/backups/restore", json={"name": name}).is_success
     assert client.get(f"/api/m/desk/images/{path.removeprefix('images/')}").content == raw
     assert search(client, "Mit Bild")["items"][0]["id"] == note["id"]
+
+
+def test_excerpts_of_long_notes(client):
+    """The excerpt reads only as much of the body as it needs."""
+    filler = "\n".join(f"- [ ] **Zeile** {i} [Link](https://example.com/{i})" for i in range(400))
+    create(client, title="Lang", body=f"# Anfang\n{filler}\nPort 10/1/17 am Ende\n{filler}")
+
+    def text(result):
+        return "".join(s["text"] for s in result["items"][0]["excerpt"])
+
+    start = text(client.get(URL).json())
+    assert start.startswith("Anfang Zeile 0 Link Zeile 1 Link") and start.endswith(" …")
+    late = search(client, "10/1/17")
+    assert [s["text"] for s in late["items"][0]["excerpt"] if s["hit"]] == ["10/1/17"]
+    assert "Port 10/1/17 am Ende Zeile 0 Link" in text(late)
+    # A term that only matches the title falls back to the start of the note.
+    assert text(search(client, "Lang")) == start

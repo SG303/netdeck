@@ -1,4 +1,8 @@
+import asyncio
+import socket
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 from netdeck.db import Database, Migration, MigrationSet
@@ -114,3 +118,48 @@ def test_logs_go_to_a_rotating_file(tmp_path):
             if h not in before:
                 root.removeHandler(h)
                 h.close()
+
+
+def test_small_answers_are_not_delayed(tmp_path):
+    """Every accepted connection has TCP_NODELAY set, on Windows as well."""
+    import uvicorn
+
+    from netdeck.cli import _sockets, server_config
+    from netdeck.config import Config
+
+    async def nodelay():
+        server = uvicorn.Server(server_config(lambda scope: None))
+        listeners = _sockets(Config(data_dir=tmp_path, port=0))
+        serving = asyncio.create_task(server.serve(sockets=listeners))
+        async with asyncio.timeout(10):
+            while not server.started:
+                await asyncio.sleep(0.01)
+            writers = [
+                (await asyncio.open_connection(*listener.getsockname()[:2]))[1]
+                for listener in listeners
+            ]
+            while len(server.server_state.connections) < len(listeners):
+                await asyncio.sleep(0.01)
+            options = [
+                c.transport.get_extra_info("socket").getsockopt(
+                    socket.IPPROTO_TCP, socket.TCP_NODELAY
+                )
+                for c in server.server_state.connections
+            ]
+            for writer in writers:
+                writer.close()
+            server.should_exit = True
+            await serving
+        return options
+
+    options = asyncio.run(nodelay())
+    assert options and all(options)
+
+
+def test_excel_and_image_support_load_on_first_use():
+    code = (
+        "import sys, netdeck.app; from netdeck.registry import modules; modules(); "
+        "print({'openpyxl', 'PIL'} & set(sys.modules))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.stdout.strip() == "set()", result.stderr
