@@ -58,7 +58,8 @@ personal data; English for everything in the repo; talk to me in German.
   Start counts in `desk/dashboard.py`. The daily editor shares `NoteEditor`
   with ordinary notes. Desk opens the dashboard, with notes at `/m/desk/notes`.
   `TaskView` is shared by `/m/desk/tasks` and the right dashboard column. There
-  it saves the open daily note before changing one of its lines.
+  it saves the open daily note before changing one of its lines and hands the
+  stored line to its editor.
   Keep ZIP validation and temporary previews in `desk/transfer.py`, Markdown
   conversion in `desk/markdown.py` and the copyable guide in `docs/desk-format.md`.
   Test native round trips, converted ZIPs, conflicts and rollback after image
