@@ -5,10 +5,13 @@
 		label: string;
 		icon: string;
 		danger?: boolean;
+		/** Set for an option that is switched on or off; the menu then stays open. */
+		checked?: boolean;
 		action: () => void;
 	}
 
-	let { items, title }: { items: Item[]; title: string } = $props();
+	let { items, title, icon = 'more' }: { items: Item[]; title: string; icon?: string } = $props();
+	const active = $derived(items.some((item) => item.checked));
 	let open = $state(false);
 	let root = $state<HTMLDivElement>();
 
@@ -31,21 +34,23 @@
 	<button
 		type="button"
 		class="btn sq"
+		class:active
 		{title}
 		aria-label={title}
 		aria-haspopup="menu"
 		aria-expanded={open}
-		onclick={() => (open = !open)}><Icon name="more" /></button
+		onclick={() => (open = !open)}><Icon name={icon} /></button
 	>
 	{#if open}
 		<div class="pop" role="menu">
 			{#each items as item (item.label)}
 				<button
 					type="button"
-					role="menuitem"
+					role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+					aria-checked={item.checked}
 					class:danger={item.danger}
 					onclick={() => {
-						open = false;
+						if (item.checked === undefined) open = false;
 						item.action();
 					}}><Icon name={item.icon} />{item.label}</button
 				>
@@ -57,6 +62,10 @@
 <style>
 	.menu {
 		position: relative;
+	}
+	.active {
+		background: color-mix(in srgb, var(--accent) 12%, transparent);
+		color: var(--accent);
 	}
 	.pop {
 		position: absolute;
@@ -81,12 +90,19 @@
 		border-radius: 5px;
 		color: var(--t1);
 		text-align: left;
+		white-space: nowrap;
 	}
 	.pop button:hover {
 		background: var(--hover);
 	}
 	.pop button :global(.i) {
 		color: var(--t3);
+	}
+	.pop [aria-checked='false'] :global(.i) {
+		visibility: hidden;
+	}
+	.pop [aria-checked='true'] :global(.i) {
+		color: var(--accent);
 	}
 	.pop .danger {
 		color: var(--down);

@@ -133,6 +133,12 @@
 		else editor?.reveal(line);
 	}
 
+	/** Saves pending edits; false while a conflict or an error keeps them local. */
+	export async function settle(): Promise<boolean> {
+		if (status !== 'Gespeichert' || saving) await save();
+		return status === 'Gespeichert';
+	}
+
 	export function changeLine(index: number, expected: string, insert: string) {
 		return editor?.changeLine(index, expected, insert);
 	}

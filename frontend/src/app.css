@@ -293,6 +293,43 @@ button {
 	border-color: var(--down);
 }
 
+/* Checkbox of a task: lists and the Desk editor */
+.tick {
+	flex: none;
+	display: inline-grid;
+	place-content: center;
+	width: 14px;
+	height: 14px;
+	margin: 0;
+	appearance: none;
+	border: 1px solid var(--t3);
+	border-radius: 4px;
+	cursor: pointer;
+}
+.tick:hover {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.tick:checked {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+.tick:checked::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	background: var(--on-accent);
+	clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 22%, 85% 8%, 39% 66%);
+}
+.tick:focus-visible {
+	border-radius: 4px;
+}
+@media (forced-colors: active) {
+	.tick {
+		appearance: auto;
+	}
+}
+
 /* Header + toolbars inside the inset surface */
 .hdr {
 	height: 46px;
