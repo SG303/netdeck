@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Alt+N: a task note from anywhere in netdeck; the page stays (decision 10).
+	// Alt+T: a task note from anywhere in netdeck; the page stays (decision 10).
 	import { tick } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';

@@ -78,16 +78,51 @@ test('a changed line is refused with a notice', async ({ page }) => {
 	expect(await stored(page, note.id)).toBe('- [ ] Neu\n- [ ] Erste\n- [ ] Zweite');
 });
 
-test('Alt+N creates a task note; waiting with yesterday puts it first under Nachfassen', async ({ page }) => {
+test('All shows compact task notes, nested steps and collapsible projects', async ({ page }) => {
+	await create(page, { kind: 'task', title: 'Rückruf', customer: 'ABC', body: '- [ ] Nummer prüfen' });
+	const project = await create(page, { title: 'Umbau', project: true, body: '# Start\n- [ ] Termin' });
+	await create(page, { kind: 'task', title: 'Anfrage', in_project: project.id });
+	const linked = await create(page, { kind: 'task', title: 'Freigabe', in_project: project.id });
+	await create(page, { title: 'Anruf', body: `- [Freigabe](desk:${linked.id})` });
+	await tasks(page);
+	await expect(task(page, 'Freigabe')).toContainText('Umbau');
+	const main = page.locator('.main');
+	await expect(main.getByText('Rückruf', { exact: true })).toHaveCount(1);
+	await expect(task(page, 'Rückruf')).toContainText('ABC');
+	await expect(task(page, 'Nummer prüfen')).toHaveClass(/nested/);
+	await expect(main.getByText('Allgemein', { exact: true })).toHaveCount(0);
+	await task(page, 'Rückruf').getByRole('button', { name: /Weitere Aktionen/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Kopieren' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(main.getByText('Anfrage', { exact: true })).toHaveCount(1);
+	const projectBlock = main.getByRole('region', { name: 'Umbau' });
+	await expect(projectBlock).toContainText('2 offen');
+	await expect(projectBlock.getByText('Weitere Tasks')).toBeVisible();
+	await projectBlock.getByRole('button', { name: 'Umbau einklappen' }).click();
+	await expect(task(page, 'Anfrage')).toHaveCount(0);
+	await expect(task(page, 'Termin')).toHaveCount(0);
+	await expect(task(page, 'Rückruf')).toBeVisible();
+});
+
+test('Alt+N opens a new note and ignores AltGr', async ({ page }) => {
+	await tasks(page);
+	await page.keyboard.press('Control+Alt+n');
+	await expect(page).toHaveURL(/\/m\/desk\/tasks\?sel=all$/);
+	await page.keyboard.press('Alt+n');
+	await expect(page).toHaveURL(/\/m\/desk\/note\/new$/);
+	await expect(page.getByRole('textbox', { name: 'Titel' })).toBeFocused();
+});
+
+test('Alt+T creates a task note; waiting with yesterday puts it first under Nachfassen', async ({ page }) => {
 	const other = await create(page, { kind: 'task', title: 'Später nachfassen', status: 'waiting' });
 	await page.request.put(`${API}/entries/${other.id}`, {
 		data: { title: other.title, status: 'waiting', follow_up: day(5), revision: other.revision },
 		headers: HEADERS
 	});
 	await tasks(page);
-	await page.keyboard.press('Control+Alt+n'); // AltGr on Windows is no shortcut
+	await page.keyboard.press('Control+Alt+t'); // AltGr on Windows is no shortcut
 	await expect(page.getByRole('dialog', { name: 'Neuer Task' })).toHaveCount(0);
-	await page.keyboard.press('Alt+n');
+	await page.keyboard.press('Alt+t');
 	const dialog = page.getByRole('dialog', { name: 'Neuer Task' });
 	await expect(dialog.getByLabel('Titel')).toBeFocused();
 	await page.keyboard.type('Lieferfrist anfragen');
@@ -113,7 +148,7 @@ test('Alt+N creates a task note; waiting with yesterday puts it first under Nach
 	await expect(rows.nth(1)).toContainText('Später nachfassen');
 });
 
-test('Alt+N works in every Vim mode of the editor', async ({ page }) => {
+test('Alt+T works in every Vim mode of the editor', async ({ page }) => {
 	await setVim(page, true);
 	try {
 		const note = await create(page, { title: 'Vim', body: '' });
@@ -127,7 +162,7 @@ test('Alt+N works in every Vim mode of the editor', async ({ page }) => {
 		] as const) {
 			for (const key of keys.split(' ').filter(Boolean)) await page.keyboard.press(key);
 			await expect(mode(page)).toContainText(label);
-			await page.keyboard.press('Alt+n');
+			await page.keyboard.press('Alt+t');
 			await expect(dialog.getByLabel('Titel')).toBeFocused();
 			await page.keyboard.press('Escape');
 			await expect(dialog).toHaveCount(0);

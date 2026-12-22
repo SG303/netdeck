@@ -26,9 +26,9 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if tools}{@render tools()}{/if}
-		<a class="btn out" href="/m/desk/note/new"><Icon name="note" />Neue Notiz</a>
-		<button type="button" class="btn pri" onclick={() => (deskKeys.newTask = true)}>
-			<Icon name="plus" />Neuer Task <span class="kbd">Alt+N</span>
+		<a class="btn out" href="/m/desk/note/new"><Icon name="note" />Neue Notiz <span class="kbd">Alt+N</span></a>
+		<button type="button" class="btn out" onclick={() => (deskKeys.newTask = true)}>
+			<Icon name="plus" />Neuer Task <span class="kbd">Alt+T</span>
 		</button>
 	{/snippet}
 </PageHeader>
@@ -57,9 +57,5 @@
 	}
 	.tabs a:hover {
 		color: var(--t1);
-	}
-	.btn.pri .kbd {
-		color: var(--on-accent);
-		border-color: color-mix(in srgb, var(--on-accent) 40%, transparent);
 	}
 </style>

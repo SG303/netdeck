@@ -235,18 +235,24 @@
 
 <svelte:window onkeydown={onKey} />
 
+{#snippet taskRows(item: Item, compact: boolean, context: boolean)}
+	<TaskRow {item} {compact} {context} linkedProject={compact ? view?.linkedProject(item) : undefined} {...rowProps} />
+	{#each item.children as child (child.row.entry + ':' + child.row.line)}
+		<TaskRow item={child} {compact} nested {...rowProps} />
+	{/each}
+{/snippet}
+
 {#snippet phases(group: Group, withAdd: boolean)}
 	{#each group.phases as phase (phase.heading)}
 		{#if phase.items.length || withAdd}
-			<div class="phase">
-				<span>{phase.name}</span>
-				<span class="q">{view?.count(phase.items)}</span>
-			</div>
+			{#if withAdd || phase.heading !== -1}
+				<div class="phase">
+					<span>{phase.name}</span>
+					<span class="q">{view?.count(phase.items)}</span>
+				</div>
+			{/if}
 			{#each phase.items as item (item.row.entry + ':' + item.row.line + ':' + (item.task?.id ?? ''))}
-				<TaskRow {item} {...rowProps} />
-				{#each item.children as child (child.row.entry + ':' + child.row.line)}
-					<TaskRow item={child} nested {...rowProps} />
-				{/each}
+				{@render taskRows(item, !withAdd, false)}
 			{/each}
 			{#if withAdd}
 				{@const key = `${group.entry.id}:${phase.heading}`}
@@ -373,12 +379,18 @@
 						{@render groupHeader(member, true)}
 						{@render phases(member, true)}
 					{/each}
-				{:else if selection === 'projects'}
+				{:else if selection === 'projects' || selection === 'all'}
+					{@const compact = selection === 'all'}
+					{#if compact}
+						{#each view.standalone() as item (item.row.entry + ':' + item.row.line)}
+							{@render taskRows(item, true, true)}
+						{/each}
+					{/if}
 					{#each view.projects() as project (project.id)}
 						{@const group = view.group(project)}
 						{@const progress = view.board.progress[project.id]}
 						{@const isFolded = folded.includes(project.id)}
-						<section class="project">
+						<section class="project" class:compact aria-label={entryTitle(project)}>
 							<div class="phead">
 								<button
 									type="button"
@@ -389,9 +401,16 @@
 										fold(isFolded ? folded.filter((id) => id !== project.id) : [...folded, project.id])}
 									><Icon name={isFolded ? 'chevron-right' : 'chevron-down'} /></button
 								>
-								{@render groupHeader(group)}
+								{#if compact}
+									<Icon name="folder" />
+									<a href="/m/desk/note/{project.id}?from=tasks">{entryTitle(project)}</a>
+									{#if project.customer}<span class="q">{project.customer}</span>{/if}
+									<span class="q">{view.projectOpen(group)} offen</span>
+								{:else}
+									{@render groupHeader(group)}
+								{/if}
 							</div>
-							{#if progress?.phases.length}
+							{#if !compact && progress?.phases.length}
 								<div class="bars">
 									{#each progress.phases as phase (phase.name)}
 										<div class="bar">
@@ -406,15 +425,30 @@
 								</div>
 							{/if}
 							{#if !isFolded}
-								{@render phases(group, true)}
+								{@render phases(group, !compact)}
+								{#if compact && group.members.length && group.phases.some((p) => p.heading !== -1 && p.items.length)}
+									<div class="phase">Weitere Tasks</div>
+								{/if}
 								{#each group.members as member (member.entry.id)}
-									{@render groupHeader(member, true)}
-									{@render phases(member, true)}
+									{#if compact}
+										{#each member.phases as phase (phase.heading)}
+											{#each phase.items as item (item.row.line)}
+												{@render taskRows(item, true, true)}
+											{/each}
+										{/each}
+									{:else}
+										{@render groupHeader(member, true)}
+										{@render phases(member, true)}
+									{/if}
 								{/each}
 							{/if}
 						</section>
 					{:else}
-						<p class="empty">Keine aktiven Projekte mit offenen Tasks. Schalte in einer Notiz «Ist Projekt» ein.</p>
+						{#if !compact}
+							<p class="empty">Keine aktiven Projekte mit offenen Tasks. Schalte in einer Notiz «Ist Projekt» ein.</p>
+						{:else if !view.items.length}
+							<p class="empty">Keine offenen Tasks. Schreibe in einer Notiz <code>- [ ] Text</code> oder drücke Alt+T.</p>
+						{/if}
 					{/each}
 				{:else if selection === 'focus' || selection === 'follow'}
 					{@const items = selection === 'focus' ? view.focus() : view.followUps()}
@@ -426,17 +460,6 @@
 								? 'Nichts im Fokus. Markiere wichtige Tasks mit dem Stern.'
 								: 'Nichts zum Nachfassen. Setze eine Task-Notiz auf «Wartend».'}
 						</p>
-					{/each}
-				{:else}
-					{#each view.all() as group (group.entry.id)}
-						{@render groupHeader(group)}
-						{@render phases(group, false)}
-						{#each group.members as member (member.entry.id)}
-							{@render groupHeader(member, true)}
-							{@render phases(member, false)}
-						{/each}
-					{:else}
-						<p class="empty">Keine offenen Tasks. Schreibe in einer Notiz <code>- [ ] Text</code> oder drücke Alt+N.</p>
 					{/each}
 				{/if}
 			</div>
@@ -613,6 +636,23 @@
 	.project {
 		border-bottom: 1px solid var(--line);
 		padding-bottom: 10px;
+	}
+	.project.compact {
+		margin-top: 16px;
+		border-left: 2px solid var(--line-strong);
+		padding: 0 0 0 8px;
+		border-bottom: 0;
+	}
+	.compact .phead {
+		gap: 8px;
+		min-height: 36px;
+	}
+	.compact .phead a {
+		color: var(--t1);
+		font-weight: 600;
+	}
+	.compact .phead a:hover {
+		text-decoration: underline;
 	}
 	.phead {
 		display: flex;
