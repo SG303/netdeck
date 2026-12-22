@@ -186,9 +186,24 @@ export class Arrangement {
 		);
 	}
 
-	/** Every entry with items, in panel order. */
-	all(): Group[] {
-		return this.panel().flatMap((c) => c.entries.filter((e) => !e.member).map((e) => this.group(e.entry)));
+	// A linked task keeps its first reference as its position, even in a different project.
+	linkedProject(item: Item): string {
+		const id = item.task?.in_project;
+		if (!id || id === item.host.id || id === item.host.in_project) return '';
+		return shownProject(this.entries, id)?.title ?? '';
+	}
+
+	projectOpen(group: Group): number {
+		return [group, ...group.members].reduce(
+			(total, part) => total + this.count(part.phases.flatMap((phase) => phase.items)),
+			0
+		);
+	}
+
+	standalone(): Item[] {
+		return this.items.filter(
+			({ host }) => !shownProject(this.entries, host.id) && !shownProject(this.entries, host.in_project)
+		);
 	}
 
 	get open(): number {

@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Desk lists standalone tasks in compact rows and groups project tasks in collapsible sections under **Alle**.
+- Desk uses matching neutral header buttons. Alt+N opens a new note and Alt+T opens the new task dialog.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

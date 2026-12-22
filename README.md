@@ -428,7 +428,7 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
 
 ## Desk notes and tasks
 
-Open **Desk** from the sidebar or press Alt+6. **Neue Notiz** opens an empty
+Open **Desk** from the sidebar or press Alt+6. **Neue Notiz** (Alt+N) opens an empty
 note; it is stored with the first change and then saves itself while you type
 (the header shows Gespeichert, Speichert … or Nicht gespeichert). Notes are
 Markdown: headings, lists, checkboxes, code, tables and links render on all
@@ -452,15 +452,16 @@ removed after 24 hours; backups keep them until they rotate out.
 ### Tasks
 
 Every checkbox line `- [ ] Text` in a note is a task; the heading above it is
-its phase. A trailing ⭐ puts it into **Fokus**. **Tasks** lists them by note
-and phase; the **Auswahl** panel on the right (Ctrl+Alt+B, ↑/↓) switches
+its phase. A trailing ⭐ puts it into **Fokus**. **Alle** shows compact rows, with
+project tasks grouped under collapsible project headings. Select a note for its tasks
+by phase. The **Auswahl** panel on the right (Ctrl+Alt+B, ↑/↓) switches
 between all tasks, Fokus, Nachfassen, the project overview and single notes.
 Checkbox and star change exactly that line in the note; if the note changed
 meanwhile, the change is refused and the list reloads. **+ Task** at the end of
 a phase writes a new checkbox line there. Clicking a task opens its note at
 that line.
 
-Alt+N opens **Neuer Task** from anywhere, also inside the editor: title and
+Alt+T opens **Neuer Task** from anywhere, also inside the editor: title and
 customer, Enter saves and you stay on the page. Such a task note has its own
 text, a star and the status Offen, Wartend or Erledigt; Wartend suggests a
 follow-up three working days ahead and lists the task under **Nachfassen**, due

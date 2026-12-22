@@ -132,10 +132,13 @@
 	// they run in the capture phase. AltGr reports Ctrl+Alt on Windows: skip it.
 	function onDeskKey(event: KeyboardEvent) {
 		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-		if (event.code !== 'KeyN') return;
+		if (event.code !== 'KeyN' && event.code !== 'KeyT') return;
+		if (document.querySelector('dialog[open]')) return;
 		event.preventDefault();
 		event.stopPropagation();
-		if (!event.repeat) deskKeys.newTask = true;
+		if (event.repeat) return;
+		if (event.code === 'KeyN') void goto('/m/desk/note/new');
+		else deskKeys.newTask = true;
 	}
 
 	function startResize(event: PointerEvent) {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One task in the Tasks view: checkbox and star act in place, the text opens
 	// the note at its line (decisions 9, 11a and 26b).
+	import Menu from '#lib/components/Menu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Item } from './board';
 	import { entryTitle } from './board';
@@ -9,6 +10,8 @@
 	let {
 		item,
 		context = false,
+		compact = false,
+		linkedProject = '',
 		nested = false,
 		ontoggle,
 		onstar,
@@ -18,6 +21,8 @@
 	}: {
 		item: Item;
 		context?: boolean;
+		compact?: boolean;
+		linkedProject?: string;
 		nested?: boolean;
 		ontoggle: (item: Item) => void;
 		onstar: (item: Item) => void;
@@ -31,7 +36,7 @@
 	const where = $derived(
 		[
 			item.host.customer,
-			entryTitle(item.host),
+			item.host.kind === 'task' ? item.host.ticket : entryTitle(item.host),
 			item.row.kind === 'line' && item.row.phase !== 'Allgemein' ? item.row.phase : ''
 		]
 			.filter(Boolean)
@@ -55,26 +60,29 @@
 			<Icon name="clock" />Nachfassen{task.follow_up ? ` ${followUpLabel(task.follow_up).toLowerCase()}` : ''}
 		</span>
 	{/if}
-	{#if task}<span class="badge kind"><Icon name="check" />Task-Notiz</span>{/if}
+	{#if task && !compact}<span class="badge kind"><Icon name="check" />Task-Notiz</span>{/if}
+	{#if linkedProject}<span class="badge"><Icon name="folder" />{linkedProject}</span>{/if}
 	{#if context && where}<span class="where">{where}</span>{/if}
-	<span class="tools">
-		{#if item.row.kind === 'line'}
+	{#if !compact}
+		<span class="tools">
+			{#if item.row.kind === 'line'}
+				<button
+					type="button"
+					class="btn sq"
+					title="Als Task-Notiz anlegen (z. B. um nachzufassen)"
+					aria-label="Als Task-Notiz anlegen: {item.text}"
+					onclick={() => onpromote(item)}><Icon name="promote" /></button
+				>
+			{/if}
 			<button
 				type="button"
 				class="btn sq"
-				title="Als Task-Notiz anlegen (z. B. um nachzufassen)"
-				aria-label="Als Task-Notiz anlegen: {item.text}"
-				onclick={() => onpromote(item)}><Icon name="promote" /></button
+				title="Kopieren"
+				aria-label="Kopieren: {item.text}"
+				onclick={() => oncopy(item)}><Icon name="copy" /></button
 			>
-		{/if}
-		<button
-			type="button"
-			class="btn sq"
-			title="Kopieren"
-			aria-label="Kopieren: {item.text}"
-			onclick={() => oncopy(item)}><Icon name="copy" /></button
-		>
-	</span>
+		</span>
+	{/if}
 	<button
 		type="button"
 		class="star"
@@ -84,6 +92,17 @@
 		title={item.starred ? 'Aus dem Fokus nehmen' : 'In den Fokus'}
 		onclick={() => onstar(item)}>{item.starred ? '★' : '☆'}</button
 	>
+	{#if compact}
+		<Menu
+			title={`Weitere Aktionen: ${item.text}`}
+			items={[
+				{ label: 'Kopieren', icon: 'copy', action: () => oncopy(item) },
+				...(item.row.kind === 'line'
+					? [{ label: 'Als Task-Notiz anlegen', icon: 'promote', action: () => onpromote(item) }]
+					: [])
+			]}
+		/>
+	{/if}
 </div>
 
 <style>
