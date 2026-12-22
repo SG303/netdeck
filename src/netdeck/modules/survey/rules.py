@@ -213,7 +213,8 @@ class Evaluation:
         kind = action["type"]
         target = action.get("target")
         reason = dict(rule=rule["id"], title=rule["name"], inputs=inputs)
-        key = identity(kind, ctx, target or action.get("title") or action.get("message"))
+        # Hashed only where it is used; most activations need no entry.
+        parts = (kind, ctx, target or action.get("title") or action.get("message"))
         if kind in (
             "activate_question",
             "require_question",
@@ -223,6 +224,7 @@ class Evaluation:
         ):
             targets = list(self.destinations_for(ctx, action))
             if kind in ("activate_topic", "suggest_depth"):
+                key = identity(*parts)
                 accepted = self.reviews.get(key, {}).get("status") == "accepted"
                 if collect and (accepted or any(t not in self.active for t in targets)):
                     self.entry(key, ctx, action, reason)
@@ -239,7 +241,7 @@ class Evaluation:
                 self.read(k).get("state") != "answered" for k in inputs
             ):
                 return
-            self.entry(key, ctx, action, reason)
+            self.entry(identity(*parts), ctx, action, reason)
 
     def entry(self, key, ctx, action, reason):
         entry = self.entries.setdefault(key, dict(action, context=ctx, reasons=[]))

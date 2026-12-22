@@ -4,11 +4,6 @@ from collections import defaultdict
 from copy import copy
 from io import BytesIO
 
-from openpyxl import Workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
-
 from . import sizing
 
 KINDS = dict(
@@ -528,6 +523,11 @@ def workbook(report, variant):
         tables = {"Übersicht": tables["Übersicht"][:4], "Kundenanfragen": tables["Pendenzen"]}
     if variant == "internal":
         tables = {**tables, **report["internal"]}
+    from openpyxl import Workbook
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
     book = Workbook()
     book.remove(book.active)
     for name, rows in tables.items():

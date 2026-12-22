@@ -15,7 +15,6 @@ import tempfile
 from pathlib import Path
 
 from fastapi import HTTPException
-from PIL import Image
 
 from netdeck.core import Core
 
@@ -39,6 +38,8 @@ def folder(core: Core) -> Path:
 
 def decode(encoded: str) -> tuple[bytes, str]:
     """The raw bytes and the file extension of the real format."""
+    from PIL import Image
+
     if len(encoded) > ENCODED_LIMIT:
         raise HTTPException(413, "Bild grösser als 10 MB.")
     try:

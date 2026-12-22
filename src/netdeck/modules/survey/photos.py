@@ -11,7 +11,6 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import HTTPException
-from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field
 
 from .inventory import Key
@@ -44,6 +43,8 @@ def guard(db, generation):
 
 
 def optimize(encoded):
+    from PIL import Image, ImageOps
+
     try:
         raw = base64.b64decode(encoded, validate=True)
         if len(raw) > LIMIT:

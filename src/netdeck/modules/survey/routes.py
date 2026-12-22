@@ -36,7 +36,7 @@ def save_margins(request: Request, margins: Margins):
 
 
 @router.get("/library")
-def catalog(request: Request):
+def catalog(request: Request) -> dict:
     db = request.app.state.core.db
     generation = db.generation
     issue = ""
@@ -61,7 +61,7 @@ def catalog(request: Request):
 
 
 @router.put("/library/seen")
-def seen(request: Request, generation: int):
+def seen(request: Request, generation: int) -> dict:
     db = request.app.state.core.db
     with db.write() as conn:
         photos.guard(db, generation)
@@ -70,12 +70,12 @@ def seen(request: Request, generation: int):
 
 
 @router.get("/library/export")
-def export_library(request: Request):
+def export_library(request: Request) -> dict:
     return personal.current(request.app.state.core.db, bundled())[1]
 
 
 @router.put("/library")
-def update_library(request: Request, draft: personal.Draft):
+def update_library(request: Request, draft: personal.Draft) -> dict:
     db = request.app.state.core.db
     definitions = draft.personal.model_dump(exclude_none=True)
     previous = personal.current(db, bundled())[1]
@@ -87,7 +87,7 @@ def update_library(request: Request, draft: personal.Draft):
 
 
 @router.post("/library/preview")
-def preview(request: Request, draft: personal.Preview):
+def preview(request: Request, draft: personal.Preview) -> dict:
     db = request.app.state.core.db
     photos.guard(db, draft.generation)
     revision, previous = personal.current(db, bundled())
@@ -98,13 +98,13 @@ def preview(request: Request, draft: personal.Preview):
 
 
 @router.get("/templates")
-def templates(request: Request):
+def templates(request: Request) -> list:
     _, _, lib = personal.saved(request.app.state.core.db, bundled())
     return lib.data["templates"]
 
 
 @router.get("/projects")
-def projects(request: Request):
+def projects(request: Request) -> list:
     db = request.app.state.core.db
     generation = db.generation
     photos.guard(db, generation)
@@ -119,7 +119,7 @@ def projects(request: Request):
 
 
 @router.post("/projects", status_code=201)
-def create(request: Request, data: reuse.Start):
+def create(request: Request, data: reuse.Start) -> dict:
     db = request.app.state.core.db
     generation = db.generation
     revision, _, lib = personal.saved(db, bundled())
@@ -216,7 +216,7 @@ def read_project(db, project):
 
 
 @router.post("/projects/{project}/questions")
-def add_question(request: Request, project: int, addition: personal.Addition):
+def add_question(request: Request, project: int, addition: personal.Addition) -> dict:
     db = request.app.state.core.db
     photos.guard(db, addition.generation)
     revision, lib, data, _ = read_project(db, project)
@@ -276,7 +276,7 @@ def add_question(request: Request, project: int, addition: personal.Addition):
 
 
 @router.get("/projects/{project}")
-def get(request: Request, project: int, edit: bool = False):
+def get(request: Request, project: int, edit: bool = False) -> dict:
     db = request.app.state.core.db
     generation = db.generation
     photos.guard(db, generation)
@@ -411,7 +411,7 @@ def apply_answers(lib, changes, sites, objects, answers, blocked, previous_sites
 
 
 @router.patch("/projects/{project}")
-def patch(request: Request, project: int, changes: Changes):
+def patch(request: Request, project: int, changes: Changes) -> dict:
     db = request.app.state.core.db
     # Legacy patches can omit the generation only before the first restore.
     generation = changes.generation or 0
@@ -607,7 +607,7 @@ def patch(request: Request, project: int, changes: Changes):
 
 
 @router.delete("/projects/{project}")
-def delete(request: Request, project: int, revision: int, generation: int = 0):
+def delete(request: Request, project: int, revision: int, generation: int = 0) -> dict:
     db = request.app.state.core.db
     with db.write() as conn:
         photos.guard(db, generation)
@@ -640,7 +640,7 @@ def import_image(core, project, raw):
 
 
 @router.post("/projects/{project}/photos", status_code=201)
-async def upload_photo(request: Request, project: int):
+async def upload_photo(request: Request, project: int) -> dict:
     raw = bytearray()
     async for part in request.stream():
         if len(raw) + len(part) > photos.ENCODED_LIMIT + 2048:
@@ -761,7 +761,7 @@ def report_for(core, project, body):
 
 
 @router.post("/projects/{project}/report")
-def report_view(request: Request, project: int, body: ReportRequest):
+def report_view(request: Request, project: int, body: ReportRequest) -> dict:
     core = request.app.state.core
     items = versions(core.db, project)
     report = report_for(core, project, body)
@@ -800,7 +800,7 @@ def change_status(conn, project, revision, status, now):
 
 
 @router.post("/projects/{project}/complete")
-def complete(request: Request, project: int, body: Completion):
+def complete(request: Request, project: int, body: Completion) -> dict:
     core = request.app.state.core
     db = core.db
     check_revision(db, project, body)
@@ -829,7 +829,7 @@ def complete(request: Request, project: int, body: Completion):
 
 
 @router.post("/projects/{project}/reopen")
-def reopen(request: Request, project: int, body: Revision):
+def reopen(request: Request, project: int, body: Revision) -> dict:
     db = request.app.state.core.db
     if not check_revision(db, project, body):
         raise HTTPException(409, "Die Aufnahme ist bereits in Bearbeitung.")

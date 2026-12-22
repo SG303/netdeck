@@ -1,4 +1,8 @@
+import asyncio
+import socket
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 from netdeck.db import Database, Migration, MigrationSet
@@ -114,3 +118,37 @@ def test_logs_go_to_a_rotating_file(tmp_path):
             if h not in before:
                 root.removeHandler(h)
                 h.close()
+
+
+def test_small_answers_are_not_delayed(tmp_path):
+    """asyncio only sets TCP_NODELAY if the listening socket names its protocol."""
+    from netdeck.cli import _sockets
+    from netdeck.config import Config
+
+    async def nodelay(listener):
+        seen = asyncio.get_running_loop().create_future()
+
+        def accepted(reader, writer):
+            sock = writer.get_extra_info("socket")
+            seen.set_result(sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+            writer.close()
+
+        async with await asyncio.start_server(accepted, sock=listener):
+            _, writer = await asyncio.open_connection(*listener.getsockname()[:2])
+            result = await asyncio.wait_for(seen, 5)
+            writer.close()
+        return result
+
+    listeners = _sockets(Config(data_dir=tmp_path, port=0))
+    assert listeners
+    for listener in listeners:
+        assert asyncio.run(nodelay(listener))
+
+
+def test_excel_and_image_support_load_on_first_use():
+    code = (
+        "import sys, netdeck.app; from netdeck.registry import modules; modules(); "
+        "print({'openpyxl', 'PIL'} & set(sys.modules))"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.stdout.strip() == "set()", result.stderr

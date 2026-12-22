@@ -19,7 +19,7 @@
 	const SCROLL = 'netdeck.desk.tasks.scroll';
 	const FOLDED = 'netdeck.desk.tasks.folded';
 
-	let board = $state<Board | null>(null);
+	let board = $state.raw<Board | null>(null);
 	let types = $state<string[]>([]);
 	let closed = $state(false);
 	let filters = $state<Filters>({ customer: '', type: '', kind: '', focus: false, done: false });
@@ -50,6 +50,8 @@
 	}
 
 	async function load() {
+		// Covers the reload that this tab's own change event has scheduled.
+		clearTimeout(timer);
 		try {
 			board = await api.get<Board>(`/api/m/desk/tasks?closed=${closed}`);
 		} catch (e) {

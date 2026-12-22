@@ -115,6 +115,10 @@ release with `SHA256SUMS`. Never move or reuse a tag.
 - No external requests at runtime (fonts, icons, scripts are bundled); keep
   the Content Security Policy strict and free of violations. The only
   outgoing request is the release check of `netdeck update`, run by the user.
+- Performance: annotate route return types (`-> dict`, `-> list`); without them
+  FastAPI serializes large answers several times slower. Import openpyxl and
+  Pillow inside the functions that use them. Hold large API answers in
+  `$state.raw` when they are only replaced as a whole.
 - UI text is German with Swiss spelling ("ss", never "ß"); code, comments and
   docs are English. UI work: use the frontend-design skill and follow the
   agreed UI concept and mockups in `docs/mockups/` (start with its README).

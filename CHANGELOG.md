@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- netdeck answers small requests without a delay of about 40 ms (seen on Linux).
+- The ping overview, note list, task view, MAC comparison and site assessments
+  load and save faster with large amounts of data.
+- Checking off a task loads the list once instead of twice.
+- netdeck starts faster and uses less memory: Excel, image and Vim support load
+  on first use.
+
 ## [0.9.0] - 2026-12-22
 
 ### Changed

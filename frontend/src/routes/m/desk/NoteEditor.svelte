@@ -249,6 +249,7 @@
 				loadChoices()
 			])
 				.then(async ([loaded, { createEditor }]) => {
+					const vimMode = settings.vim ? (await import('./vim')).vimMode() : [];
 					if (gone) return;
 					if (id !== 'new' && !loaded) {
 						missing = true;
@@ -261,7 +262,7 @@
 					created = createEditor({
 						parent,
 						body: fields.body,
-						vim: settings.vim,
+						vimMode,
 						onchange: edited,
 						onerror: (text) => toast(text),
 						onlink: openLink

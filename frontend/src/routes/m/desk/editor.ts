@@ -1,9 +1,8 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import { Annotation, Compartment, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
-import { Vim, vim } from '@replit/codemirror-vim';
 import { imageUpload } from './images';
 import { noteLinks } from './links';
 import { livePreview } from './preview';
@@ -12,17 +11,12 @@ import { theme } from './theme';
 export interface EditorOptions {
 	parent: HTMLElement;
 	body: string;
-	vim: boolean;
+	/** The loaded Vim extension, or an empty one. */
+	vimMode: Extension;
 	onchange: () => void;
 	onerror: (text: string) => void;
 	onlink: (target: string) => void;
 }
-
-// Ctrl+V pastes in every Vim mode (also images); Ctrl+Q still selects a block.
-// The default entry has no context, which only an explicit undefined matches.
-Vim.unmap('<C-v>', undefined as unknown as string);
-// jj leaves insert mode, a common and more ergonomic alternative to Escape.
-Vim.map('jj', '<Esc>', 'insert');
 
 /** Marks a document swap from outside (a reload), which is not a user edit. */
 const external = Annotation.define<boolean>();
@@ -48,14 +42,20 @@ const flashed = StateField.define<DecorationSet>({
 
 export function createEditor(options: EditorOptions) {
 	const mode = new Compartment();
-	const vimMode = (on: boolean) => (on ? vim({ status: true }) : []);
+	let wanted: boolean;
+	const setVim = async (on: boolean) => {
+		wanted = on;
+		const extension = on ? (await import('./vim')).vimMode() : [];
+		// Loading takes a moment; a later switch wins.
+		if (wanted === on) view.dispatch({ effects: mode.reconfigure(extension) });
+	};
 
 	const view = new EditorView({
 		parent: options.parent,
 		state: EditorState.create({
 			doc: options.body,
 			extensions: [
-				mode.of(vimMode(options.vim)), // before every other key map
+				mode.of(options.vimMode), // before every other key map
 				history(),
 				drawSelection(),
 				dropCursor(),
@@ -85,7 +85,7 @@ export function createEditor(options: EditorOptions) {
 	return {
 		text: () => view.state.doc.toString(),
 		focus: () => view.focus(),
-		setVim: (on: boolean) => view.dispatch({ effects: mode.reconfigure(vimMode(on)) }),
+		setVim,
 		/** Replaces the whole text without counting as an edit or an undo step. */
 		replace(body: string) {
 			const head = Math.min(view.state.selection.main.head, body.length);

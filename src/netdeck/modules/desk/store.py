@@ -324,9 +324,16 @@ def plain(body: str) -> str:
 
 def excerpt(body: str, terms: list[str]) -> list[dict]:
     """About 30 words around the first hit, as segments (no HTML)."""
-    text = plain(body)
-    folded = text.casefold()
-    hits = [i for i in (folded.find(t.casefold()) for t in terms) if i >= 0]
+    size = 4 * EXCERPT
+    while True:
+        # A prefix is enough for most notes; whole lines keep the markup intact.
+        cut = body.find("\n", size)
+        text = plain(body if cut < 0 else body[:cut])
+        folded = text.casefold()
+        hits = [i for i in (folded.find(t.casefold()) for t in terms) if i >= 0]
+        if cut < 0 or (hits or not terms) and len(text) > min(hits, default=0) + 2 * EXCERPT:
+            break
+        size *= 4
     start = 0
     if hits:
         start = max(0, min(hits) - EXCERPT // 3)

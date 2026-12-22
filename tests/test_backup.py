@@ -125,3 +125,12 @@ def test_fresh_install_needs_no_backup(cfg):
     prepare_database(cfg, modules()).close()
     assert backup.list_backups(cfg.backup_dir) == []
     assert create_app  # imported for the startup path above
+
+
+def test_latest_backup_by_kind(client, cfg):
+    core = client.app.state.core
+    names = [backup.create_backup(core.db, cfg, kind).name for kind in ("daily", "manual")]
+    assert backup.latest(cfg.backup_dir).name == names[1]
+    assert backup.latest(cfg.backup_dir, "daily").name == names[0]
+    assert backup.latest(cfg.backup_dir, "restore") is None
+    assert backup.latest(cfg.backup_dir / "missing") is None
