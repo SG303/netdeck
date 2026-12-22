@@ -129,7 +129,10 @@ def test_conflicts_and_late_conflict_roll_back_files(client, cfg):
     ["../x.md", "/x.md", "C:/x.md", "notes/../../x.md", "a\\b.md", "fake.png", "desk-format.txt"],
 )
 def test_rejects_invalid_archives(client, name):
-    assert preview(client, archive({name: "invalid"})).status_code == 422
+    # zipfile turns backslashes into slashes when writing on Windows, so patch the raw name.
+    safe = "x" * len(name)
+    data = archive({safe: "invalid"}).replace(safe.encode(), name.encode())
+    assert preview(client, data).status_code == 422
 
 
 def test_limits_and_symlinks(client, monkeypatch):
