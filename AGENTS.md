@@ -18,6 +18,13 @@ personal data; English for everything in the repo; talk to me in German.
   (module contract and list), `lifecycle.py` (single instance, shortcuts, stop token),
   `update.py` and `update_helper.py` (`netdeck update`; the helper runs
   outside the uv tool environment, standard library only), `cli.py`. Modules in `src/netdeck/modules/<id>/`.
+- `src/netdeck/agent.py`: MCP endpoint `/mcp` for AI agents, off by default,
+  with a key whose hash is stored outside the database. Each module registers its tools in
+  `modules/<id>/agent.py`. Tools call the JSON API in process, never the
+  store directly. Do not add tools that delete records; survey tools are read
+  only. Mark irreversible changes with `tools.final`. Import the MCP SDK only
+  inside functions (it loads with the first request) and keep record content
+  out of the log.
 - `src/netdeck/modules/mac/` and `frontend/src/routes/m/mac/`: offline MAC
   comparison. Quick inputs stay transient. Saved plans use revision checks,
   append-only captures and a frozen result at closure. Both customer formats

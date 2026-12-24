@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from fastapi import APIRouter
 
 from netdeck.core import Core
 from netdeck.db import MigrationSet
+
+if TYPE_CHECKING:
+    from netdeck.agent import Tools
 
 
 class Service(Protocol):
@@ -33,6 +36,8 @@ class Module:
     router: APIRouter | None = None
     migrations: MigrationSet | None = None
     service: Callable[[Core], Service] | None = None
+    # Registers the tools for AI agents (see agent.py).
+    tools: Callable[[Tools], None] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {

@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ReportBrand from '#lib/components/ReportBrand.svelte';
 	import DeskSettings from '../m/desk/Settings.svelte';
+	import AgentAccess from './AgentAccess.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/toast.svelte.ts';
@@ -162,6 +163,11 @@
 		<section class="blk">
 			<h2>Desk</h2>
 			<DeskSettings />
+		</section>
+
+		<section class="blk">
+			<h2>KI-Agenten</h2>
+			{#if system}<AgentAccess enabled={system.agent.enabled} url={system.agent.url} />{/if}
 		</section>
 
 		<section class="blk">

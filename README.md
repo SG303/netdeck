@@ -18,6 +18,7 @@
 - [MAC comparison](#mac-comparison)
 - [Site assessments](#site-assessments)
 - [Desk notes and tasks](#desk-notes-and-tasks)
+- [AI agents](#ai-agents)
 - [Development](#development)
 - [Status](#status)
 - [License](#license)
@@ -134,6 +135,7 @@ Autostart can also be switched on and off in **Einstellungen**.
 | Backups | `%LOCALAPPDATA%\netdeck\backups`, optionally a second folder |
 | Log file (rotating) | `%LOCALAPPDATA%\netdeck\logs\netdeck.log` |
 | Stop token of the running server | `%LOCALAPPDATA%\netdeck\server.json` |
+| Hash of the key for AI agents (not in backups) | `%LOCALAPPDATA%\netdeck\agent-key` |
 
 - netdeck backs up daily while it runs and before every database migration, and
   keeps the last 14. If the backup before a migration fails, netdeck does not start.
@@ -515,6 +517,33 @@ For prepared ZIPs from other tools, **Anleitung kopieren** copies the
 [format and conversion instructions](docs/desk-format.md). Omit the Desk
 marker to convert wiki links and local images. Reimporting notes without
 IDs can create duplicates. Keep customer data out of cloud AI services.
+
+## AI agents
+
+AI agents on the same computer can use netdeck through
+[MCP](https://modelcontextprotocol.io/). They read all modules and write in Desk,
+Ping-Monitor and MAC-Abgleich. Site assessments are read only. The bandwidth
+calculator keeps its inputs in the browser, so agents do not see them.
+
+1. Turn on **Einstellungen → KI-Agenten** and copy the address and the key. The key is
+   shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it.
+2. Add an MCP server of type HTTP in the agent. In T3 Code, open **Settings → Tools**,
+   use the name `netdeck` and the URL `http://localhost:47800/mcp`, and add the header
+   `Authorization` with the copied value (`Bearer …`), marked as **Secret**.
+3. Start a new thread and ask, for example: "Which tasks are open in netdeck?"
+
+- Everything an agent reads goes to the provider of its AI model. Check whether you may
+  share customer data with it.
+- There are no tools to delete records. Capturing a ping baseline and closing a ping
+  session cannot be undone and are marked accordingly for the agent.
+- The key protects `/mcp` only. An agent that may run shell commands can reach the local
+  JSON API, which has no login, and through it everything the UI can do. Have the agent
+  ask before it runs commands.
+- Changes in Desk and Ping-Monitor appear in open tabs at once. Reload an open MAC
+  migration after an agent has changed it. If both sides changed a record, the second
+  save is refused.
+- Paste very large MAC tables in the UI instead of handing them to an agent.
+- The log file lists the changes agents made, without their content.
 
 ## Development
 

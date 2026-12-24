@@ -15,8 +15,9 @@ from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.routing import Route
 
-from netdeck import __version__, backup, lifecycle
+from netdeck import __version__, agent, backup, lifecycle
 from netdeck.brand import brand, save_brand
 from netdeck.config import Config, bundled_static_dir
 from netdeck.core import Core
@@ -78,6 +79,10 @@ class AutostartBody(BaseModel):
     enabled: bool
 
 
+class AgentBody(BaseModel):
+    enabled: bool
+
+
 class RestoreBody(BaseModel):
     name: str = Field(max_length=200)
 
@@ -119,6 +124,7 @@ def create_app(cfg: Config) -> FastAPI:
         finally:
             daily.cancel()
             broker.close()
+            await agent_endpoint.close()
             await stop_services(app.state.services)
             db.close()
             log.info("netdeck stopped")
@@ -140,6 +146,9 @@ def create_app(cfg: Config) -> FastAPI:
     app.state.request_exit = None
     csp = content_security_policy(script_hashes(static_dir / "index.html"))
     app.add_middleware(SecurityMiddleware, port=cfg.port, extra_hosts=cfg.extra_hosts, csp=csp)
+
+    agent_endpoint = agent.AgentEndpoint(app, cfg, mods)
+    app.router.routes.append(Route(agent.PATH, agent_endpoint))
 
     def core_of(request: Request) -> Core:
         return request.app.state.core
@@ -177,6 +186,7 @@ def create_app(cfg: Config) -> FastAPI:
                 "supported": lifecycle.DESKTOP_SUPPORTED,
                 "enabled": lifecycle.autostart_enabled(),
             },
+            "agent": {"enabled": agent.enabled(cfg), "url": cfg.origin + agent.PATH},
             "backup": {
                 "last": backup.as_dict(last) if last else None,
                 "keep": backup.KEEP,
@@ -193,6 +203,14 @@ def create_app(cfg: Config) -> FastAPI:
         except Exception as exc:
             raise HTTPException(500, f"Autostart konnte nicht geändert werden: {exc}") from exc
         return {"enabled": lifecycle.autostart_enabled()}
+
+    @app.put("/api/system/agent")
+    async def agent_access(body: AgentBody) -> dict:
+        """Turn agent access on (always with a new key, returned once) or off."""
+        if body.enabled:
+            return {"enabled": True, "key": agent.enable(cfg)}
+        agent.disable(cfg)
+        return {"enabled": False, "key": None}
 
     @app.post("/api/system/open-data-dir")
     async def open_data_dir(body: EmptyBody) -> dict:
@@ -294,7 +312,8 @@ def create_app(cfg: Config) -> FastAPI:
                 candidate = candidate / "index.html"
             if candidate.is_file():
                 return FileResponse(candidate, headers=_cache_headers(path))
-            if path.startswith(("apps/", "_app/")) or Path(path).suffix:
+            # Agents probe /.well-known/ for a sign-in, which netdeck does not have.
+            if path.startswith(("apps/", "_app/", ".well-known/")) or Path(path).suffix:
                 return PlainTextResponse("Not found", status_code=404)
         return FileResponse(static_dir / "index.html", headers={"cache-control": "no-cache"})
 

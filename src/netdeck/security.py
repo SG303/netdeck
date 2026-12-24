@@ -3,7 +3,8 @@
 The app has no login and listens on loopback only, so the threats are other
 web pages in the same browser: DNS rebinding (blocked by the Host check) and
 cross-site requests (blocked by the Origin / Sec-Fetch-Site / content-type
-checks). Proxy headers (X-Forwarded-*) are ignored on purpose.
+checks). Proxy headers (X-Forwarded-*) are ignored on purpose. AI agents are no
+browsers and send no Origin, so /mcp accepts that and checks a key (agent.py).
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ import re
 from pathlib import Path
 
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from netdeck.agent import PATH as AGENT_PATH
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -93,7 +96,7 @@ class SecurityMiddleware:
             return
 
         if method not in SAFE_METHODS:
-            error = self._check_state_change(headers, host)
+            error = self._check_state_change(headers, host, scope["path"])
             if error:
                 await _respond(send, 403, {"detail": error})
                 return
@@ -118,9 +121,11 @@ class SecurityMiddleware:
 
         await self.app(scope, receive, send_with_headers)
 
-    def _check_state_change(self, headers: dict[str, str], host: str) -> str | None:
+    def _check_state_change(self, headers: dict[str, str], host: str, path: str) -> str | None:
         origin = headers.get("origin")
-        if origin != f"http://{host}":
+        if origin is None and path == AGENT_PATH:
+            pass
+        elif origin != f"http://{host}":
             return "Cross-origin request rejected"
         fetch_site = headers.get("sec-fetch-site")
         if fetch_site is not None and fetch_site != "same-origin":

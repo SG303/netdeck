@@ -3,6 +3,7 @@
 from netdeck.db import Migration, MigrationSet
 from netdeck.registry import Module
 
+from .agent import register
 from .routes import router
 
 MODULE = Module(
@@ -12,6 +13,7 @@ MODULE = Module(
     kind="native",
     description="MAC-Tabellen vergleichen und Switch-Migrationen dokumentieren.",
     router=router,
+    tools=register,
     migrations=MigrationSet(
         "mac",
         (
