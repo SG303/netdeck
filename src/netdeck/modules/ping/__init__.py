@@ -2,6 +2,7 @@
 missing and what is back, Excel protocol afterwards."""
 
 from netdeck.db import Migration, MigrationSet
+from netdeck.modules.ping.agent import register
 from netdeck.modules.ping.monitor import PingService
 from netdeck.modules.ping.routes import router
 from netdeck.registry import Module
@@ -67,6 +68,7 @@ MODULE = Module(
     icon="activity",
     kind="native",
     router=router,
+    tools=register,
     migrations=MIGRATIONS,
     service=PingService,
 )

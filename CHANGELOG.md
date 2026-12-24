@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Einstellungen → KI-Agenten** gives AI agents on the same computer access to
+  netdeck through MCP, for example GitHub Copilot in T3 Code. Agents can read all
+  modules and write in Desk, Ping-Monitor and MAC-Abgleich. They have no tools to
+  delete records. Access is off by default and needs a key.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

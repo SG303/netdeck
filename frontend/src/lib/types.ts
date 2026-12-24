@@ -140,5 +140,6 @@ export interface SystemInfo {
 	platform: string;
 	dev: boolean;
 	autostart: { supported: boolean; enabled: boolean };
+	agent: { enabled: boolean; url: string };
 	backup: { last: BackupInfo | null; keep: number; second_location: string };
 }

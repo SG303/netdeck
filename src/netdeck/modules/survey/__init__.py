@@ -3,6 +3,7 @@
 from netdeck.db import Migration, MigrationSet
 from netdeck.registry import Module
 
+from .agent import register
 from .personal import initialize_catalog
 from .photos import PhotoService
 from .routes import router
@@ -118,6 +119,7 @@ MODULE = Module(
     icon="clipboard",
     kind="native",
     router=router,
+    tools=register,
     service=PhotoService,
     migrations=MigrationSet(
         "survey",

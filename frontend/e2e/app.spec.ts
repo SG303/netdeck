@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createServer, type Server as TcpServer } from 'node:net';
 import { resolve } from 'node:path';
-import { Server } from './server';
+import { BASE, Server } from './server';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -144,5 +144,39 @@ test('ping monitor: baseline, missing, back, export and restart gap', async ({ p
 	await expect(page.getByText('Überwachung läuft')).toBeVisible();
 
 	await close(tcp);
+	expect(violations).toEqual([]);
+});
+
+test('agent access shows its key once and can be turned off', async ({ page }) => {
+	const violations = await watchCsp(page);
+	const tools = (authorization: string) =>
+		fetch(`${BASE}/mcp`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Accept: 'application/json, text/event-stream',
+				Authorization: authorization
+			},
+			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+		});
+	await page.goto('/settings');
+	const access = page.getByRole('switch', { name: 'Zugriff für KI-Agenten' });
+	await expect(access).not.toBeChecked();
+	await access.click();
+	const key = await page.getByText(/^Bearer /).innerText();
+	expect((await tools(key)).status).toBe(200);
+
+	await page.reload();
+	await expect(access).toBeChecked();
+	await expect(page.getByText(/^Bearer /)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Neuer Schlüssel…' }).click();
+	await page.getByRole('button', { name: 'Schlüssel erstellen' }).click();
+	const next = await page.getByText(/^Bearer /).innerText();
+	expect((await tools(key)).status).toBe(401);
+	expect((await tools(next)).status).toBe(200);
+
+	await access.click();
+	await expect(page.getByText('Adresse', { exact: true })).toHaveCount(0);
+	expect((await tools(next)).status).toBe(404);
 	expect(violations).toEqual([]);
 });
