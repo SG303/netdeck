@@ -26,7 +26,7 @@ test('rapid edits, shared answers, local overrides and restart', async ({ page }
 	page.on('console', msg => { if (msg.text().includes('Content Security Policy')) errors.push(msg.text()); });
 	await create(page, 'Interview');
 	await page.getByRole('textbox', { name: /Was macht Ihr Unternehmen/ }).fill('Versand');
-	await page.locator('[data-question="general.business.people"] input').first().fill('Lager');
+	await page.locator('[data-question="ops.support.today"]').getByRole('textbox').first().fill('Lager');
 	await workflow(page).fill('Wareneingang');
 	await page.getByRole('button', { name: 'Notizen', exact: true }).click();
 	await page.getByLabel('Interne Notizen').fill('Pläne anfragen');
@@ -56,7 +56,7 @@ test('rapid edits, shared answers, local overrides and restart', async ({ page }
 	await page.getByText('Treffer in Notizen').click();
 	await expect(page.getByLabel('Interne Notizen')).toHaveValue('Pläne anfragen');
 	await page.getByLabel('Aufnahme durchsuchen').fill('Lager');
-	await expect(page.locator('[data-question="general.business.people"] input').first()).toHaveValue('Lager');
+	await expect(page.locator('[data-question="ops.support.today"]').getByRole('textbox').first()).toHaveValue('Lager');
 	await saved(page);
 	expect(errors).toEqual([]);
 });
@@ -115,7 +115,7 @@ test('per-topic depth restores answers and editing an open question keeps focus'
 		await saved(page);
 	};
 	await depth('standard', true);
-	const field = page.getByRole('textbox', { name: /Welche Aufgaben übernimmt/ });
+	const field = page.getByRole('textbox', { name: /Was erledigt Ihr Team selbst/ });
 	await page.getByLabel('Fragen filtern').selectOption('open');
 	await field.fill('Montage');
 	await saved(page);
@@ -129,6 +129,15 @@ test('per-topic depth restores answers and editing an open question keeps focus'
 });
 
 test('answer controls persist dates, ranges, documents, room references and explicit negatives', async ({ page }) => {
+	// Personal questions can refer to a room. The bundled catalog has no such question.
+	await page.goto('/');
+	const library = '/api/m/survey/library', headers = { Origin: new URL(page.url()).origin };
+	type Catalog = { revision: number; generation: number; standard: { questions: { id: string }[] } };
+	const { revision, generation, standard } = await (await page.request.get(library)).json() as Catalog;
+	const base = standard.questions.find(v => v.id === 'lan.ports.used');
+	const custom = { ...base, id: 'personal.questions.room', title: 'In welchem Raum steht der Verteiler?', answer: { type: 'object_reference', object_type: 'room' } };
+	const added = await page.request.put(library, { headers, data: { revision, generation, personal: { format_version: '1.2', questions: [custom] } } });
+	expect(added.ok()).toBe(true);
 	await create(page, 'Details');
 	const site = 'a'.repeat(32), room = 'b'.repeat(32), rack = 'c'.repeat(32);
 	const url = '/api/m/survey/projects/' + new URL(page.url()).searchParams.get('project');
@@ -141,7 +150,7 @@ test('answer controls persist dates, ranges, documents, room references and expl
 				scope: {
 					depth: 'compact', topics: [], include: [
 						'general.evidence.issues', 'general.brief.kind', 'general.evidence.evidence', 'commercial.terms.deadline',
-						'passive.copper.runs', 'passive.rack.location', 'lan.ports.used', 'security.zones.owner'
+						'passive.copper.runs', 'personal.questions.room', 'lan.ports.used', 'security.zones.owner'
 					]
 				}, position: { view: 'all', context: 'all' }
 			}
@@ -156,7 +165,7 @@ test('answer controls persist dates, ranges, documents, room references and expl
 	await q('general.evidence.evidence').locator('select.input[aria-label]').selectOption('outstanding');
 	await q('commercial.terms.deadline').locator('input[type=date]').fill('2027-05-21');
 	await q('security.zones.owner').getByRole('textbox').fill('Betrieb');
-	await q('passive.rack.location').locator('select.input[aria-label]').selectOption(room);
+	await q('personal.questions.room').locator('select.input[aria-label]').selectOption(room);
 	await q('lan.ports.used').getByRole('spinbutton').fill('0');
 	await q('passive.copper.runs').getByLabel('Von').fill('0');
 	await saved(page);
@@ -171,7 +180,7 @@ test('answer controls persist dates, ranges, documents, room references and expl
 	await page.reload();
 	await expect(q('general.evidence.issues').getByText('Nein', { exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(q('passive.copper.runs').getByLabel('Bis')).toHaveValue('32.5');
-	await expect(q('passive.rack.location').locator('select.input[aria-label]')).toHaveValue(room);
+	await expect(q('personal.questions.room').locator('select.input[aria-label]')).toHaveValue(room);
 	await expect(q('general.brief.kind').getByLabel('Lifecycle')).toBeChecked();
 });
 

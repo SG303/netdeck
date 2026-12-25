@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from . import photos
 from .inventory import Key, Record, check_objects
 from .model import Answer, Create, validate_answer
-from .personal import compatible
+from .personal import same_format
 
 
 class Selection(Record):
@@ -49,7 +49,7 @@ def prepare(selection, previous, original, lib, fields):
     blocked = set()
     for key in selection.answers:
         context, _, qid = key.partition(":")
-        if qid not in lib.questions or not compatible(previous.questions[qid], lib.questions[qid]):
+        if qid not in lib.questions or not same_format(previous.questions[qid], lib.questions[qid]):
             raise ValueError("Frage oder Antworttyp nicht mehr kompatibel.")
         q = lib.questions[qid]
         a = Answer.model_validate(original["answers"][key])
@@ -77,7 +77,7 @@ def prepare(selection, previous, original, lib, fields):
         photos.check_target(target, lib, dict(sites=sites, objects=objects))
         if target.startswith("question:"):
             qid = target.split(":")[2]
-            if not compatible(previous.questions[qid], lib.questions[qid]):
+            if not same_format(previous.questions[qid], lib.questions[qid]):
                 raise ValueError("Foto gehört zu einer geänderten Frage.")
     return sites, objects, answers, blocked
 

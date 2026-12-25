@@ -1,9 +1,9 @@
 {
   "metadata": {
     "format_version": "1.2",
-    "content_version": "3.0.0-draft.2",
+    "content_version": "3.0.0-draft.3",
     "locale": "de-CH",
-    "published_on": "2026-12-16",
+    "published_on": "2026-12-25",
     "vendors": {
       "extreme": "Extreme Networks",
       "cisco": "Cisco",
@@ -86,7 +86,61 @@
       "rule.vendor.acproof",
       "rule.vendor.nac",
       "rule.vendor.check_dashboard",
-      "rule.wlan.management_cloud"
+      "rule.wlan.management_cloud",
+      "general.business.horizon",
+      "site.visit.open",
+      "lan.ports.growth",
+      "core.continuity.failover",
+      "nac.strategy.owners",
+      "nac.strategy.drivers",
+      "nac.strategy.uncertain",
+      "nac.exceptions.portal",
+      "security.zones.discovery",
+      "services.ip.leases",
+      "rule.general.expand_wlan",
+      "passive.rack.location",
+      "power.ups.service",
+      "management.platform.priorities",
+      "ops.handover.skills",
+      "ops.handover.handback",
+      "migration.rollback.documents",
+      "commercial.budget.labels",
+      "rule.commercial.variants",
+      "commercial.terms.conditions",
+      "vendor.exos.exfeature",
+      "vendor.exos.licenses",
+      "vendor.xse.terms",
+      "vendor.dashboard.terms",
+      "vendor.voss.pairs",
+      "vendor.voss.multicast",
+      "vendor.xse.xse",
+      "vendor.xse.archive",
+      "vendor.xiq.policy",
+      "guide.vendor.xiq.policy",
+      "vendor.nexus.vpc",
+      "vendor.ise.active",
+      "vendor.ise.coa",
+      "vendor.meraki.ssid",
+      "vendor.meraki.rf",
+      "vendor.ce.ce",
+      "vendor.ce.cestack",
+      "rule.vendor.cestack_yes",
+      "vendor.ce.pair",
+      "vendor.cloudcampus.offline",
+      "vendor.nce.nceguest",
+      "vendor.ce.ceup",
+      "power.poe.reserve",
+      "passive.copper.all",
+      "migration.lifecycle.eol",
+      "vendor.xiq.profile",
+      "lan.resilience.testport",
+      "core.topology.fabric",
+      "core.links.group",
+      "nac.exceptions.brand",
+      "services.ip.target",
+      "commercial.budget.model",
+      "vendor.dashboard.dash",
+      "vendor.dashboard.dashcompat"
     ]
   },
   "domains": [
@@ -679,8 +733,8 @@
     },
     {
       "id": "general.brief.boundary",
-      "version": 2,
-      "title": "Welche Aufgaben übernimmt Ihr Team selbst und was bleibt ausdrücklich ausserhalb des Auftrags?",
+      "version": 3,
+      "title": "Was erledigt Ihr Team selbst und was gehört nicht zum Auftrag?",
       "domain": "general",
       "topic": "general.brief",
       "category": "constraint",
@@ -801,8 +855,8 @@
     },
     {
       "id": "general.business.people",
-      "version": 1,
-      "title": "Wer arbeitet wo, mit welchen Geräten und wie oft mobil?",
+      "version": 2,
+      "title": "Welche Gruppen arbeiten wo und wie häufig mobil?",
       "domain": "general",
       "topic": "general.business",
       "category": "current_state",
@@ -824,17 +878,12 @@
           {
             "id": "field_3",
             "type": "short_text",
-            "label": "Arbeitsweise"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Arbeitsmittel"
+            "label": "Mobile Nutzung"
           }
         ]
       },
       "phase": "interview",
-      "depth": "compact",
+      "depth": "standard",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -848,8 +897,8 @@
     },
     {
       "id": "general.business.peak",
-      "version": 3,
-      "title": "Wie viele Personen arbeiten am Standort im Normalbetrieb und wie viele zu Spitzenzeiten?",
+      "version": 4,
+      "title": "Wie viele Personen arbeiten je Bereich im Normalbetrieb und zu Spitzenzeiten gleichzeitig vor Ort?",
       "domain": "general",
       "topic": "general.business",
       "category": "current_state",
@@ -859,26 +908,26 @@
         "allow_unknown": true,
         "columns": [
           {
-            "id": "field_1",
-            "label": "Zeitraum",
+            "id": "area",
+            "label": "Bereich",
             "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Prozess",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Gleichzeitige Nutzer",
-            "type": "number",
-            "minimum": 0
           },
           {
             "id": "typical",
-            "label": "Personen an einem typischen Tag",
+            "label": "Personen im Normalbetrieb",
             "type": "number",
             "minimum": 0
+          },
+          {
+            "id": "field_3",
+            "label": "Personen zu Spitzenzeiten",
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "id": "field_1",
+            "label": "Zeitraum der Spitze",
+            "type": "short_text"
           }
         ]
       },
@@ -899,8 +948,8 @@
     },
     {
       "id": "general.business.future",
-      "version": 2,
-      "title": "Welche Veränderungen bei Personal, Flächen oder Arbeitsweise sind bereits beschlossen?",
+      "version": 3,
+      "title": "Welche Veränderungen bei Personal, Flächen oder Arbeitsweise sind beschlossen und welche erwarten Sie in den nächsten Jahren?",
       "domain": "general",
       "topic": "general.business",
       "category": "target_state",
@@ -918,13 +967,15 @@
         "current": [],
         "target": []
       },
-      "knowledge": [],
+      "knowledge": [
+        "guide.general.business.horizon"
+      ],
       "sources": [],
       "phase": "interview"
     },
     {
       "id": "general.business.tolerance",
-      "version": 3,
+      "version": 4,
       "title": "Welche Folgen hat ein Unterbruch pro Arbeitsablauf und wie lange ist er tolerierbar?",
       "domain": "general",
       "topic": "general.business",
@@ -941,23 +992,13 @@
           },
           {
             "id": "field_2",
-            "label": "Maximale Unterbrechung",
+            "label": "Maximaler Unterbruch",
             "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Erlaubte Einschränkung",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Betriebszeiten"
           },
           {
             "id": "field_5",
             "type": "short_text",
-            "label": "Kritische Fenster"
+            "label": "Kritische Zeitfenster"
           },
           {
             "id": "field_6",
@@ -968,7 +1009,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": true,
       "visibility": "customer",
       "vendors": {
@@ -979,39 +1020,12 @@
         "guide.general.business.outage"
       ],
       "sources": [],
-      "phase": "technical"
-    },
-    {
-      "id": "general.business.horizon",
-      "version": 2,
-      "title": "Was erwarten Sie in den nächsten drei bis fünf Jahren an neuen Arbeitsweisen, Flächen oder Standorten?",
-      "domain": "general",
-      "topic": "general.business",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "phase": "interview",
-      "depth": "compact",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [
-        "guide.general.business.horizon"
-      ],
-      "sources": []
+      "phase": "interview"
     },
     {
       "id": "general.business.apps",
-      "version": 2,
-      "title": "Welche Anwendungen und Verbindungen brauchen die einzelnen Gruppen für ihre kritischen Abläufe?",
+      "version": 3,
+      "title": "Welche Anwendungen brauchen die einzelnen Gruppen für ihre kritischen Abläufe?",
       "domain": "general",
       "topic": "general.business",
       "category": "current_state",
@@ -1020,11 +1034,6 @@
         "type": "table",
         "allow_unknown": true,
         "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Prozess"
-          },
           {
             "id": "field_2",
             "type": "short_text",
@@ -1036,29 +1045,19 @@
             "label": "Benutzergruppe"
           },
           {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Bereich"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Gerät"
-          },
-          {
             "id": "field_6",
             "type": "short_text",
             "label": "Verbindungsart"
           },
           {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Folge bei Ausfall"
+            "id": "need",
+            "label": "Anforderung (Bandbreite, Latenz)",
+            "type": "short_text"
           }
         ]
       },
       "phase": "technical",
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "high",
       "required": false,
       "planning_critical": true,
@@ -1096,6 +1095,82 @@
       ],
       "sources": [],
       "phase": "interview"
+    },
+    {
+      "id": "general.evidence.access",
+      "version": 1,
+      "title": "Wie erhalten wir für die Aufnahme Einblick in Switches, Controller und Monitoring?",
+      "domain": "general",
+      "topic": "general.evidence",
+      "category": "current_state",
+      "scope": "project",
+      "answer": {
+        "type": "multiple_choice",
+        "allow_unknown": true,
+        "choices": [
+          {
+            "id": "read",
+            "label": "Lesezugriff vor Ort"
+          },
+          {
+            "id": "remote",
+            "label": "Fernzugriff"
+          },
+          {
+            "id": "export",
+            "label": "Exporte durch Ihr Team"
+          },
+          {
+            "id": "together",
+            "label": "Gemeinsam am System"
+          },
+          {
+            "id": "none",
+            "label": "Nicht möglich"
+          }
+        ],
+        "exclusive_choices": [
+          "none"
+        ]
+      },
+      "depth": "standard",
+      "importance": "high",
+      "required": false,
+      "planning_critical": true,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "interview",
+      "guidance": "Zuständige Person und Termin vereinbaren. Zugangsdaten gehören nicht in die Aufnahme."
+    },
+    {
+      "id": "general.evidence.naming",
+      "version": 1,
+      "title": "Welche Namens- und Beschriftungsregeln gelten für Geräte, Ports, VLANs und Verteiler?",
+      "domain": "general",
+      "topic": "general.evidence",
+      "category": "constraint",
+      "scope": "project",
+      "answer": {
+        "type": "long_text",
+        "allow_unknown": true
+      },
+      "depth": "standard",
+      "importance": "normal",
+      "required": false,
+      "planning_critical": false,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "technical"
     },
     {
       "id": "general.evidence.issues",
@@ -1152,8 +1227,8 @@
     },
     {
       "id": "general.evidence.accept",
-      "version": 2,
-      "title": "Mit welchen Tests möchten Sie das Ergebnis abnehmen?",
+      "version": 3,
+      "title": "Mit welchen Tests und Kriterien nehmen wir die Muss-Anforderungen gemeinsam ab?",
       "domain": "general",
       "topic": "general.evidence",
       "category": "target_state",
@@ -1252,7 +1327,7 @@
     },
     {
       "id": "general.evidence.incident",
-      "version": 3,
+      "version": 4,
       "title": "Wo und wann treten Störungen auf und welche Folgen haben sie für den Betrieb?",
       "domain": "general",
       "topic": "general.evidence",
@@ -1269,23 +1344,13 @@
           },
           {
             "id": "field_2",
-            "label": "Zeitpunkt",
+            "label": "Zeitpunkt und Häufigkeit",
             "type": "short_text"
           },
           {
             "id": "field_3",
             "label": "Symptom",
             "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Betroffene Gruppe",
-            "type": "short_text"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Häufigkeit"
           },
           {
             "id": "field_6",
@@ -1296,11 +1361,6 @@
             "id": "field_7",
             "type": "short_text",
             "label": "Bisherige Massnahmen"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Nachweise"
           }
         ]
       },
@@ -1455,8 +1515,8 @@
     },
     {
       "id": "site.layout.area",
-      "version": 2,
-      "title": "Welche Fläche umfasst der Auftrag an diesem Standort?",
+      "version": 3,
+      "title": "Wie viele Quadratmeter umfasst der Auftrag an diesem Standort?",
       "domain": "site",
       "topic": "site.layout",
       "category": "current_state",
@@ -1479,7 +1539,7 @@
       "knowledge": [],
       "sources": [],
       "phase": "technical",
-      "guidance": "Gesamtfläche und tatsächlich beauftragte Messfläche separat halten."
+      "guidance": "Nur die beauftragte Fläche angeben. Sie kann kleiner sein als die Gesamtfläche des Standorts."
     },
     {
       "id": "site.layout.zones",
@@ -1586,7 +1646,7 @@
     },
     {
       "id": "site.layout.plans",
-      "version": 1,
+      "version": 2,
       "title": "Welchen Stand haben die Pläne und was ist darauf eingezeichnet?",
       "domain": "site",
       "topic": "site.layout",
@@ -1609,32 +1669,17 @@
           {
             "id": "field_3",
             "type": "short_text",
-            "label": "Stand"
+            "label": "Stand und Format"
           },
           {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Format"
+            "id": "reference",
+            "label": "Referenzstrecke",
+            "type": "short_text"
           },
           {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Massstab"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Nutzungszonen"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "APs und Dosen"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Verteiler"
+            "id": "content",
+            "label": "Eingezeichnet (Zonen, APs, Dosen, Verteiler)",
+            "type": "short_text"
           }
         ]
       },
@@ -1657,7 +1702,7 @@
     },
     {
       "id": "site.layout.structure",
-      "version": 1,
+      "version": 2,
       "title": "Wie sind die betroffenen Räume gebaut und welche Hindernisse gibt es für Montage oder Leitungsführung?",
       "domain": "site",
       "topic": "site.layout",
@@ -1691,12 +1736,7 @@
           {
             "id": "field_5",
             "type": "short_text",
-            "label": "Brandabschnitt"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Brandschnitt"
+            "label": "Brandabschnitte und Brandschotts"
           },
           {
             "id": "field_7",
@@ -1797,7 +1837,7 @@
     },
     {
       "id": "site.visit.permits",
-      "version": 2,
+      "version": 3,
       "title": "Welche Voraussetzungen gelten für Arbeiten vor Ort?",
       "domain": "site",
       "topic": "site.visit",
@@ -1849,7 +1889,62 @@
         "guide.site.visit.permits"
       ],
       "sources": [],
-      "phase": "technical"
+      "phase": "interview"
+    },
+    {
+      "id": "site.visit.hazards",
+      "version": 1,
+      "title": "Gibt es Auflagen für Bohrungen, Montage oder neue Leitungswege?",
+      "domain": "site",
+      "topic": "site.visit",
+      "category": "constraint",
+      "scope": "site",
+      "answer": {
+        "type": "multiple_choice",
+        "allow_unknown": true,
+        "choices": [
+          {
+            "id": "asbestos",
+            "label": "Schadstoffe wie Asbest"
+          },
+          {
+            "id": "heritage",
+            "label": "Denkmalschutz"
+          },
+          {
+            "id": "fire",
+            "label": "Brandschutz"
+          },
+          {
+            "id": "owner",
+            "label": "Zustimmung der Eigentümerschaft"
+          },
+          {
+            "id": "other",
+            "label": "Weitere"
+          },
+          {
+            "id": "none",
+            "label": "Keine"
+          }
+        ],
+        "exclusive_choices": [
+          "none"
+        ]
+      },
+      "depth": "standard",
+      "importance": "high",
+      "required": false,
+      "planning_critical": true,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "technical",
+      "guidance": "Bei älteren Gebäuden nach einer vorhandenen Schadstoffabklärung fragen."
     },
     {
       "id": "site.visit.photo_limits",
@@ -2072,8 +2167,8 @@
     },
     {
       "id": "site.visit.trades",
-      "version": 1,
-      "title": "Wer übernimmt Erschliessung, Lieferung, Montage, Patchen, Beschriftung, Messung, Dokumentation und Rücknahme?",
+      "version": 2,
+      "title": "Wer übernimmt welche Installationsleistungen an diesem Standort?",
       "domain": "site",
       "topic": "site.visit",
       "category": "constraint",
@@ -2115,32 +2210,8 @@
         "target": []
       },
       "knowledge": [],
-      "sources": []
-    },
-    {
-      "id": "site.visit.open",
-      "version": 1,
-      "title": "Sind für einzelne Installationsleistungen noch Zuständigkeiten offen?",
-      "domain": "site",
-      "topic": "site.visit",
-      "category": "constraint",
-      "scope": "site",
-      "answer": {
-        "type": "boolean",
-        "allow_unknown": true
-      },
-      "phase": "review",
-      "depth": "standard",
-      "importance": "high",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
+      "sources": [],
+      "guidance": "Erschliessung, Lieferung, Montage, Patchen, Beschriftung, Messung, Dokumentation und Rücknahme durchgehen. Ungeklärte Zuständigkeiten unter «Offener Punkt» festhalten."
     },
     {
       "id": "site.visit.mount",
@@ -2311,7 +2382,7 @@
     },
     {
       "id": "lan.clients.devices",
-      "version": 3,
+      "version": 4,
       "title": "Welche Arten von Endgeräten nutzen Ihr Netzwerk?",
       "domain": "lan",
       "topic": "lan.clients",
@@ -2326,20 +2397,20 @@
             "label": "Arbeitsplatz"
           },
           {
+            "id": "thin",
+            "label": "Thin Client"
+          },
+          {
             "id": "phone",
             "label": "IP-Telefon"
           },
           {
+            "id": "wvoice",
+            "label": "WLAN-Telefon"
+          },
+          {
             "id": "printer",
             "label": "Drucker"
-          },
-          {
-            "id": "ap",
-            "label": "Access Point"
-          },
-          {
-            "id": "camera",
-            "label": "Kamera"
           },
           {
             "id": "mobile",
@@ -2350,16 +2421,8 @@
             "label": "Handscanner"
           },
           {
-            "id": "ot",
-            "label": "Produktionsanlage"
-          },
-          {
-            "id": "building",
-            "label": "Gebäudeautomation"
-          },
-          {
-            "id": "medical",
-            "label": "Medizintechnik"
+            "id": "meeting",
+            "label": "Präsentation und Bildschirmübertragung"
           },
           {
             "id": "av",
@@ -2370,40 +2433,48 @@
             "label": "Digital Signage"
           },
           {
-            "id": "thin",
-            "label": "Thin Client"
+            "id": "ap",
+            "label": "Access Point"
           },
           {
-            "id": "pos",
-            "label": "Kassensystem"
-          },
-          {
-            "id": "iot",
-            "label": "IoT"
-          },
-          {
-            "id": "other",
-            "label": "Weitere"
-          },
-          {
-            "id": "robot",
-            "label": "Mobiler Roboter"
-          },
-          {
-            "id": "sensor",
-            "label": "Umweltsensor"
+            "id": "camera",
+            "label": "Kamera"
           },
           {
             "id": "reader",
             "label": "Zutrittsleser"
           },
           {
-            "id": "meeting",
-            "label": "Reine Präsentation / Bildschirmübertragung"
+            "id": "sensor",
+            "label": "Umweltsensor"
           },
           {
-            "id": "wvoice",
-            "label": "WLAN-Telefon"
+            "id": "building",
+            "label": "Gebäudeautomation"
+          },
+          {
+            "id": "iot",
+            "label": "IoT"
+          },
+          {
+            "id": "pos",
+            "label": "Kassensystem"
+          },
+          {
+            "id": "medical",
+            "label": "Medizintechnik"
+          },
+          {
+            "id": "ot",
+            "label": "Produktionsanlage"
+          },
+          {
+            "id": "robot",
+            "label": "Mobiler Roboter"
+          },
+          {
+            "id": "other",
+            "label": "Weitere"
           }
         ]
       },
@@ -2421,6 +2492,61 @@
       ],
       "sources": [],
       "phase": "interview"
+    },
+    {
+      "id": "lan.clients.safety",
+      "version": 1,
+      "title": "Welche Sicherheits- und Notrufanlagen hängen am Netzwerk oder an seiner Stromversorgung?",
+      "domain": "lan",
+      "topic": "lan.clients",
+      "category": "current_state",
+      "scope": "site",
+      "answer": {
+        "type": "multiple_choice",
+        "allow_unknown": true,
+        "choices": [
+          {
+            "id": "fire",
+            "label": "Brandmeldeanlage"
+          },
+          {
+            "id": "intrusion",
+            "label": "Einbruchmeldeanlage"
+          },
+          {
+            "id": "emergency",
+            "label": "Notruf"
+          },
+          {
+            "id": "lift",
+            "label": "Lift"
+          },
+          {
+            "id": "other",
+            "label": "Weitere"
+          },
+          {
+            "id": "none",
+            "label": "Keine"
+          }
+        ],
+        "exclusive_choices": [
+          "none"
+        ]
+      },
+      "depth": "compact",
+      "importance": "high",
+      "required": false,
+      "planning_critical": true,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "technical",
+      "guidance": "Auch Übertragungsgeräte zur Alarmzentrale und Anschlüsse in fremden Technikräumen prüfen."
     },
     {
       "id": "lan.clients.shared",
@@ -2449,7 +2575,7 @@
     },
     {
       "id": "lan.clients.counts",
-      "version": 2,
+      "version": 3,
       "title": "Wie viele Geräte je Gruppe sind vorhanden und welche kommen bereits fest geplant hinzu?",
       "domain": "lan",
       "topic": "lan.clients",
@@ -2485,7 +2611,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": true,
       "visibility": "customer",
       "vendors": {
@@ -2500,7 +2626,7 @@
     },
     {
       "id": "lan.clients.pairs",
-      "version": 2,
+      "version": 3,
       "title": "Wie viele Arbeitsplätze sind über ein IP-Telefon durchgeschleift?",
       "domain": "lan",
       "topic": "lan.clients",
@@ -2529,7 +2655,8 @@
       ],
       "object_type": "switch",
       "activation": "conditional",
-      "phase": "technical"
+      "phase": "technical",
+      "guidance": "Nur erfassen, wenn die gemeinsamen Anschlüsse noch nicht im Inventar oder in den Geräteprofilen stehen."
     },
     {
       "id": "lan.clients.legacy",
@@ -2655,8 +2782,8 @@
     },
     {
       "id": "lan.ports.additional",
-      "version": 3,
-      "title": "Wie viele zusätzliche physische Anschlüsse sind bereits fest geplant?",
+      "version": 4,
+      "title": "Wie viele fest geplante Access-Ports kommen zur gewählten Mengenbasis noch hinzu?",
       "domain": "lan",
       "topic": "lan.ports",
       "category": "target_state",
@@ -2694,34 +2821,6 @@
         "type": "number",
         "allow_unknown": true,
         "unit": "Ports",
-        "minimum": 0
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "object_type": "rack",
-      "phase": "technical"
-    },
-    {
-      "id": "lan.ports.growth",
-      "version": 2,
-      "title": "Mit welchem weiteren Wachstum rechnen Sie bis zum nächsten Lifecycle?",
-      "domain": "lan",
-      "topic": "lan.ports",
-      "category": "target_state",
-      "scope": "object",
-      "answer": {
-        "type": "number",
-        "allow_unknown": true,
-        "unit": "%",
         "minimum": 0
       },
       "depth": "standard",
@@ -2963,7 +3062,7 @@
     },
     {
       "id": "lan.ports.bundle",
-      "version": 2,
+      "version": 3,
       "title": "Wie viele physische Ports mit welcher Geschwindigkeit und PoE-Leistung braucht jede Gerätegruppe?",
       "domain": "lan",
       "topic": "lan.ports",
@@ -2987,7 +3086,7 @@
           {
             "id": "field_3",
             "type": "number",
-            "label": "Physische Ports",
+            "label": "Physische Ports insgesamt",
             "minimum": 0
           },
           {
@@ -3003,23 +3102,13 @@
           {
             "id": "field_6",
             "type": "number",
-            "label": "W je Port",
+            "label": "W je Port (ohne PoE 0)",
             "minimum": 0
           },
           {
             "id": "field_7",
             "type": "short_text",
             "label": "Gemeinsamer Anschluss"
-          },
-          {
-            "id": "switch",
-            "label": "Switch-Zuordnung (einmalig)",
-            "type": "short_text"
-          },
-          {
-            "id": "profile",
-            "label": "Betriebsprofil",
-            "type": "short_text"
           }
         ]
       },
@@ -3268,7 +3357,7 @@
     },
     {
       "id": "lan.access.voiceauth",
-      "version": 2,
+      "version": 3,
       "title": "Wie werden Telefon und angeschlossener PC getrennt erkannt und zugelassen?",
       "domain": "lan",
       "topic": "lan.access",
@@ -3294,7 +3383,7 @@
         "phone"
       ],
       "activation": "conditional",
-      "phase": "interview"
+      "phase": "technical"
     },
     {
       "id": "lan.access.qos",
@@ -3783,13 +3872,13 @@
       "phase": "review"
     },
     {
-      "id": "lan.resilience.testport",
-      "version": 2,
-      "title": "Mit welchen Gerätetypen können wir einen repräsentativen Anschluss vor dem Umbau testen?",
+      "id": "lan.resilience.pilot_port",
+      "version": 1,
+      "title": "Welche Gerätetypen sollen wir vor dem Umbau an einem Testport prüfen?",
       "domain": "lan",
       "topic": "lan.resilience",
       "category": "target_state",
-      "scope": "object",
+      "scope": "site",
       "answer": {
         "type": "long_text",
         "allow_unknown": true
@@ -3805,7 +3894,6 @@
       },
       "knowledge": [],
       "sources": [],
-      "object_type": "switch",
       "phase": "technical"
     },
     {
@@ -3932,8 +4020,8 @@
     },
     {
       "id": "core.topology.stretch",
-      "version": 2,
-      "title": "Müssen Geräte in unterschiedlichen Verteilern im selben Layer-2-Netz bleiben?",
+      "version": 3,
+      "title": "Gibt es Anwendungen, deren Geräte über mehrere Verteiler hinweg im selben lokalen Netz bleiben müssen?",
       "domain": "core",
       "topic": "core.topology",
       "category": "target_state",
@@ -3953,7 +4041,8 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "interview"
+      "phase": "interview",
+      "guidance": "Gemeint ist ein gemeinsames Layer-2-Netz über mehrere Verteiler."
     },
     {
       "id": "core.topology.routing",
@@ -4062,16 +4151,38 @@
       "phase": "technical"
     },
     {
-      "id": "core.topology.fabric",
-      "version": 2,
-      "title": "Soll eine Fabric eingeführt, erweitert oder weiterbetrieben werden?",
+      "id": "core.topology.fabric_use",
+      "version": 1,
+      "title": "Was ist für die Fabric an diesem Standort vorgesehen?",
       "domain": "core",
       "topic": "core.topology",
       "category": "target_state",
       "scope": "site",
       "answer": {
-        "type": "boolean",
-        "allow_unknown": true
+        "type": "single_choice",
+        "allow_unknown": true,
+        "choices": [
+          {
+            "id": "none",
+            "label": "Keine Fabric"
+          },
+          {
+            "id": "new",
+            "label": "Einführen"
+          },
+          {
+            "id": "extend",
+            "label": "Erweitern"
+          },
+          {
+            "id": "keep",
+            "label": "Weiterbetreiben"
+          },
+          {
+            "id": "retire",
+            "label": "Ablösen"
+          }
+        ]
       },
       "depth": "standard",
       "importance": "normal",
@@ -4088,7 +4199,7 @@
     },
     {
       "id": "core.topology.target",
-      "version": 2,
+      "version": 3,
       "title": "Welche Vorgaben bestehen für den künftigen Aufbau einschliesslich der Layer-2- und Layer-3-Grenzen?",
       "domain": "core",
       "topic": "core.topology",
@@ -4126,7 +4237,7 @@
         ]
       },
       "phase": "technical",
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -4442,7 +4553,7 @@
     },
     {
       "id": "core.topology.pairs",
-      "version": 1,
+      "version": 2,
       "title": "Welche Systeme sind von den gemeinsamen Funktionen eines Switchpaars abhängig?",
       "domain": "core",
       "topic": "core.topology",
@@ -4486,7 +4597,8 @@
       },
       "knowledge": [],
       "sources": [],
-      "activation": "conditional"
+      "activation": "conditional",
+      "guidance": "Peer- und Keepalive-Verbindungen wie vPC, vIST oder M-LAG unter «Verbindungsweg» festhalten."
     },
     {
       "id": "core.topology.boundaries",
@@ -4591,8 +4703,8 @@
     },
     {
       "id": "core.topology.scale",
-      "version": 1,
-      "title": "Welche Mengengerüste sind für MAC, VLAN, VRF, Routen, ARP/ND, Multicast, ACLs, Fabric-Dienste, Nachbarn und Bündel relevant?",
+      "version": 2,
+      "title": "Welche Kapazitäten und Tabellengrössen muss der künftige Core unterstützen?",
       "domain": "core",
       "topic": "core.topology",
       "category": "current_state",
@@ -4647,7 +4759,8 @@
         "target": []
       },
       "knowledge": [],
-      "sources": []
+      "sources": [],
+      "guidance": "MAC, VLAN, VRF, Routen, ARP/ND, Multicast, ACLs, Fabric-Dienste, Nachbarn und Bündel durchgehen und nur relevante Kennzahlen aufnehmen."
     },
     {
       "id": "core.links.capacity",
@@ -4786,13 +4899,13 @@
       "phase": "interview"
     },
     {
-      "id": "core.links.group",
+      "id": "core.links.uplinks",
       "version": 1,
-      "title": "Welche Verbindungen können wir mit identischen Endpunkttypen und Eigenschaften gemeinsam erfassen?",
+      "title": "Welche gleichartigen Verbindungen bestehen zwischen den Verteilern?",
       "domain": "core",
       "topic": "core.links",
       "category": "current_state",
-      "scope": "object",
+      "scope": "site",
       "answer": {
         "type": "table",
         "allow_unknown": true,
@@ -4810,7 +4923,7 @@
           {
             "id": "field_3",
             "type": "number",
-            "label": "Gleiche Verbindungen",
+            "label": "Anzahl",
             "minimum": 0
           },
           {
@@ -4822,21 +4935,6 @@
             "id": "field_5",
             "type": "short_text",
             "label": "Rate je Link"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Bündel"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Optik A"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Optik B"
           },
           {
             "id": "field_9",
@@ -4863,8 +4961,7 @@
       "knowledge": [
         "guide.core.links.group"
       ],
-      "sources": [],
-      "object_type": "link"
+      "sources": []
     },
     {
       "id": "core.links.eastwest",
@@ -5028,33 +5125,6 @@
       "phase": "technical"
     },
     {
-      "id": "core.continuity.failover",
-      "version": 3,
-      "title": "Wie lange darf die Umschaltung beim Ausfall eines Core-Knotens dauern?",
-      "domain": "core",
-      "topic": "core.continuity",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "number",
-        "allow_unknown": true,
-        "unit": "s",
-        "minimum": 0
-      },
-      "depth": "detailed",
-      "importance": "high",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "phase": "technical"
-    },
-    {
       "id": "core.continuity.multicast",
       "version": 2,
       "title": "Werden Dienste über Multicast verteilt?",
@@ -5142,7 +5212,7 @@
     },
     {
       "id": "core.continuity.groups",
-      "version": 2,
+      "version": 3,
       "title": "Wo stehen die Sender und Empfänger dieser Multicast-Dienste?",
       "domain": "core",
       "topic": "core.continuity",
@@ -5171,6 +5241,11 @@
             "id": "field_4",
             "label": "Standortgrenze",
             "type": "short_text"
+          },
+          {
+            "id": "context",
+            "label": "VSN oder Routing-Kontext",
+            "type": "short_text"
           }
         ]
       },
@@ -5184,7 +5259,8 @@
         "target": []
       },
       "knowledge": [
-        "guide.core.continuity.groups"
+        "guide.core.continuity.groups",
+        "guide.vendor.voss.multicast"
       ],
       "sources": [],
       "activation": "conditional",
@@ -5509,7 +5585,7 @@
     },
     {
       "id": "wlan.coverage.profiles",
-      "version": 1,
+      "version": 2,
       "title": "Welche Bereiche haben dieselben Anforderungen an die WLAN-Nutzung und wo gelten Ausnahmen?",
       "domain": "wlan",
       "topic": "wlan.coverage",
@@ -5546,7 +5622,7 @@
           }
         ]
       },
-      "phase": "interview",
+      "phase": "technical",
       "depth": "standard",
       "importance": "normal",
       "required": false,
@@ -5715,8 +5791,8 @@
     },
     {
       "id": "wlan.clients.bands",
-      "version": 2,
-      "title": "Welche Frequenzbänder möchten Sie in welchen Zonen nutzen?",
+      "version": 3,
+      "title": "Welche Frequenzbänder sollen künftig unterstützt werden, insbesondere 6 GHz?",
       "domain": "wlan",
       "topic": "wlan.clients",
       "category": "target_state",
@@ -5736,12 +5812,19 @@
           {
             "id": "six",
             "label": "6 GHz"
+          },
+          {
+            "id": "none",
+            "label": "Keine Vorgabe"
           }
+        ],
+        "exclusive_choices": [
+          "none"
         ]
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -5806,7 +5889,7 @@
     },
     {
       "id": "wlan.clients.ssid_plan",
-      "version": 2,
+      "version": 3,
       "title": "Was ändert sich gegenüber der bestehenden SSID-Liste und welche WLAN-Netze kommen neu hinzu?",
       "domain": "wlan",
       "topic": "wlan.clients",
@@ -5827,14 +5910,9 @@
             "label": "Neu / Änderung / Wegfall"
           },
           {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Bereiche"
-          },
-          {
             "id": "field_4",
             "type": "short_text",
-            "label": "Gerätegruppen"
+            "label": "Bereiche und Gerätegruppen"
           },
           {
             "id": "field_5",
@@ -5844,12 +5922,7 @@
           {
             "id": "field_6",
             "type": "short_text",
-            "label": "Anmeldung"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Sicherheit"
+            "label": "Anmeldung und Sicherheit"
           },
           {
             "id": "field_8",
@@ -5859,12 +5932,7 @@
           {
             "id": "field_9",
             "type": "short_text",
-            "label": "Isolation"
-          },
-          {
-            "id": "field_10",
-            "type": "short_text",
-            "label": "Portal"
+            "label": "Isolation und Portal"
           }
         ]
       },
@@ -6754,7 +6822,7 @@
     },
     {
       "id": "wlan.survey.instrument",
-      "version": 2,
+      "version": 3,
       "title": "Welche Messgeräte, Testclients und Tragehöhen sind für den Auftrag vorgegeben?",
       "domain": "wlan",
       "topic": "wlan.survey",
@@ -6766,12 +6834,7 @@
         "columns": [
           {
             "id": "field_1",
-            "label": "Messgerät",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Adapter",
+            "label": "Messgerät und Adapter",
             "type": "short_text"
           },
           {
@@ -6780,13 +6843,13 @@
             "type": "short_text"
           },
           {
-            "id": "field_4",
-            "label": "Tragehöhe",
+            "id": "client",
+            "label": "Testclient",
             "type": "short_text"
           },
           {
-            "id": "field_5",
-            "label": "Kalibrierung",
+            "id": "field_4",
+            "label": "Tragehöhe und Ausrichtung",
             "type": "short_text"
           }
         ]
@@ -6967,7 +7030,7 @@
     },
     {
       "id": "wlan.deployment.reuse",
-      "version": 1,
+      "version": 2,
       "title": "Was darf am Montageort verändert werden und welche vorhandenen Teile sollen weiterverwendet werden?",
       "domain": "wlan",
       "topic": "wlan.deployment",
@@ -7006,16 +7069,6 @@
             "id": "field_6",
             "type": "short_text",
             "label": "Zuleitung"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Lizenz"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Parallelbetrieb"
           }
         ]
       },
@@ -7165,7 +7218,7 @@
     },
     {
       "id": "wlan.deployment.continuity",
-      "version": 2,
+      "version": 3,
       "title": "Was muss bei Ausfall der WLAN-Verwaltung oder der Verbindung zur Zentrale weiter funktionieren?",
       "domain": "wlan",
       "topic": "wlan.deployment",
@@ -7198,13 +7251,24 @@
           {
             "id": "local",
             "label": "Lokaler Verkehr"
+          },
+          {
+            "id": "change",
+            "label": "Konfigurationsänderungen"
+          },
+          {
+            "id": "none",
+            "label": "Kein Weiterbetrieb nötig"
           }
+        ],
+        "exclusive_choices": [
+          "none"
         ]
       },
       "phase": "interview",
       "depth": "standard",
       "importance": "normal",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -7219,8 +7283,8 @@
     },
     {
       "id": "wlan.deployment.forward",
-      "version": 2,
-      "title": "Wo soll der Verkehr jeder SSID ins kabelgebundene Netz übergehen?",
+      "version": 3,
+      "title": "Wie erhalten die Geräte jeder SSID ihre Adresse und wo geht der Verkehr ins kabelgebundene Netz über?",
       "domain": "wlan",
       "topic": "wlan.deployment",
       "category": "target_state",
@@ -7232,6 +7296,11 @@
           {
             "id": "field_1",
             "label": "SSID",
+            "type": "short_text"
+          },
+          {
+            "id": "address",
+            "label": "Adressvergabe",
             "type": "short_text"
           },
           {
@@ -7255,7 +7324,9 @@
         "current": [],
         "target": []
       },
-      "knowledge": [],
+      "knowledge": [
+        "guide.vendor.meraki.ssid"
+      ],
       "sources": [],
       "phase": "technical"
     },
@@ -7551,51 +7622,9 @@
       "sources": []
     },
     {
-      "id": "nac.strategy.owners",
-      "version": 2,
-      "title": "Welche Geräte verwaltet Ihre IT und welche gehören Dritten?",
-      "domain": "nac",
-      "topic": "nac.strategy",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Gruppe",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Verantwortung",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Verwaltung",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "phase": "technical"
-    },
-    {
       "id": "nac.strategy.population",
-      "version": 2,
-      "title": "Wie viele Endgeräte je Gruppe sind gleichzeitig angemeldet?",
+      "version": 3,
+      "title": "Wie viele Endgeräte gibt es je Gruppe und wie viele sind gleichzeitig angemeldet?",
       "domain": "nac",
       "topic": "nac.strategy",
       "category": "current_state",
@@ -7611,7 +7640,7 @@
           },
           {
             "id": "field_2",
-            "label": "Bestand",
+            "label": "Bestand (Anzahl)",
             "type": "short_text"
           },
           {
@@ -7643,59 +7672,8 @@
       "phase": "technical"
     },
     {
-      "id": "nac.strategy.drivers",
-      "version": 1,
-      "title": "Was löst das NAC-Vorhaben aus?",
-      "domain": "nac",
-      "topic": "nac.strategy",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "multiple_choice",
-        "allow_unknown": true,
-        "choices": [
-          {
-            "id": "visibility",
-            "label": "Transparenz"
-          },
-          {
-            "id": "compliance",
-            "label": "Vorgaben"
-          },
-          {
-            "id": "auto",
-            "label": "Automatisierung"
-          },
-          {
-            "id": "seg",
-            "label": "Segmentierung"
-          },
-          {
-            "id": "incident",
-            "label": "Sicherheitsereignis"
-          },
-          {
-            "id": "replace",
-            "label": "Ablösung"
-          }
-        ]
-      },
-      "phase": "interview",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
-    },
-    {
       "id": "nac.strategy.matrix",
-      "version": 1,
+      "version": 2,
       "title": "Wie soll sich jede Gerätegruppe künftig anmelden und welche Verfahren unterstützt sie nachweislich?",
       "domain": "nac",
       "topic": "nac.strategy",
@@ -7718,7 +7696,7 @@
           {
             "id": "field_3",
             "type": "short_text",
-            "label": "Verwaltung"
+            "label": "Eigentum und Verwaltung"
           },
           {
             "id": "field_4",
@@ -7760,31 +7738,6 @@
       "knowledge": [
         "guide.nac.strategy.matrix"
       ],
-      "sources": []
-    },
-    {
-      "id": "nac.strategy.uncertain",
-      "version": 1,
-      "title": "Fehlt für eine benötigte Anmeldemethode noch der Nachweis am Endgerät?",
-      "domain": "nac",
-      "topic": "nac.strategy",
-      "category": "current_state",
-      "scope": "site",
-      "answer": {
-        "type": "boolean",
-        "allow_unknown": true
-      },
-      "phase": "technical",
-      "depth": "standard",
-      "importance": "high",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
       "sources": []
     },
     {
@@ -7856,8 +7809,8 @@
     },
     {
       "id": "nac.strategy.license_basis",
-      "version": 1,
-      "title": "Welche Mengen für Endgeräte, Gäste, BYOD, Netzwerkgeräte und Admins sind für die Lizenzabklärung belegt?",
+      "version": 2,
+      "title": "Welche Mengen sind für die NAC-Lizenzierung belegt?",
       "domain": "nac",
       "topic": "nac.strategy",
       "category": "current_state",
@@ -7917,11 +7870,13 @@
         "target": []
       },
       "knowledge": [
-        "guide.nac.strategy.license_basis"
+        "guide.nac.strategy.license_basis",
+        "guide.vendor.ise.active"
       ],
       "sources": [
         "ise"
-      ]
+      ],
+      "guidance": "Endgeräte, Gäste, BYOD, Netzwerkgeräte und Administratoren getrennt führen."
     },
     {
       "id": "nac.strategy.functions",
@@ -8124,7 +8079,7 @@
     },
     {
       "id": "nac.cert.enrol",
-      "version": 2,
+      "version": 3,
       "title": "Wie erhält ein neues Gerät sein erstes Zertifikat und das Netzwerkprofil?",
       "domain": "nac",
       "topic": "nac.cert",
@@ -8166,7 +8121,8 @@
         "target": []
       },
       "knowledge": [
-        "guide.nac.cert.enrol"
+        "guide.nac.cert.enrol",
+        "guide.vendor.nce.nceguest"
       ],
       "sources": [
         "eap"
@@ -8176,8 +8132,8 @@
     },
     {
       "id": "nac.cert.renew",
-      "version": 2,
-      "title": "Wie werden Zertifikate vor Ablauf erneuert, auch bei lange ausgeschalteten Geräten?",
+      "version": 3,
+      "title": "Wie werden Zertifikate erneuert, auch bei Geräten, die länger offline waren?",
       "domain": "nac",
       "topic": "nac.cert",
       "category": "target_state",
@@ -8198,7 +8154,7 @@
       "knowledge": [],
       "sources": [],
       "activation": "conditional",
-      "phase": "interview"
+      "phase": "technical"
     },
     {
       "id": "nac.cert.prelogin",
@@ -8545,8 +8501,8 @@
     },
     {
       "id": "nac.exceptions.visitors",
-      "version": 1,
-      "title": "Welche Gäste dürfen wie lange, mit wie vielen Geräten und an welchen Standorten zugreifen?",
+      "version": 2,
+      "title": "Welche Gästegruppen erhalten Zugang, wie lange und mit wie vielen Geräten?",
       "domain": "nac",
       "topic": "nac.exceptions",
       "category": "constraint",
@@ -8572,20 +8528,15 @@
             "minimum": 0
           },
           {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Standortwechsel"
-          },
-          {
             "id": "field_5",
             "type": "number",
-            "label": "Spitze gleichzeitig",
+            "label": "Gleichzeitig aktive Gastgeräte",
             "minimum": 0
           },
           {
-            "id": "field_6",
+            "id": "field_4",
             "type": "short_text",
-            "label": "Ziele"
+            "label": "Standortwechsel"
           }
         ]
       },
@@ -8607,8 +8558,8 @@
     },
     {
       "id": "nac.exceptions.channel",
-      "version": 1,
-      "title": "Über welche Kanäle soll die Gästeregistrierung erfolgen?",
+      "version": 2,
+      "title": "Wie sollen sich Gäste registrieren und anmelden?",
       "domain": "nac",
       "topic": "nac.exceptions",
       "category": "constraint",
@@ -8618,6 +8569,18 @@
         "allow_unknown": true,
         "choices": [
           {
+            "id": "self",
+            "label": "Selbstregistrierung"
+          },
+          {
+            "id": "host",
+            "label": "Einladung durch Gastgeber"
+          },
+          {
+            "id": "desk",
+            "label": "Empfang"
+          },
+          {
             "id": "mail",
             "label": "E-Mail"
           },
@@ -8626,16 +8589,12 @@
             "label": "SMS"
           },
           {
-            "id": "desk",
-            "label": "Empfang"
+            "id": "code",
+            "label": "Zugangscode"
           },
           {
-            "id": "host",
-            "label": "Gastgeber"
-          },
-          {
-            "id": "self",
-            "label": "Selbstregistrierung"
+            "id": "terms",
+            "label": "Nutzungsbedingungen bestätigen"
           },
           {
             "id": "other",
@@ -8684,8 +8643,8 @@
     },
     {
       "id": "nac.exceptions.personal",
-      "version": 1,
-      "title": "Was gilt getrennt für private Mitarbeitendengeräte und Firmengeräte externer Partner?",
+      "version": 2,
+      "title": "Welche Regeln gelten für private Geräte von Mitarbeitenden und für Geräte externer Partner?",
       "domain": "nac",
       "topic": "nac.exceptions",
       "category": "target_state",
@@ -8707,32 +8666,17 @@
           {
             "id": "field_3",
             "type": "short_text",
-            "label": "Ressourcen"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Verwaltung"
+            "label": "Erlaubte Ressourcen"
           },
           {
             "id": "field_5",
             "type": "short_text",
-            "label": "Registrierung"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Prüfung"
+            "label": "Anmeldung und Prüfung"
           },
           {
             "id": "field_7",
             "type": "short_text",
-            "label": "Entzug"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Support"
+            "label": "Befristung und Entzug"
           }
         ]
       },
@@ -8753,87 +8697,16 @@
       "activation": "conditional"
     },
     {
-      "id": "nac.exceptions.portal",
-      "version": 2,
-      "title": "Welche Schritte sollen Gäste bei der Anmeldung durchlaufen?",
-      "domain": "nac",
-      "topic": "nac.exceptions",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "multiple_choice",
-        "allow_unknown": true,
-        "choices": [
-          {
-            "id": "sponsor",
-            "label": "Einladung"
-          },
-          {
-            "id": "register",
-            "label": "Selbstregistrierung"
-          },
-          {
-            "id": "code",
-            "label": "Zugangscode"
-          },
-          {
-            "id": "terms",
-            "label": "Nutzungsbedingungen"
-          }
-        ]
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "activation": "conditional",
-      "phase": "technical"
-    },
-    {
-      "id": "nac.exceptions.brand",
+      "id": "nac.exceptions.design",
       "version": 1,
-      "title": "Welche Sprachen, Gestaltung und Nutzungsbedingungen sind für das Portal vorgegeben?",
+      "title": "Welche Vorgaben gelten für Sprachen, Gestaltung und Nutzungsbedingungen des Gästeportals?",
       "domain": "nac",
       "topic": "nac.exceptions",
       "category": "constraint",
-      "scope": "site",
+      "scope": "project",
       "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Gastgruppe"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Sprachen"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Auftritt"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Bedingungen"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Protokollierung"
-          }
-        ]
+        "type": "long_text",
+        "allow_unknown": true
       },
       "phase": "technical",
       "depth": "detailed",
@@ -8900,7 +8773,7 @@
     },
     {
       "id": "nac.enforcement.radius",
-      "version": 2,
+      "version": 3,
       "title": "Welcher Dienst entscheidet heute über die Anmeldung und wer leitet sie weiter?",
       "domain": "nac",
       "topic": "nac.enforcement",
@@ -8934,14 +8807,14 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": true,
       "visibility": "customer",
       "vendors": {
         "current": [],
         "target": []
       },
-      "guidance": "Für den Parallelbetrieb den zuständigen Anmeldedienst je Zugang und Phase festhalten.",
+      "guidance": "Für den Parallelbetrieb den zuständigen Anmeldedienst je Zugang und Phase festhalten. Ohne bisherigen Anmeldedienst «Nicht zutreffend» wählen.",
       "knowledge": [],
       "sources": [],
       "phase": "technical"
@@ -9045,8 +8918,8 @@
     },
     {
       "id": "nac.enforcement.gap",
-      "version": 1,
-      "title": "Ist für eine zwingende NAC-Funktion bereits belegt, dass die vorhandene Hardware sie nicht unterstützt?",
+      "version": 2,
+      "title": "Fehlt der vorhandenen Hardware nachweislich eine zwingend benötigte NAC-Funktion?",
       "domain": "nac",
       "topic": "nac.enforcement",
       "category": "current_state",
@@ -9070,8 +8943,8 @@
     },
     {
       "id": "nac.enforcement.faults",
-      "version": 2,
-      "title": "Welcher Zugang ist bei WAN-Ausfall, unbekannten Geräten, abgelaufenen Zertifikaten und dringlichen Ausnahmen zulässig?",
+      "version": 3,
+      "title": "Welcher Notzugang ist in Ausnahmesituationen zulässig?",
       "domain": "nac",
       "topic": "nac.enforcement",
       "category": "target_state",
@@ -9120,7 +8993,8 @@
       "knowledge": [
         "guide.nac.enforcement.faults"
       ],
-      "sources": []
+      "sources": [],
+      "guidance": "WAN-Ausfall, unbekannte Geräte, abgelaufene Zertifikate und dringliche Ausnahmen durchgehen."
     },
     {
       "id": "nac.enforcement.posture",
@@ -9166,7 +9040,7 @@
     },
     {
       "id": "nac.enforcement.reauth",
-      "version": 2,
+      "version": 3,
       "title": "Wie schnell und auf welchen Zugangsgeräten muss eine Rechteänderung wirksam werden?",
       "domain": "nac",
       "topic": "nac.enforcement",
@@ -9195,6 +9069,11 @@
             "id": "field_4",
             "label": "Maximale Dauer",
             "type": "short_text"
+          },
+          {
+            "id": "proof",
+            "label": "Nachweis",
+            "type": "short_text"
           }
         ]
       },
@@ -9208,7 +9087,8 @@
         "target": []
       },
       "knowledge": [
-        "guide.nac.enforcement.reauth"
+        "guide.nac.enforcement.reauth",
+        "guide.vendor.ise.coa"
       ],
       "sources": [
         "coa"
@@ -9243,8 +9123,8 @@
     },
     {
       "id": "nac.enforcement.support",
-      "version": 1,
-      "title": "Welche Funktionen für 802.1X, MAB, Accounting, CoA, VLANs, Rollen, ACLs, Mehrfachgeräte, Profiling und Ersatzbetrieb sind je Gerätefamilie belegt?",
+      "version": 2,
+      "title": "Welche benötigten NAC-Funktionen sind je Gerätefamilie und Softwarestand nachgewiesen?",
       "domain": "nac",
       "topic": "nac.enforcement",
       "category": "current_state",
@@ -9318,7 +9198,8 @@
       ],
       "sources": [
         "ise_coa"
-      ]
+      ],
+      "guidance": "802.1X, MAB, Accounting, CoA, VLANs, Rollen, ACLs, Mehrfachgeräte, Profiling und Ersatzbetrieb durchgehen."
     },
     {
       "id": "nac.rollout.pilot",
@@ -9966,7 +9847,7 @@
     },
     {
       "id": "security.zones.reference",
-      "version": 1,
+      "version": 2,
       "title": "Ist eine freigegebene Kommunikationsmatrix verfügbar?",
       "domain": "security",
       "topic": "security.zones",
@@ -9976,7 +9857,7 @@
         "type": "document_request",
         "allow_unknown": true
       },
-      "phase": "technical",
+      "phase": "review",
       "depth": "standard",
       "importance": "normal",
       "required": false,
@@ -10040,31 +9921,6 @@
       "knowledge": [
         "guide.security.zones.matrix"
       ],
-      "sources": [],
-      "phase": "technical"
-    },
-    {
-      "id": "security.zones.discovery",
-      "version": 2,
-      "title": "Welche Druck-, Präsentations- oder Suchdienste müssen über Segmentgrenzen funktionieren?",
-      "domain": "security",
-      "topic": "security.zones",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
       "sources": [],
       "phase": "technical"
     },
@@ -10200,8 +10056,8 @@
     },
     {
       "id": "security.ot.boundary",
-      "version": 1,
-      "title": "Wie grenzen Sie IT und Produktion ab und welche Supportbedingungen schränken Änderungen ein?",
+      "version": 2,
+      "title": "Wie teilen sich IT und Produktion die Aufgaben und welche Herstellerauflagen gelten?",
       "domain": "security",
       "topic": "security.ot",
       "category": "constraint",
@@ -10229,11 +10085,6 @@
             "id": "field_4",
             "type": "short_text",
             "label": "Herstellerauflage"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Änderungsfreigabe"
           }
         ]
       },
@@ -10340,8 +10191,8 @@
     },
     {
       "id": "security.governance.admin",
-      "version": 2,
-      "title": "Wie trennen Sie administrative Zugriffe vom normalen Benutzerverkehr?",
+      "version": 3,
+      "title": "Wie sollen administrative Zugriffe vom normalen Benutzerverkehr getrennt sein?",
       "domain": "security",
       "topic": "security.governance",
       "category": "target_state",
@@ -10415,8 +10266,8 @@
     },
     {
       "id": "security.governance.controls",
-      "version": 1,
-      "title": "Welche Vorgaben zu AAA, Rollen, MFA, Managementnetz, Out-of-Band, Verschlüsselung, MACsec, Logs, Härtung und Cloud gelten pro Gruppe?",
+      "version": 2,
+      "title": "Welche Schutzmassnahmen sind für die Netzkomponenten gefordert und wie weit sind sie umgesetzt?",
       "domain": "security",
       "topic": "security.governance",
       "category": "constraint",
@@ -10481,11 +10332,12 @@
         "target": []
       },
       "knowledge": [],
-      "sources": []
+      "sources": [],
+      "guidance": "AAA, Rollen, MFA, Managementnetz, Out-of-Band, Verschlüsselung, MACsec, Logs, Härtung und Cloud durchgehen."
     },
     {
       "id": "security.governance.framework",
-      "version": 1,
+      "version": 2,
       "title": "Auf welche Vorgaben verweist Ihre verantwortliche Fachstelle?",
       "domain": "security",
       "topic": "security.governance",
@@ -10526,7 +10378,14 @@
           {
             "id": "other",
             "label": "Weitere"
+          },
+          {
+            "id": "none",
+            "label": "Keine besonderen Vorgaben"
           }
+        ],
+        "exclusive_choices": [
+          "none"
         ]
       },
       "phase": "interview",
@@ -10641,8 +10500,8 @@
     },
     {
       "id": "services.ip.families",
-      "version": 2,
-      "title": "Welche IP-Protokolle nutzen die Standorte heute?",
+      "version": 3,
+      "title": "Welche IP-Protokolle nutzen Sie an diesem Standort heute?",
       "domain": "services",
       "topic": "services.ip",
       "category": "current_state",
@@ -10775,7 +10634,7 @@
     },
     {
       "id": "services.ip.plan",
-      "version": 1,
+      "version": 2,
       "title": "Gibt es einen aktuellen Adressplan mit Reservierungen und frei nutzbaren Bereichen?",
       "domain": "services",
       "topic": "services.ip",
@@ -10785,7 +10644,7 @@
         "type": "document_request",
         "allow_unknown": true
       },
-      "phase": "technical",
+      "phase": "review",
       "depth": "standard",
       "importance": "normal",
       "required": false,
@@ -10799,36 +10658,33 @@
       "sources": []
     },
     {
-      "id": "services.ip.target",
-      "version": 2,
+      "id": "services.ip.future",
+      "version": 1,
       "title": "Welche IP-Protokolle sind für die neuen Bereiche vorgesehen?",
       "domain": "services",
       "topic": "services.ip",
       "category": "target_state",
       "scope": "site",
       "answer": {
-        "type": "multiple_choice",
+        "type": "single_choice",
         "allow_unknown": true,
         "choices": [
           {
             "id": "v4",
-            "label": "IPv4"
-          },
-          {
-            "id": "v6",
-            "label": "IPv6"
+            "label": "Nur IPv4"
           },
           {
             "id": "dual",
             "label": "Dual Stack"
           },
           {
+            "id": "v6",
+            "label": "Nur IPv6"
+          },
+          {
             "id": "open",
             "label": "Noch offen"
           }
-        ],
-        "exclusive_choices": [
-          "open"
         ]
       },
       "phase": "technical",
@@ -10871,8 +10727,8 @@
     },
     {
       "id": "services.ip.available",
-      "version": 1,
-      "title": "Welche freien Adresskapazitäten sind für die Erweiterung verfügbar?",
+      "version": 2,
+      "title": "Welche freien Adresskapazitäten gibt es pro Segment, auch bei Spitzenbelegung?",
       "domain": "services",
       "topic": "services.ip",
       "category": "current_state",
@@ -10891,6 +10747,16 @@
             "type": "number",
             "label": "Freie Adressen",
             "minimum": 0
+          },
+          {
+            "id": "peak",
+            "label": "Spitzenbelegung",
+            "type": "short_text"
+          },
+          {
+            "id": "lease",
+            "label": "Leasedauer",
+            "type": "short_text"
           },
           {
             "id": "field_3",
@@ -10916,7 +10782,8 @@
         "target": []
       },
       "knowledge": [
-        "guide.services.ip.available"
+        "guide.services.ip.available",
+        "guide.services.ip.leases"
       ],
       "sources": []
     },
@@ -10959,55 +10826,6 @@
         "target": []
       },
       "knowledge": [],
-      "sources": [],
-      "phase": "technical"
-    },
-    {
-      "id": "services.ip.leases",
-      "version": 2,
-      "title": "Wo werden Adressen bei hoher Belegung knapp?",
-      "domain": "services",
-      "topic": "services.ip",
-      "category": "current_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Netz",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Spitzenbelegung",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Freie Adressen",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Leasedauer",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [
-        "guide.services.ip.leases"
-      ],
       "sources": [],
       "phase": "technical"
     },
@@ -11167,7 +10985,7 @@
     },
     {
       "id": "services.dependencies.dns",
-      "version": 2,
+      "version": 3,
       "title": "Welche Namensdienste stehen den Geräten vor und nach der Anmeldung zur Verfügung?",
       "domain": "services",
       "topic": "services.dependencies",
@@ -11179,7 +10997,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -11188,7 +11006,8 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "technical"
+      "phase": "technical",
+      "activation": "conditional"
     },
     {
       "id": "services.dependencies.ntp",
@@ -11343,7 +11162,7 @@
     },
     {
       "id": "services.dependencies.inventory",
-      "version": 1,
+      "version": 2,
       "title": "Welche zentralen Dienste wie DNS, DHCP, NTP, RADIUS, PKI und Syslog betreiben Sie wo?",
       "domain": "services",
       "topic": "services.dependencies",
@@ -11364,24 +11183,9 @@
             "label": "Plattform"
           },
           {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Zentral oder lokal"
-          },
-          {
             "id": "field_4",
             "type": "short_text",
-            "label": "Standort"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Verantwortung"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Kritikalität"
+            "label": "Standort (zentral oder lokal)"
           },
           {
             "id": "field_7",
@@ -11389,9 +11193,9 @@
             "label": "Redundanz"
           },
           {
-            "id": "field_8",
+            "id": "field_5",
             "type": "short_text",
-            "label": "WAN-Ersatz"
+            "label": "Verantwortung"
           }
         ]
       },
@@ -11407,6 +11211,53 @@
       },
       "knowledge": [],
       "sources": []
+    },
+    {
+      "id": "services.dependencies.wan",
+      "version": 1,
+      "title": "Welche Internet- und WAN-Anschlüsse hat der Standort?",
+      "domain": "services",
+      "topic": "services.dependencies",
+      "category": "current_state",
+      "scope": "site",
+      "answer": {
+        "type": "table",
+        "allow_unknown": true,
+        "columns": [
+          {
+            "id": "line",
+            "label": "Anschluss und Betreiber",
+            "type": "short_text"
+          },
+          {
+            "id": "rate",
+            "label": "Bandbreite",
+            "type": "short_text"
+          },
+          {
+            "id": "backup",
+            "label": "Ausfallweg",
+            "type": "short_text"
+          },
+          {
+            "id": "use",
+            "label": "Verwendung",
+            "type": "short_text"
+          }
+        ]
+      },
+      "depth": "standard",
+      "importance": "high",
+      "required": false,
+      "planning_critical": true,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "technical"
     },
     {
       "id": "services.dependencies.special",
@@ -11708,33 +11559,6 @@
       "phase": "technical"
     },
     {
-      "id": "passive.rack.location",
-      "version": 2,
-      "title": "In welchem Raum steht der Verteiler?",
-      "domain": "passive",
-      "topic": "passive.rack",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "object_reference",
-        "allow_unknown": true,
-        "object_type": "room"
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "object_type": "rack",
-      "phase": "technical"
-    },
-    {
       "id": "passive.rack.units",
       "version": 2,
       "title": "Wie viele Höheneinheiten hat der Schrank insgesamt?",
@@ -11884,8 +11708,8 @@
     },
     {
       "id": "passive.rack.reserve",
-      "version": 2,
-      "title": "Welche Platzreserve soll nach dem Rückbau frei bleiben?",
+      "version": 3,
+      "title": "Welchen prozentualen Zuschlag möchten Sie nach dem Wachstum für freien Rackplatz einplanen?",
       "domain": "passive",
       "topic": "passive.rack",
       "category": "target_state",
@@ -11960,7 +11784,7 @@
     },
     {
       "id": "passive.rack.width",
-      "version": 1,
+      "version": 2,
       "title": "Welche nutzbare Breite steht für Geräte und seitliche Kabelführung zur Verfügung?",
       "domain": "passive",
       "topic": "passive.rack",
@@ -11973,7 +11797,7 @@
         "minimum": 0
       },
       "phase": "technical",
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -11984,11 +11808,12 @@
       },
       "knowledge": [],
       "sources": [],
-      "object_type": "rack"
+      "object_type": "rack",
+      "guidance": "Nur bei Wandgehäusen, engen oder nicht genormten Schränken erfassen."
     },
     {
       "id": "passive.rack.fittings",
-      "version": 1,
+      "version": 2,
       "title": "Welche Rackeinbauten bleiben erhalten?",
       "domain": "passive",
       "topic": "passive.rack",
@@ -12025,7 +11850,7 @@
         ]
       },
       "phase": "technical",
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -12161,8 +11986,8 @@
     },
     {
       "id": "passive.rack.material",
-      "version": 1,
-      "title": "Welche Mengen und Ausführungen fehlen nach Abgleich mit den erfassten Verbindungen?",
+      "version": 2,
+      "title": "Welches Material fehlt nach Abgleich mit den erfassten Verbindungen?",
       "domain": "passive",
       "topic": "passive.rack",
       "category": "target_state",
@@ -12177,15 +12002,9 @@
             "label": "Artikelgruppe"
           },
           {
-            "id": "field_2",
+            "id": "field_6",
             "type": "short_text",
-            "label": "Verbindungsbezug"
-          },
-          {
-            "id": "field_3",
-            "type": "number",
-            "label": "Menge",
-            "minimum": 0
+            "label": "Ausführung und Stecker"
           },
           {
             "id": "field_4",
@@ -12194,14 +12013,10 @@
             "minimum": 0
           },
           {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Farbe"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Typ und Stecker"
+            "id": "field_3",
+            "type": "number",
+            "label": "Menge",
+            "minimum": 0
           },
           {
             "id": "field_7",
@@ -12225,30 +12040,6 @@
                 "label": "Leihmaterial"
               }
             ]
-          },
-          {
-            "id": "field_8",
-            "type": "single_choice",
-            "label": "Verwendung",
-            "choices": [
-              {
-                "id": "permanent",
-                "label": "Dauerhaft"
-              },
-              {
-                "id": "temporary",
-                "label": "Temporär"
-              },
-              {
-                "id": "reuse",
-                "label": "Wiederverwendbar"
-              }
-            ]
-          },
-          {
-            "id": "field_9",
-            "type": "short_text",
-            "label": "Option"
           }
         ]
       },
@@ -12271,7 +12062,7 @@
     },
     {
       "id": "passive.copper.copper",
-      "version": 2,
+      "version": 3,
       "title": "Welche Kupferanschlüsse stehen je Patchfeld zur Verfügung?",
       "domain": "passive",
       "topic": "passive.copper",
@@ -12292,32 +12083,20 @@
             "type": "short_text"
           },
           {
-            "id": "field_3",
-            "label": "Anzahl Ports",
-            "type": "number",
-            "minimum": 0
-          },
-          {
-            "id": "field_4",
-            "label": "Frei",
-            "type": "number",
-            "minimum": 0
-          },
-          {
             "id": "field_5",
             "type": "short_text",
             "label": "Schirmung"
           },
           {
-            "id": "field_6",
+            "id": "field_3",
+            "label": "Ports gesamt",
             "type": "number",
-            "label": "Belegt",
             "minimum": 0
           },
           {
             "id": "field_7",
             "type": "number",
-            "label": "Gepatcht",
+            "label": "Davon gepatcht",
             "minimum": 0
           },
           {
@@ -12455,9 +12234,9 @@
       "activation": "conditional"
     },
     {
-      "id": "passive.copper.all",
+      "id": "passive.copper.sockets",
       "version": 1,
-      "title": "Wie viele vorhandene Anschlussdosen sollen am Verteiler insgesamt erschlossen sein?",
+      "title": "Wie viele vorhandene Einzelbuchsen sollen am Verteiler einen Access-Port erhalten?",
       "domain": "passive",
       "topic": "passive.copper",
       "category": "current_state",
@@ -12465,7 +12244,7 @@
       "answer": {
         "type": "number",
         "allow_unknown": true,
-        "unit": "Dosen",
+        "unit": "Ports",
         "minimum": 0
       },
       "phase": "technical",
@@ -12481,7 +12260,8 @@
       "knowledge": [],
       "sources": [],
       "object_type": "rack",
-      "activation": "conditional"
+      "activation": "conditional",
+      "guidance": "Eine Doppeldose zählt als zwei Einzelbuchsen."
     },
     {
       "id": "passive.copper.runs",
@@ -13067,7 +12847,7 @@
     },
     {
       "id": "power.poe.classes",
-      "version": 3,
+      "version": 4,
       "title": "Welche PoE-Leistung steht je Portgruppe zur Verfügung?",
       "domain": "power",
       "topic": "power.poe",
@@ -13105,7 +12885,7 @@
           }
         ]
       },
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -13117,13 +12897,12 @@
       "knowledge": [],
       "sources": [],
       "object_type": "switch",
-      "phase": "technical",
-      "activation": "conditional"
+      "phase": "technical"
     },
     {
-      "id": "power.poe.reserve",
-      "version": 3,
-      "title": "Welche zusätzliche Leistungsreserve soll für PoE eingeplant werden?",
+      "id": "power.poe.margin",
+      "version": 1,
+      "title": "Welchen prozentualen Zuschlag möchten Sie nach dem Wachstum für PoE-Leistung einplanen?",
       "domain": "power",
       "topic": "power.poe",
       "category": "target_state",
@@ -13145,9 +12924,9 @@
       },
       "knowledge": [],
       "sources": [],
-      "object_type": "switch",
       "phase": "technical",
-      "activation": "conditional"
+      "activation": "conditional",
+      "object_type": "rack"
     },
     {
       "id": "power.poe.survive",
@@ -13517,8 +13296,8 @@
     },
     {
       "id": "power.ups.runtime",
-      "version": 2,
-      "title": "Wie lange muss der Verteiler einen Stromausfall überbrücken?",
+      "version": 3,
+      "title": "Wie lange soll der Verteiler einen Stromausfall überbrücken?",
       "domain": "power",
       "topic": "power.ups",
       "category": "target_state",
@@ -13543,13 +13322,13 @@
       ],
       "sources": [],
       "object_type": "rack",
-      "activation": "conditional",
-      "phase": "technical"
+      "phase": "technical",
+      "guidance": "Auch ohne bestehende USV erfassen. 0 bedeutet, dass keine Überbrückung nötig ist."
     },
     {
       "id": "power.ups.pdu",
-      "version": 2,
-      "title": "Welche Einspeisungen, Stromkreise und freien Anschlüsse stehen je PDU oder Steckdose zur Verfügung?",
+      "version": 3,
+      "title": "Welche Einspeisungen und freien Anschlüsse stehen je PDU oder Steckdosenleiste zur Verfügung?",
       "domain": "power",
       "topic": "power.ups",
       "category": "current_state",
@@ -13564,20 +13343,14 @@
             "label": "PDU"
           },
           {
-            "id": "field_2",
+            "id": "field_6",
             "type": "short_text",
-            "label": "Typ"
+            "label": "Einspeisung A oder B"
           },
           {
             "id": "field_3",
             "type": "short_text",
             "label": "Anschlussart"
-          },
-          {
-            "id": "field_4",
-            "type": "number",
-            "label": "Gesamt",
-            "minimum": 0
           },
           {
             "id": "field_5",
@@ -13586,25 +13359,9 @@
             "minimum": 0
           },
           {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Einspeisung A oder B"
-          },
-          {
             "id": "field_7",
             "type": "short_text",
             "label": "USV"
-          },
-          {
-            "id": "field_8",
-            "type": "number",
-            "label": "Kabellänge (m)",
-            "minimum": 0
-          },
-          {
-            "id": "circuit",
-            "label": "Stromkreis",
-            "type": "short_text"
           },
           {
             "id": "protection",
@@ -13614,7 +13371,7 @@
           },
           {
             "id": "capacity",
-            "label": "Freie Anschlussleistung",
+            "label": "Freie Leistung (W)",
             "type": "short_text"
           }
         ]
@@ -13893,60 +13650,6 @@
       "activation": "conditional"
     },
     {
-      "id": "power.ups.service",
-      "version": 1,
-      "title": "Wie werden Batteriezustand und Wartung der USV dokumentiert?",
-      "domain": "power",
-      "topic": "power.ups",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Anlage"
-          },
-          {
-            "id": "field_2",
-            "type": "date",
-            "label": "Batteriewechsel"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Überwachung"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Servicevertrag"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Betreiber"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "object_type": "rack",
-      "activation": "conditional"
-    },
-    {
       "id": "management.platform.target",
       "version": 2,
       "title": "Welches Betriebsmodell möchten Sie für die Netzwerkverwaltung nutzen?",
@@ -14068,8 +13771,8 @@
     },
     {
       "id": "management.platform.automation",
-      "version": 2,
-      "title": "Welche Aufgaben möchten Sie zentral automatisieren?",
+      "version": 3,
+      "title": "Welche Funktionen soll die zentrale Netzwerkverwaltung übernehmen?",
       "domain": "management",
       "topic": "management.platform",
       "category": "target_state",
@@ -14084,7 +13787,7 @@
           },
           {
             "id": "deploy",
-            "label": "Bereitstellung"
+            "label": "Automatische Bereitstellung"
           },
           {
             "id": "updates",
@@ -14092,35 +13795,19 @@
           },
           {
             "id": "audit",
-            "label": "Compliance"
+            "label": "Konfigurationsvergleich und Compliance"
+          },
+          {
+            "id": "inventory",
+            "label": "Inventar, Topologie und Lifecycle"
           },
           {
             "id": "reports",
             "label": "Berichte"
           },
           {
-            "id": "topology",
-            "label": "Topologie"
-          },
-          {
-            "id": "inventory",
-            "label": "Inventar und Lifecycle"
-          },
-          {
-            "id": "compare",
-            "label": "Vergleich"
-          },
-          {
             "id": "clients",
             "label": "Client- und Anwendungsanalyse"
-          },
-          {
-            "id": "ai",
-            "label": "KI-Unterstützung"
-          },
-          {
-            "id": "sites",
-            "label": "Standorte"
           },
           {
             "id": "tenant",
@@ -14147,8 +13834,8 @@
     },
     {
       "id": "management.platform.services",
-      "version": 2,
-      "title": "Welche Plattformen konfigurieren und überwachen LAN, Core, WLAN und NAC heute und welche sollen dies künftig tun?",
+      "version": 3,
+      "title": "Welche Plattformen konfigurieren und überwachen LAN, Core, WLAN und NAC heute und künftig?",
       "domain": "management",
       "topic": "management.platform",
       "category": "target_state",
@@ -14168,6 +13855,11 @@
             "label": "Plattform IST"
           },
           {
+            "id": "version",
+            "label": "Version IST",
+            "type": "short_text"
+          },
+          {
             "id": "field_3",
             "type": "short_text",
             "label": "Plattform SOLL"
@@ -14181,21 +13873,6 @@
             "id": "field_5",
             "type": "short_text",
             "label": "Überwachung durch"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Betriebsmodell"
-          },
-          {
-            "id": "version",
-            "label": "Version IST",
-            "type": "short_text"
-          },
-          {
-            "id": "devices",
-            "label": "Gerätefamilie",
-            "type": "short_text"
           }
         ]
       },
@@ -14302,71 +13979,6 @@
       "knowledge": [],
       "sources": [],
       "activation": "conditional"
-    },
-    {
-      "id": "management.platform.priorities",
-      "version": 1,
-      "title": "Welche Priorität haben die ausgewählten Managementfunktionen für Ihren Betrieb?",
-      "domain": "management",
-      "topic": "management.platform",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Funktion"
-          },
-          {
-            "id": "field_2",
-            "type": "single_choice",
-            "label": "Priorität",
-            "choices": [
-              {
-                "id": "must",
-                "label": "Muss"
-              },
-              {
-                "id": "should",
-                "label": "Soll"
-              },
-              {
-                "id": "optional",
-                "label": "Optional"
-              },
-              {
-                "id": "none",
-                "label": "Irrelevant"
-              }
-            ]
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Bereich"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Bestehende Abdeckung"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
     },
     {
       "id": "management.platform.hosting",
@@ -14846,7 +14458,7 @@
     },
     {
       "id": "management.observe.alerts",
-      "version": 2,
+      "version": 3,
       "title": "Wann soll welches Team alarmiert werden?",
       "domain": "management",
       "topic": "management.observe",
@@ -14878,9 +14490,9 @@
           }
         ]
       },
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -15007,8 +14619,8 @@
     },
     {
       "id": "management.observe.logs",
-      "version": 2,
-      "title": "Wo werden Ereignisse zentral gesammelt und wie werden Zeitstempel abgeglichen?",
+      "version": 3,
+      "title": "An welcher zentralen Stelle sollen Ereignisse gesammelt werden?",
       "domain": "management",
       "topic": "management.observe",
       "category": "target_state",
@@ -15085,7 +14697,7 @@
     },
     {
       "id": "management.config.backup",
-      "version": 2,
+      "version": 3,
       "title": "Werden die Gerätekonfigurationen regelmässig gesichert?",
       "domain": "management",
       "topic": "management.config",
@@ -15104,7 +14716,9 @@
         "current": [],
         "target": []
       },
-      "knowledge": [],
+      "knowledge": [
+        "guide.vendor.xse.archive"
+      ],
       "sources": [],
       "phase": "technical"
     },
@@ -15208,8 +14822,33 @@
       "phase": "interview"
     },
     {
+      "id": "ops.support.today",
+      "version": 1,
+      "title": "Wer betreut Ihr Netzwerk heute und was soll sich daran ändern?",
+      "domain": "ops",
+      "topic": "ops.support",
+      "category": "current_state",
+      "scope": "project",
+      "answer": {
+        "type": "long_text",
+        "allow_unknown": true
+      },
+      "depth": "compact",
+      "importance": "normal",
+      "required": false,
+      "planning_critical": false,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "interview"
+    },
+    {
       "id": "ops.support.times",
-      "version": 3,
+      "version": 4,
       "title": "Welche Reaktions- und Wiederherstellungszeiten benötigen Sie?",
       "domain": "ops",
       "topic": "ops.support",
@@ -15238,22 +14877,12 @@
             "id": "field_4",
             "label": "Wiederherstellungszeit",
             "type": "short_text"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Gerätefamilie"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Standort"
           }
         ]
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": true,
       "visibility": "customer",
       "vendors": {
@@ -15264,12 +14893,12 @@
         "guide.ops.support.times"
       ],
       "sources": [],
-      "phase": "technical"
+      "phase": "interview"
     },
     {
       "id": "ops.support.onsite",
-      "version": 2,
-      "title": "Ist bei einer Störung kurzfristig jemand mit Zutritt zum Verteiler vor Ort?",
+      "version": 3,
+      "title": "Ist bei einer Störung rechtzeitig jemand mit Zutritt zum Verteiler vor Ort?",
       "domain": "ops",
       "topic": "ops.support",
       "category": "current_state",
@@ -15392,7 +15021,7 @@
     },
     {
       "id": "ops.support.model",
-      "version": 1,
+      "version": 2,
       "title": "Wer betreibt die Lösung künftig in den einzelnen Bereichen?",
       "domain": "ops",
       "topic": "ops.support",
@@ -15416,6 +15045,11 @@
             "id": "field_3",
             "type": "short_text",
             "label": "Partner"
+          },
+          {
+            "id": "from",
+            "label": "Übernahme ab",
+            "type": "short_text"
           }
         ]
       },
@@ -15432,11 +15066,12 @@
       "knowledge": [
         "guide.ops.support.model"
       ],
-      "sources": []
+      "sources": [],
+      "guidance": "Auch festhalten, welche Arbeiten der Kunde nach der Übergabe selbst durchführt."
     },
     {
       "id": "ops.support.roles",
-      "version": 2,
+      "version": 3,
       "title": "Wer übernimmt Änderungen, Updates, Überwachung, Störungen und Herstellereskalationen?",
       "domain": "ops",
       "topic": "ops.support",
@@ -15474,7 +15109,7 @@
         ]
       },
       "phase": "technical",
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -15484,11 +15119,12 @@
         "target": []
       },
       "knowledge": [],
-      "sources": []
+      "sources": [],
+      "guidance": "Vor allem bei gemeinsamem Betrieb oder Managed Service klären."
     },
     {
       "id": "ops.support.levels",
-      "version": 2,
+      "version": 3,
       "title": "Welchen Support benötigen die Gerätefamilien an diesem Standort künftig?",
       "domain": "ops",
       "topic": "ops.support",
@@ -15504,14 +15140,9 @@
             "label": "Gerätefamilie"
           },
           {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Abdeckung IST"
-          },
-          {
             "id": "field_3",
             "type": "short_text",
-            "label": "Abdeckung SOLL"
+            "label": "Support-Level künftig"
           },
           {
             "id": "field_4",
@@ -15522,16 +15153,6 @@
             "id": "field_5",
             "type": "short_text",
             "label": "Vor Ort"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Hersteller"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Updates"
           },
           {
             "id": "field_8",
@@ -15744,7 +15365,7 @@
     },
     {
       "id": "ops.change.updates",
-      "version": 3,
+      "version": 4,
       "title": "Wie werden neue Softwarestände geprüft und freigegeben?",
       "domain": "ops",
       "topic": "ops.change",
@@ -15776,7 +15397,7 @@
           }
         ]
       },
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -15791,8 +15412,8 @@
     },
     {
       "id": "ops.change.process",
-      "version": 1,
-      "title": "Was ist bei Änderungen und regelmässigen Wartungen zu berücksichtigen?",
+      "version": 2,
+      "title": "Welche Vorgaben gelten bei Ihnen für Netzänderungen?",
       "domain": "ops",
       "topic": "ops.change",
       "category": "constraint",
@@ -15818,9 +15439,12 @@
             "label": "Notfallprozess"
           },
           {
-            "id": "maintenance",
-            "label": "Wartung durch uns"
+            "id": "none",
+            "label": "Keine besonderen Vorgaben"
           }
+        ],
+        "exclusive_choices": [
+          "none"
         ]
       },
       "phase": "interview",
@@ -15896,7 +15520,7 @@
     },
     {
       "id": "ops.handover.docs",
-      "version": 2,
+      "version": 3,
       "title": "Welche Unterlagen und Einweisungen benötigt der Betrieb?",
       "domain": "ops",
       "topic": "ops.handover",
@@ -15908,31 +15532,11 @@
         "choices": [
           {
             "id": "asbuilt",
-            "label": "Bestandesplan"
+            "label": "Netzplan und Rackansicht"
           },
           {
             "id": "ports",
-            "label": "Portliste"
-          },
-          {
-            "id": "runbook",
-            "label": "Betriebshandbuch"
-          },
-          {
-            "id": "training",
-            "label": "Schulung"
-          },
-          {
-            "id": "backup",
-            "label": "Sicherungsnachweis"
-          },
-          {
-            "id": "rack",
-            "label": "Rackansicht"
-          },
-          {
-            "id": "patch",
-            "label": "Patchliste"
+            "label": "Port- und Patchliste"
           },
           {
             "id": "ip",
@@ -15943,24 +15547,32 @@
             "label": "Konfigurationsdokumentation"
           },
           {
-            "id": "admin",
-            "label": "Administratorschulung"
+            "id": "runbook",
+            "label": "Betriebshandbuch"
           },
           {
-            "id": "desk",
-            "label": "Service Desk"
+            "id": "backup",
+            "label": "Sicherungsnachweis"
           },
           {
-            "id": "transfer",
-            "label": "Wissenstransfer"
+            "id": "concept",
+            "label": "Migrations- und Rückfallkonzept"
+          },
+          {
+            "id": "test",
+            "label": "Testkonzept"
           },
           {
             "id": "accept",
             "label": "Abnahmeprotokoll"
           },
           {
+            "id": "training",
+            "label": "Schulung und Wissenstransfer"
+          },
+          {
             "id": "watch",
-            "label": "Hypercare"
+            "label": "Begleitung nach der Umstellung (Hypercare)"
           }
         ]
       },
@@ -15975,57 +15587,7 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "review"
-    },
-    {
-      "id": "ops.handover.skills",
-      "version": 2,
-      "title": "Welche Arbeiten möchten Ihre Mitarbeitenden nach der Übergabe selbst durchführen?",
-      "domain": "ops",
-      "topic": "ops.handover",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "phase": "review"
-    },
-    {
-      "id": "ops.handover.handback",
-      "version": 2,
-      "title": "Wer übernimmt die Betriebsverantwortung nach der Migration?",
-      "domain": "ops",
-      "topic": "ops.handover",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "short_text",
-        "allow_unknown": true
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "phase": "review"
+      "phase": "interview"
     },
     {
       "id": "ops.handover.watch",
@@ -16116,7 +15678,7 @@
     },
     {
       "id": "migration.lifecycle.replace",
-      "version": 3,
+      "version": 4,
       "title": "Welche Komponenten möchten Sie behalten, ersetzen, erweitern oder zurückbauen?",
       "domain": "migration",
       "topic": "migration.lifecycle",
@@ -16128,12 +15690,7 @@
         "columns": [
           {
             "id": "field_1",
-            "label": "Modell",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Version",
+            "label": "Komponente oder Modell",
             "type": "short_text"
           },
           {
@@ -16141,11 +15698,6 @@
             "label": "Anzahl",
             "type": "number",
             "minimum": 0
-          },
-          {
-            "id": "field_4",
-            "label": "Aufgabe",
-            "type": "short_text"
           },
           {
             "id": "field_5",
@@ -16260,13 +15812,13 @@
       "phase": "interview"
     },
     {
-      "id": "migration.lifecycle.eol",
-      "version": 3,
-      "title": "Welche Lifecycle- und Vertragsdaten sind für diese Geräte belegt?",
+      "id": "migration.lifecycle.support_dates",
+      "version": 1,
+      "title": "Welche Support- und Vertragsfristen sind je Produkt belegt?",
       "domain": "migration",
       "topic": "migration.lifecycle",
       "category": "current_state",
-      "scope": "object",
+      "scope": "project",
       "answer": {
         "type": "table",
         "allow_unknown": true,
@@ -16313,13 +15865,13 @@
       "sources": [
         "eol"
       ],
-      "object_type": "device",
-      "phase": "technical"
+      "phase": "technical",
+      "guidance": "Switches, Access Points und weitere Netzwerkgeräte je Produktkennung einmal erfassen."
     },
     {
       "id": "migration.lifecycle.dependency",
-      "version": 2,
-      "title": "Welche anderen Projekte oder Lieferungen müssen vor der Umstellung abgeschlossen sein?",
+      "version": 3,
+      "title": "Welche anderen Projekte oder Lieferungen müssen bis wann abgeschlossen sein?",
       "domain": "migration",
       "topic": "migration.lifecycle",
       "category": "current_state",
@@ -16339,7 +15891,8 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "technical"
+      "phase": "interview",
+      "activation": "conditional"
     },
     {
       "id": "migration.lifecycle.coexist",
@@ -16436,8 +15989,8 @@
     },
     {
       "id": "migration.lifecycle.allocation",
-      "version": 1,
-      "title": "Welches Material ist dauerhaft, nur vorübergehend oder mehrfach einsetzbar?",
+      "version": 2,
+      "title": "Welches Material wird nur vorübergehend oder in mehreren Etappen gebraucht?",
       "domain": "migration",
       "topic": "migration.lifecycle",
       "category": "constraint",
@@ -16458,48 +16011,14 @@
             "minimum": 0
           },
           {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Einheit"
-          },
-          {
             "id": "field_4",
             "type": "short_text",
-            "label": "Etappen"
-          },
-          {
-            "id": "field_5",
-            "type": "single_choice",
-            "label": "Verwendung",
-            "choices": [
-              {
-                "id": "permanent",
-                "label": "Dauerhaft"
-              },
-              {
-                "id": "temporary",
-                "label": "Temporär"
-              },
-              {
-                "id": "reuse",
-                "label": "Wiederverwendbar"
-              }
-            ]
+            "label": "Etappen und Dauer"
           },
           {
             "id": "field_6",
             "type": "short_text",
-            "label": "Leihmaterial"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Lieferant"
-          },
-          {
-            "id": "field_8",
-            "type": "short_text",
-            "label": "Option"
+            "label": "Bereitstellung"
           }
         ]
       },
@@ -16634,7 +16153,7 @@
     },
     {
       "id": "migration.cutover.duration",
-      "version": 3,
+      "version": 4,
       "title": "Wie viele Minuten stehen inklusive Tests und möglichem Rückbau zur Verfügung?",
       "domain": "migration",
       "topic": "migration.cutover",
@@ -16660,6 +16179,34 @@
       ],
       "sources": [],
       "phase": "interview"
+    },
+    {
+      "id": "migration.cutover.outage",
+      "version": 1,
+      "title": "Wie lange darf der Betrieb bei der Umschaltung höchstens unterbrochen sein?",
+      "domain": "migration",
+      "topic": "migration.cutover",
+      "category": "constraint",
+      "scope": "site",
+      "answer": {
+        "type": "number",
+        "allow_unknown": true,
+        "unit": "min",
+        "minimum": 0
+      },
+      "depth": "compact",
+      "importance": "high",
+      "required": false,
+      "planning_critical": true,
+      "visibility": "customer",
+      "vendors": {
+        "current": [],
+        "target": []
+      },
+      "knowledge": [],
+      "sources": [],
+      "phase": "interview",
+      "guidance": "Bis zum bestätigten Wiederanlauf der Anwendungen rechnen."
     },
     {
       "id": "migration.cutover.strategy",
@@ -16721,7 +16268,7 @@
     },
     {
       "id": "migration.cutover.stages",
-      "version": 2,
+      "version": 3,
       "title": "Welche Reihenfolge oder Etappen gibt der Betrieb für die Bereiche vor?",
       "domain": "migration",
       "topic": "migration.cutover",
@@ -16755,7 +16302,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -16764,7 +16311,8 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "interview"
+      "phase": "interview",
+      "activation": "conditional"
     },
     {
       "id": "migration.cutover.pilot",
@@ -16793,8 +16341,8 @@
     },
     {
       "id": "migration.cutover.precheck",
-      "version": 2,
-      "title": "Welche Bestandsdaten können unmittelbar vor der Umschaltung gesichert werden?",
+      "version": 3,
+      "title": "Welche aktuellen Konfigurationen und Zustandsdaten können Sie vor der Umschaltung bereitstellen?",
       "domain": "migration",
       "topic": "migration.cutover",
       "category": "current_state",
@@ -16906,8 +16454,8 @@
     },
     {
       "id": "migration.rollback.authority",
-      "version": 2,
-      "title": "Wer darf die Umschaltung freigeben und den Rückbau auslösen?",
+      "version": 3,
+      "title": "Wer gibt die Umschaltung frei und wer entscheidet über den Rückfall?",
       "domain": "migration",
       "topic": "migration.rollback",
       "category": "target_state",
@@ -16928,7 +16476,7 @@
       "knowledge": [],
       "sources": [],
       "activation": "conditional",
-      "phase": "review"
+      "phase": "interview"
     },
     {
       "id": "migration.rollback.retain",
@@ -16958,7 +16506,7 @@
     },
     {
       "id": "migration.rollback.baseline",
-      "version": 2,
+      "version": 3,
       "title": "Welche kritischen Dienste sollen die Verantwortlichen pro Etappe abnehmen?",
       "domain": "migration",
       "topic": "migration.rollback",
@@ -16968,6 +16516,11 @@
         "type": "table",
         "allow_unknown": true,
         "columns": [
+          {
+            "id": "stage",
+            "label": "Etappe",
+            "type": "short_text"
+          },
           {
             "id": "field_1",
             "label": "Dienst",
@@ -16990,7 +16543,7 @@
           }
         ]
       },
-      "depth": "standard",
+      "depth": "detailed",
       "importance": "normal",
       "required": false,
       "planning_critical": false,
@@ -17105,49 +16658,6 @@
       "knowledge": [],
       "sources": [],
       "activation": "conditional"
-    },
-    {
-      "id": "migration.rollback.documents",
-      "version": 1,
-      "title": "Welche Konzepte oder Nachweise erwarten Sie als Lieferobjekte?",
-      "domain": "migration",
-      "topic": "migration.rollback",
-      "category": "constraint",
-      "scope": "project",
-      "answer": {
-        "type": "multiple_choice",
-        "allow_unknown": true,
-        "choices": [
-          {
-            "id": "migration",
-            "label": "Migrationskonzept"
-          },
-          {
-            "id": "test",
-            "label": "Testkonzept"
-          },
-          {
-            "id": "fallback",
-            "label": "Rückfallkonzept"
-          },
-          {
-            "id": "accept",
-            "label": "Abnahmeprotokoll"
-          }
-        ]
-      },
-      "phase": "interview",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
     },
     {
       "id": "migration.rollback.alternative",
@@ -17275,15 +16785,15 @@
       "phase": "interview"
     },
     {
-      "id": "commercial.budget.model",
-      "version": 2,
+      "id": "commercial.budget.procurement",
+      "version": 1,
       "title": "Welche Beschaffungsmodelle kommen für Sie infrage?",
       "domain": "commercial",
       "topic": "commercial.budget",
       "category": "constraint",
       "scope": "project",
       "answer": {
-        "type": "single_choice",
+        "type": "multiple_choice",
         "allow_unknown": true,
         "choices": [
           {
@@ -17299,17 +16809,20 @@
             "label": "Kombination"
           },
           {
-            "id": "open",
-            "label": "Offen"
-          },
-          {
             "id": "lease",
             "label": "Leasing"
           },
           {
             "id": "managed",
             "label": "Managed Service"
+          },
+          {
+            "id": "open",
+            "label": "Offen"
           }
+        ],
+        "exclusive_choices": [
+          "open"
         ]
       },
       "depth": "standard",
@@ -17429,53 +16942,6 @@
       "activation": "conditional"
     },
     {
-      "id": "commercial.budget.labels",
-      "version": 1,
-      "title": "Wie sollen wir abweichende Anforderungen und Materialpositionen für die Offerte kennzeichnen?",
-      "domain": "commercial",
-      "topic": "commercial.budget",
-      "category": "constraint",
-      "scope": "project",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Bezeichnung"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Gemeinsame Grundlage"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Betroffene Anforderung oder Position"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Option"
-          }
-        ]
-      },
-      "phase": "review",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
-    },
-    {
       "id": "commercial.terms.deadline",
       "version": 2,
       "title": "Bis wann muss die Lösung produktiv sein?",
@@ -17529,7 +16995,7 @@
     },
     {
       "id": "commercial.terms.term",
-      "version": 2,
+      "version": 3,
       "title": "Über welchen Zeitraum sollen wir Betrieb und Lizenzen betrachten?",
       "domain": "commercial",
       "topic": "commercial.terms",
@@ -17552,11 +17018,12 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "interview"
+      "phase": "interview",
+      "guidance": "Rahmenverträge und gewünschte gemeinsame Endtermine der Laufzeiten ansprechen."
     },
     {
       "id": "commercial.terms.license",
-      "version": 2,
+      "version": 3,
       "title": "Welche Nutzungsrechte und Restlaufzeiten bestehen bereits?",
       "domain": "commercial",
       "topic": "commercial.terms",
@@ -17591,6 +17058,11 @@
             "id": "field_5",
             "label": "Ablauf",
             "type": "short_text"
+          },
+          {
+            "id": "proof",
+            "label": "Nachweis",
+            "type": "short_text"
           }
         ]
       },
@@ -17607,11 +17079,12 @@
         "guide.commercial.terms.license"
       ],
       "sources": [],
-      "phase": "review"
+      "phase": "review",
+      "guidance": "Auch Feature-Lizenzen und Rechte für Verwaltungsplattformen je Produkt aufführen."
     },
     {
       "id": "commercial.terms.renewal",
-      "version": 2,
+      "version": 3,
       "title": "Wer ist für die rechtzeitige Verlängerung der Abonnemente zuständig?",
       "domain": "commercial",
       "topic": "commercial.terms",
@@ -17632,76 +17105,13 @@
       },
       "knowledge": [],
       "sources": [],
-      "phase": "interview"
-    },
-    {
-      "id": "commercial.terms.conditions",
-      "version": 1,
-      "title": "Welche Vertragsvorgaben und gemeinsamen Endtermine gelten je Bereich?",
-      "domain": "commercial",
-      "topic": "commercial.terms",
-      "category": "constraint",
-      "scope": "project",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Bereich"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Vertragsmodell"
-          },
-          {
-            "id": "field_3",
-            "type": "number",
-            "label": "Lizenzmonate",
-            "minimum": 0
-          },
-          {
-            "id": "field_4",
-            "type": "number",
-            "label": "Supportmonate",
-            "minimum": 0
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Rahmenvertrag"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Gemeinsamer Endtermin"
-          },
-          {
-            "id": "field_7",
-            "type": "short_text",
-            "label": "Betriebskostenlimit"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": []
+      "phase": "interview",
+      "activation": "conditional"
     },
     {
       "id": "commercial.terms.dates",
-      "version": 2,
-      "title": "Welche Termine sind für Offerte, Budgetfreigabe, Entscheid, Bestellung, Lieferung, Bauetappen und Abschluss fix oder gewünscht?",
+      "version": 3,
+      "title": "Welche weiteren Projekttermine sind verbindlich und welche sind Wunschtermine?",
       "domain": "commercial",
       "topic": "commercial.terms",
       "category": "constraint",
@@ -17745,12 +17155,13 @@
       "knowledge": [
         "guide.commercial.terms.dates"
       ],
-      "sources": []
+      "sources": [],
+      "guidance": "Offerte, Budgetfreigabe, Entscheid, Bestellung, Lieferung, Bauetappen und Abschluss durchgehen."
     },
     {
       "id": "commercial.terms.vendor",
-      "version": 1,
-      "title": "Welche Vorgaben beeinflussen die Wahl von Herstellern und Technologien?",
+      "version": 2,
+      "title": "Gibt es verbindliche, bevorzugte oder ausgeschlossene Hersteller und Technologien?",
       "domain": "commercial",
       "topic": "commercial.terms",
       "category": "constraint",
@@ -17782,7 +17193,14 @@
           {
             "id": "tender",
             "label": "Ausschreibung"
+          },
+          {
+            "id": "free",
+            "label": "Keine Vorgaben"
           }
+        ],
+        "exclusive_choices": [
+          "free"
         ]
       },
       "phase": "interview",
@@ -17936,52 +17354,6 @@
       "phase": "technical"
     },
     {
-      "id": "vendor.exos.exfeature",
-      "version": 2,
-      "title": "Welche EXOS-Portfunktionen oder Automatisierungen müssen erhalten bleiben?",
-      "domain": "vendor",
-      "topic": "vendor.exos",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Funktion",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Portgruppe",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Abhängigkeit",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "platform": "exos",
-      "object_type": "switch",
-      "phase": "technical"
-    },
-    {
       "id": "vendor.exos.mode",
       "version": 1,
       "title": "Welche Betriebsformen haben die vorhandenen EXOS-Switches?",
@@ -18084,34 +17456,6 @@
       "sources": [
         "exu"
       ],
-      "platform": "exos"
-    },
-    {
-      "id": "vendor.exos.licenses",
-      "version": 1,
-      "title": "Welche vorhandenen Feature-Lizenzen sind für die verbleibenden EXOS-Geräte belegt?",
-      "domain": "vendor",
-      "topic": "vendor.exos",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "document_request",
-        "allow_unknown": true
-      },
-      "phase": "review",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
       "platform": "exos"
     },
     {
@@ -18540,194 +17884,6 @@
       "platform": "voss"
     },
     {
-      "id": "vendor.voss.pairs",
-      "version": 1,
-      "title": "Von welchen bestehenden SMLT-Paaren und vIST-Verbindungen hängt der Betrieb ab?",
-      "domain": "vendor",
-      "topic": "vendor.voss",
-      "category": "current_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Paar"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "SMLT-Verbindungen"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "vIST-Abhängigkeit"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Dienst"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "activation": "conditional",
-      "platform": "voss"
-    },
-    {
-      "id": "vendor.voss.multicast",
-      "version": 1,
-      "title": "Welche Multicast-Dienste werden in welchem Fabric-Kontext genutzt?",
-      "domain": "vendor",
-      "topic": "vendor.voss",
-      "category": "current_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Quelle"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "VSN oder IP Shortcuts"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Standorte"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Anwendungsbezug"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [
-        "guide.vendor.voss.multicast"
-      ],
-      "sources": [
-        "fab"
-      ],
-      "activation": "conditional",
-      "platform": "voss"
-    },
-    {
-      "id": "vendor.xse.xse",
-      "version": 2,
-      "title": "Welche Geräte und Aufgaben verwaltet ExtremeCloud IQ Site Engine heute?",
-      "domain": "vendor",
-      "topic": "vendor.xse",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Version",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Standort",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Gerätegruppe",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Funktion",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "platform": "xse",
-      "phase": "technical"
-    },
-    {
-      "id": "vendor.xse.archive",
-      "version": 2,
-      "title": "Können Sie den letzten erfolgreichen Konfigurationsabruf der relevanten Geräte belegen?",
-      "domain": "vendor",
-      "topic": "vendor.xse",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "document_request",
-        "allow_unknown": true
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [
-        "guide.vendor.xse.archive"
-      ],
-      "sources": [
-        "archive"
-      ],
-      "platform": "xse",
-      "phase": "review"
-    },
-    {
       "id": "vendor.xse.xsechange",
       "version": 2,
       "title": "Welche Alarme, Standortzuordnungen und Sicherungsaufträge müssen beim Wechsel erhalten bleiben?",
@@ -18818,36 +17974,6 @@
       "platform": "xse"
     },
     {
-      "id": "vendor.xse.terms",
-      "version": 1,
-      "title": "Welche Site-Engine-Lizenzmengen und Laufzeiten können Sie belegen?",
-      "domain": "vendor",
-      "topic": "vendor.xse",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "document_request",
-        "allow_unknown": true
-      },
-      "phase": "review",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [
-          "extreme"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [
-        "ex"
-      ],
-      "platform": "xse"
-    },
-    {
       "id": "vendor.xse.workflows",
       "version": 1,
       "title": "Welche Site-Engine-Workflows müssen wir nach dem Wechsel wieder nachweisen?",
@@ -18900,8 +18026,8 @@
     },
     {
       "id": "vendor.xiq.account",
-      "version": 2,
-      "title": "Wer verantwortet das ExtremeCloud-IQ-Konto und die Zuordnung zu Extreme Platform ONE?",
+      "version": 3,
+      "title": "Welcher ExtremeCloud-IQ-Mandant gilt und wer verantwortet die Zuordnung zu Extreme Platform ONE?",
       "domain": "vendor",
       "topic": "vendor.xiq",
       "category": "target_state",
@@ -18912,7 +18038,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -19165,75 +18291,20 @@
       "platform": "xiq"
     },
     {
-      "id": "vendor.xiq.policy",
-      "version": 2,
-      "title": "Welche CloudIQ-Richtlinien und Ausnahmen brauchen die einzelnen AP-Typen?",
+      "id": "vendor.xiq.radio",
+      "version": 1,
+      "title": "Welche Funkprofile und Zusatzfunktionen müssen die geplanten Extreme Access Points unterstützen?",
       "domain": "vendor",
       "topic": "vendor.xiq",
       "category": "target_state",
       "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Zone",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "AP-Typ",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Netzwerkrichtlinie",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Ausnahme",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "extreme"
-        ]
-      },
-      "knowledge": [
-        "guide.vendor.xiq.policy"
-      ],
-      "sources": [
-        "xiq_policy"
-      ],
-      "platform": "xiq",
-      "operating_mode": "cloud",
-      "phase": "technical"
-    },
-    {
-      "id": "vendor.xiq.profile",
-      "version": 2,
-      "title": "Welches Funkprofil und welche Zusatzfunktionen muss der geplante Extreme Access Point unterstützen?",
-      "domain": "vendor",
-      "topic": "vendor.xiq",
-      "category": "target_state",
-      "scope": "object",
       "answer": {
         "type": "long_text",
         "allow_unknown": true
       },
       "depth": "detailed",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -19249,7 +18320,6 @@
         "ap5020"
       ],
       "platform": "xiq",
-      "object_type": "access_point",
       "operating_mode": "cloud",
       "phase": "technical"
     },
@@ -19885,35 +18955,6 @@
       "phase": "technical"
     },
     {
-      "id": "vendor.nexus.vpc",
-      "version": 2,
-      "title": "Sind die betroffenen Verbindungen Teil eines vPC?",
-      "domain": "vendor",
-      "topic": "vendor.nexus",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "boolean",
-        "allow_unknown": true
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "cisco"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "platform": "nexus",
-      "object_type": "switch",
-      "phase": "technical"
-    },
-    {
       "id": "vendor.nexus.features",
       "version": 1,
       "title": "Welche Nexus-Funktionen und Gegenstellen sind vom Auftrag betroffen?",
@@ -20178,13 +19219,13 @@
       "platform": "nexus"
     },
     {
-      "id": "vendor.dashboard.dash",
-      "version": 3,
+      "id": "vendor.dashboard.source",
+      "version": 1,
       "title": "Wo soll die massgebende Catalyst-Konfiguration gepflegt werden?",
       "domain": "vendor",
       "topic": "vendor.dashboard",
       "category": "target_state",
-      "scope": "object",
+      "scope": "site",
       "answer": {
         "type": "single_choice",
         "allow_unknown": true,
@@ -20205,7 +19246,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -20221,7 +19262,6 @@
         "dashboard"
       ],
       "platform": "dashboard",
-      "object_type": "switch",
       "hardware_family": "Catalyst",
       "phase": "technical"
     },
@@ -20335,43 +19375,13 @@
       "platform": "dashboard"
     },
     {
-      "id": "vendor.dashboard.terms",
+      "id": "vendor.dashboard.proof",
       "version": 1,
-      "title": "Welche Dashboard-Nutzungsrechte sind für die betroffenen Catalyst-Geräte belegt?",
-      "domain": "vendor",
-      "topic": "vendor.dashboard",
-      "category": "current_state",
-      "scope": "project",
-      "answer": {
-        "type": "document_request",
-        "allow_unknown": true
-      },
-      "phase": "review",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "review",
-      "vendors": {
-        "current": [
-          "cisco"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [
-        "dashboard"
-      ],
-      "platform": "dashboard"
-    },
-    {
-      "id": "vendor.dashboard.dashcompat",
-      "version": 2,
       "title": "Liegt für die vorhandenen Catalyst-Modelle und Softwarestände eine Bestätigung des gewünschten Dashboard-Modus vor?",
       "domain": "vendor",
       "topic": "vendor.dashboard",
       "category": "current_state",
-      "scope": "object",
+      "scope": "project",
       "answer": {
         "type": "document_request",
         "allow_unknown": true
@@ -20394,44 +19404,9 @@
         "dashboard"
       ],
       "platform": "dashboard",
-      "object_type": "switch",
       "activation": "conditional",
       "hardware_family": "Catalyst",
       "phase": "review"
-    },
-    {
-      "id": "vendor.ise.active",
-      "version": 4,
-      "title": "Wie viele Endgeräte sind voraussichtlich zu Spitzenzeiten gleichzeitig in ISE aktiv?",
-      "domain": "vendor",
-      "topic": "vendor.ise",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "number",
-        "allow_unknown": true,
-        "unit": "Endgeräte",
-        "minimum": 0
-      },
-      "depth": "standard",
-      "importance": "high",
-      "required": false,
-      "planning_critical": true,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "cisco"
-        ]
-      },
-      "knowledge": [
-        "guide.vendor.ise.active"
-      ],
-      "sources": [
-        "ise"
-      ],
-      "platform": "ise",
-      "phase": "technical"
     },
     {
       "id": "vendor.ise.features",
@@ -20526,60 +19501,6 @@
         "ise"
       ],
       "platform": "ise"
-    },
-    {
-      "id": "vendor.ise.coa",
-      "version": 2,
-      "title": "Welche Zugangsgeräte wurden mit ISE auch für nachträgliche Rechteänderungen getestet?",
-      "domain": "vendor",
-      "topic": "vendor.ise",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Zugangsgerät",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Version",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Geräteprofil",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Pilotergebnis",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "cisco"
-        ]
-      },
-      "knowledge": [
-        "guide.vendor.ise.coa"
-      ],
-      "sources": [
-        "ise_coa"
-      ],
-      "platform": "ise",
-      "phase": "technical"
     },
     {
       "id": "vendor.ise.nodes",
@@ -20909,7 +19830,7 @@
     },
     {
       "id": "vendor.c9800.sso",
-      "version": 2,
+      "version": 3,
       "title": "Welche Funktionen müssen bei Umschaltung zwischen den C9800-Controllern erhalten bleiben?",
       "domain": "vendor",
       "topic": "vendor.c9800",
@@ -20938,7 +19859,8 @@
       ],
       "platform": "c9800",
       "operating_mode": "controller",
-      "phase": "technical"
+      "phase": "technical",
+      "guidance": "Nur bei vorgesehener Controller-Redundanz erfassen."
     },
     {
       "id": "vendor.c9800.mobility",
@@ -20993,56 +19915,6 @@
         "c9800"
       ],
       "platform": "c9800"
-    },
-    {
-      "id": "vendor.meraki.ssid",
-      "version": 2,
-      "title": "Welche Adressvergabe und Verkehrsübergabe benötigt jede Meraki-WLAN-SSID?",
-      "domain": "vendor",
-      "topic": "vendor.meraki",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "SSID",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "Adressvergabe",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Verkehrsübergabe",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "cisco"
-        ]
-      },
-      "knowledge": [
-        "guide.vendor.meraki.ssid"
-      ],
-      "sources": [
-        "meraki"
-      ],
-      "platform": "meraki",
-      "operating_mode": "cloud",
-      "phase": "technical"
     },
     {
       "id": "vendor.meraki.networks",
@@ -21101,7 +19973,7 @@
     },
     {
       "id": "vendor.meraki.policies",
-      "version": 1,
+      "version": 2,
       "title": "Welche Meraki-WLAN-Einstellungen oder Integrationen müssen wir übernehmen?",
       "domain": "vendor",
       "topic": "vendor.meraki",
@@ -21136,7 +20008,9 @@
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
-        "current": [],
+        "current": [
+          "cisco"
+        ],
         "target": [
           "cisco"
         ]
@@ -21147,7 +20021,8 @@
       "sources": [
         "merakiops"
       ],
-      "platform": "meraki"
+      "platform": "meraki",
+      "guidance": "Lokale Änderungen vor dem Austausch prüfen und geplante Ausnahmen je Zone festhalten."
     },
     {
       "id": "vendor.meraki.license",
@@ -21178,120 +20053,8 @@
       "platform": "meraki"
     },
     {
-      "id": "vendor.meraki.rf",
-      "version": 3,
-      "title": "Welche Meraki-Funkprofile und lokalen Ausnahmen bestehen je Zone und welche sollen bleiben?",
-      "domain": "vendor",
-      "topic": "vendor.meraki",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "cisco"
-        ],
-        "target": [
-          "cisco"
-        ]
-      },
-      "guidance": "Lokale Änderungen vor dem Austausch prüfen und geplante Ausnahmen je Zone festhalten.",
-      "knowledge": [],
-      "sources": [],
-      "platform": "meraki",
-      "operating_mode": "cloud",
-      "phase": "technical"
-    },
-    {
-      "id": "vendor.ce.ce",
-      "version": 2,
-      "title": "Welche CloudEngine-Switches und Erweiterungen bleiben bestehen?",
-      "domain": "vendor",
-      "topic": "vendor.ce",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "label": "Modell",
-            "type": "short_text"
-          },
-          {
-            "id": "field_2",
-            "label": "VRP-Version",
-            "type": "short_text"
-          },
-          {
-            "id": "field_3",
-            "label": "Rolle",
-            "type": "short_text"
-          },
-          {
-            "id": "field_4",
-            "label": "Module",
-            "type": "short_text"
-          }
-        ]
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "huawei"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "platform": "ce",
-      "object_type": "switch",
-      "phase": "technical"
-    },
-    {
-      "id": "vendor.ce.cestack",
-      "version": 2,
-      "title": "Werden die CloudEngine-Switches als Stack betrieben?",
-      "domain": "vendor",
-      "topic": "vendor.ce",
-      "category": "current_state",
-      "scope": "object",
-      "answer": {
-        "type": "boolean",
-        "allow_unknown": true
-      },
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "huawei"
-        ],
-        "target": []
-      },
-      "knowledge": [],
-      "sources": [],
-      "platform": "ce",
-      "object_type": "switch",
-      "phase": "technical"
-    },
-    {
       "id": "vendor.ce.functions",
-      "version": 1,
+      "version": 2,
       "title": "Welche CloudEngine-Verbund- und Fabric-Funktionen sind tatsächlich im Einsatz?",
       "domain": "vendor",
       "topic": "vendor.ce",
@@ -21335,7 +20098,9 @@
         ],
         "target": []
       },
-      "knowledge": [],
+      "knowledge": [
+        "guide.vendor.ce.pair"
+      ],
       "sources": [
         "hwce"
       ],
@@ -21503,102 +20268,6 @@
       "object_type": "switch",
       "activation": "conditional",
       "phase": "technical"
-    },
-    {
-      "id": "vendor.ce.ceup",
-      "version": 2,
-      "title": "Welche Schnittstellen und Bündel braucht die Übergabe der CloudEngine-Switches an die bestehende Umgebung?",
-      "domain": "vendor",
-      "topic": "vendor.ce",
-      "category": "target_state",
-      "scope": "object",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "huawei"
-        ]
-      },
-      "guidance": "Anzahl und Geschwindigkeit der Campus-Übergaben für Normalbetrieb und Ausfall angeben.",
-      "knowledge": [],
-      "sources": [],
-      "platform": "ce",
-      "object_type": "switch",
-      "phase": "technical"
-    },
-    {
-      "id": "vendor.ce.pair",
-      "version": 1,
-      "title": "Wie sind CSS- oder M-LAG-Gegenstellen und ihre Abhängigkeiten dokumentiert?",
-      "domain": "vendor",
-      "topic": "vendor.ce",
-      "category": "current_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Modell"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Verbund"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Gegenstelle"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Rolle"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Verbindung"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "Nachweis"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [
-          "huawei"
-        ],
-        "target": []
-      },
-      "knowledge": [
-        "guide.vendor.ce.pair"
-      ],
-      "sources": [
-        "hwm",
-        "hwce"
-      ],
-      "activation": "conditional",
-      "platform": "ce"
     },
     {
       "id": "vendor.air.airmodels",
@@ -21921,8 +20590,8 @@
     },
     {
       "id": "vendor.cloudcampus.tenant",
-      "version": 3,
-      "title": "Welchem CloudCampus-Mandanten und welcher freigegebenen Region sollen die Geräte zugeordnet werden?",
+      "version": 4,
+      "title": "Welchem CloudCampus-Mandanten sollen die Geräte zugeordnet werden?",
       "domain": "vendor",
       "topic": "vendor.cloudcampus",
       "category": "target_state",
@@ -21933,7 +20602,7 @@
       },
       "depth": "standard",
       "importance": "high",
-      "required": true,
+      "required": false,
       "planning_critical": false,
       "visibility": "customer",
       "vendors": {
@@ -22008,60 +20677,8 @@
       "platform": "cloudcampus"
     },
     {
-      "id": "vendor.cloudcampus.offline",
-      "version": 1,
-      "title": "Was muss im betroffenen CloudCampus-Standort bei Verbindungsunterbruch möglich bleiben?",
-      "domain": "vendor",
-      "topic": "vendor.cloudcampus",
-      "category": "target_state",
-      "scope": "site",
-      "answer": {
-        "type": "table",
-        "allow_unknown": true,
-        "columns": [
-          {
-            "id": "field_1",
-            "type": "short_text",
-            "label": "Dienst"
-          },
-          {
-            "id": "field_2",
-            "type": "short_text",
-            "label": "Betrieb ohne Verbindung"
-          },
-          {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Dauer"
-          },
-          {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Nachweis"
-          }
-        ]
-      },
-      "phase": "technical",
-      "depth": "standard",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "huawei"
-        ]
-      },
-      "knowledge": [],
-      "sources": [
-        "hcloud"
-      ],
-      "platform": "cloudcampus"
-    },
-    {
       "id": "vendor.cloudcampus.subscription",
-      "version": 2,
+      "version": 3,
       "title": "Welche vorhandenen CloudCampus-Lizenzen können für die Erweiterung angerechnet werden?",
       "domain": "vendor",
       "topic": "vendor.cloudcampus",
@@ -22078,7 +20695,7 @@
           },
           {
             "id": "field_2",
-            "label": "Bestand",
+            "label": "Anrechenbarer Bestand",
             "type": "short_text"
           },
           {
@@ -22090,6 +20707,11 @@
           {
             "id": "field_4",
             "label": "Restlaufzeit",
+            "type": "short_text"
+          },
+          {
+            "id": "proof",
+            "label": "Nachweis",
             "type": "short_text"
           }
         ]
@@ -22113,7 +20735,7 @@
       ],
       "platform": "cloudcampus",
       "operating_mode": "cloud",
-      "phase": "technical"
+      "phase": "review"
     },
     {
       "id": "vendor.nce.nce",
@@ -22339,42 +20961,9 @@
       "phase": "technical"
     },
     {
-      "id": "vendor.nce.nceguest",
-      "version": 2,
-      "title": "Wie erhalten neue Geräte beim ersten Zugang ihr vorgesehenes Profil und Zertifikat?",
-      "domain": "vendor",
-      "topic": "vendor.nce",
-      "category": "target_state",
-      "scope": "project",
-      "answer": {
-        "type": "long_text",
-        "allow_unknown": true
-      },
-      "depth": "detailed",
-      "importance": "normal",
-      "required": false,
-      "planning_critical": false,
-      "visibility": "customer",
-      "vendors": {
-        "current": [],
-        "target": [
-          "huawei"
-        ]
-      },
-      "knowledge": [
-        "guide.vendor.nce.nceguest"
-      ],
-      "sources": [
-        "hcert"
-      ],
-      "platform": "nce",
-      "activation": "conditional",
-      "phase": "technical"
-    },
-    {
       "id": "vendor.nce.access",
-      "version": 1,
-      "title": "Welche NAC-Zuordnungen und Nachweise für Fremdgeräte braucht iMaster NCE-Campus?",
+      "version": 2,
+      "title": "Welche Fremdgeräte müssen mit iMaster NCE-Campus zusammenarbeiten und was ist nachgewiesen?",
       "domain": "vendor",
       "topic": "vendor.nce",
       "category": "target_state",
@@ -22391,27 +20980,17 @@
           {
             "id": "field_2",
             "type": "short_text",
-            "label": "Hersteller"
+            "label": "Hersteller und Modell"
           },
           {
-            "id": "field_3",
-            "type": "short_text",
-            "label": "Identitätsquelle"
+            "id": "radius",
+            "label": "Unterstützung für RADIUS und CoA",
+            "type": "short_text"
           },
           {
-            "id": "field_4",
-            "type": "short_text",
-            "label": "Verfahren"
-          },
-          {
-            "id": "field_5",
-            "type": "short_text",
-            "label": "Rolle"
-          },
-          {
-            "id": "field_6",
-            "type": "short_text",
-            "label": "VLAN"
+            "id": "limit",
+            "label": "Einschränkung",
+            "type": "short_text"
           },
           {
             "id": "field_7",
@@ -23139,7 +21718,7 @@
     },
     {
       "id": "rule.lan.devices_av",
-      "version": 1,
+      "version": 2,
       "name": "Medienverteilung",
       "scope": "site",
       "aggregation": "local",
@@ -23158,7 +21737,7 @@
         },
         {
           "type": "activate_question",
-          "target": "security.zones.discovery"
+          "target": "services.dependencies.special"
         }
       ]
     },
@@ -23424,7 +22003,7 @@
     },
     {
       "id": "rule.lan.power_yes",
-      "version": 3,
+      "version": 4,
       "name": "PoE je Port und Verteiler",
       "scope": "object",
       "aggregation": "local",
@@ -23448,15 +22027,7 @@
         },
         {
           "type": "activate_question",
-          "target": "power.poe.classes"
-        },
-        {
-          "type": "activate_question",
           "target": "power.poe.shed"
-        },
-        {
-          "type": "activate_question",
-          "target": "power.poe.reserve"
         },
         {
           "type": "activate_question",
@@ -23465,6 +22036,11 @@
         {
           "type": "activate_question",
           "target": "power.poe.special"
+        },
+        {
+          "type": "activate_question",
+          "target": "power.poe.margin",
+          "apply_to": "parent_rack"
         }
       ]
     },
@@ -23547,16 +22123,26 @@
     },
     {
       "id": "rule.core.fabric_yes",
-      "version": 1,
+      "version": 2,
       "name": "Dienste der Fabric zuordnen",
       "scope": "site",
       "aggregation": "local",
-      "match": "all",
+      "match": "any",
       "conditions": [
         {
-          "question": "core.topology.fabric",
+          "question": "core.topology.fabric_use",
           "operator": "equals",
-          "value": true
+          "value": "new"
+        },
+        {
+          "question": "core.topology.fabric_use",
+          "operator": "equals",
+          "value": "extend"
+        },
+        {
+          "question": "core.topology.fabric_use",
+          "operator": "equals",
+          "value": "keep"
         }
       ],
       "actions": [
@@ -23608,7 +22194,7 @@
     },
     {
       "id": "rule.core.multicast_yes",
-      "version": 1,
+      "version": 2,
       "name": "Empfänger und Übergänge",
       "scope": "site",
       "aggregation": "local",
@@ -23627,13 +22213,13 @@
         },
         {
           "type": "activate_question",
-          "target": "security.zones.discovery"
+          "target": "services.dependencies.special"
         }
       ]
     },
     {
       "id": "rule.core.layers_fabric",
-      "version": 1,
+      "version": 2,
       "name": "Fabric-Grenzen abklären",
       "scope": "site",
       "aggregation": "local",
@@ -23648,11 +22234,11 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "core.topology.fabric"
+          "target": "core.topology.handover"
         },
         {
           "type": "activate_question",
-          "target": "core.topology.handover"
+          "target": "core.topology.fabric_use"
         }
       ]
     },
@@ -24200,7 +22786,7 @@
     },
     {
       "id": "rule.wlan.target_cloud",
-      "version": 1,
+      "version": 2,
       "name": "Voraussetzungen für die künftige WLAN-Cloud-Verwaltung",
       "scope": "site",
       "aggregation": "local",
@@ -24239,6 +22825,10 @@
         {
           "type": "activate_question",
           "target": "services.dependencies.proxy"
+        },
+        {
+          "type": "activate_question",
+          "target": "services.dependencies.wan"
         }
       ]
     },
@@ -24345,7 +22935,7 @@
     },
     {
       "id": "rule.nac.target_portal",
-      "version": 1,
+      "version": 2,
       "name": "Portalablauf vereinbaren",
       "scope": "site",
       "aggregation": "local",
@@ -24360,13 +22950,12 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "nac.exceptions.portal",
+          "target": "nac.exceptions.sponsor",
           "apply_to": "project_once"
         },
         {
           "type": "activate_question",
-          "target": "nac.exceptions.sponsor",
-          "apply_to": "project_once"
+          "target": "nac.exceptions.channel"
         }
       ]
     },
@@ -24467,7 +23056,7 @@
     },
     {
       "id": "rule.nac.guest_yes",
-      "version": 2,
+      "version": 3,
       "name": "Gastprozess festlegen",
       "scope": "project",
       "aggregation": "local",
@@ -24486,10 +23075,6 @@
         },
         {
           "type": "activate_question",
-          "target": "nac.exceptions.portal"
-        },
-        {
-          "type": "activate_question",
           "target": "nac.exceptions.visitors",
           "apply_to": "sites"
         },
@@ -24500,8 +23085,7 @@
         },
         {
           "type": "activate_question",
-          "target": "nac.exceptions.brand",
-          "apply_to": "sites"
+          "target": "nac.exceptions.design"
         }
       ]
     },
@@ -25083,7 +23667,7 @@
     },
     {
       "id": "rule.power.ups_yes",
-      "version": 2,
+      "version": 3,
       "name": "USV-Laufzeit belegen",
       "scope": "object",
       "aggregation": "local",
@@ -25101,16 +23685,8 @@
           "target": "power.ups.specs"
         },
         {
-          "type": "activate_question",
-          "target": "power.ups.runtime"
-        },
-        {
           "type": "request_document",
           "target": "power.ups.battery"
-        },
-        {
-          "type": "activate_question",
-          "target": "power.ups.service"
         }
       ]
     },
@@ -25307,7 +23883,7 @@
     },
     {
       "id": "rule.ops.hours_continuous",
-      "version": 2,
+      "version": 3,
       "name": "Durchgehender Betrieb",
       "scope": "site",
       "aggregation": "local",
@@ -25327,6 +23903,10 @@
         {
           "type": "activate_question",
           "target": "migration.cutover.duration"
+        },
+        {
+          "type": "activate_question",
+          "target": "migration.cutover.outage"
         },
         {
           "type": "suggest_depth",
@@ -25407,7 +23987,7 @@
     },
     {
       "id": "rule.migration.drivers_support",
-      "version": 1,
+      "version": 2,
       "name": "Supportfristen abgleichen",
       "scope": "project",
       "aggregation": "local",
@@ -25421,13 +24001,12 @@
       ],
       "actions": [
         {
-          "type": "activate_question",
-          "target": "migration.lifecycle.eol",
-          "apply_to": "objects"
-        },
-        {
           "type": "request_document",
           "target": "ops.support.contract"
+        },
+        {
+          "type": "activate_question",
+          "target": "migration.lifecycle.support_dates"
         }
       ]
     },
@@ -25495,20 +24074,20 @@
     },
     {
       "id": "rule.commercial.model_subscription_commercial.model_mixed",
-      "version": 1,
+      "version": 2,
       "name": "Abonnemente kalkulieren",
       "scope": "project",
       "aggregation": "local",
       "match": "any",
       "conditions": [
         {
-          "question": "commercial.budget.model",
-          "operator": "equals",
+          "question": "commercial.budget.procurement",
+          "operator": "contains",
           "value": "subscription"
         },
         {
-          "question": "commercial.budget.model",
-          "operator": "equals",
+          "question": "commercial.budget.procurement",
+          "operator": "contains",
           "value": "mixed"
         }
       ],
@@ -25615,73 +24194,54 @@
     },
     {
       "id": "rule.vendor.vpc_yes",
-      "version": 1,
+      "version": 2,
       "name": "Nexus-Paar prüfen",
-      "scope": "object",
+      "scope": "site",
       "aggregation": "local",
       "match": "all",
       "conditions": [
         {
-          "question": "vendor.nexus.vpc",
-          "operator": "equals",
-          "value": true
+          "question": "vendor.nexus.features",
+          "operator": "contains",
+          "value": "vpc"
         }
       ],
       "actions": [
         {
-          "type": "activate_question",
-          "target": "vendor.nexus.peer"
-        },
-        {
           "type": "show_guidance",
           "target": "guide.vendor.nexus.peer"
+        },
+        {
+          "type": "activate_question",
+          "target": "vendor.nexus.peer",
+          "apply_to": "objects"
         }
       ]
     },
     {
       "id": "rule.vendor.dash",
-      "version": 2,
+      "version": 3,
       "name": "Catalyst-Modus verifizieren",
-      "scope": "object",
+      "scope": "site",
       "aggregation": "local",
       "match": "all",
       "conditions": [
         {
-          "question": "vendor.dashboard.dash",
+          "question": "vendor.dashboard.source",
           "operator": "equals",
           "value": "cloud"
         }
       ],
       "actions": [
         {
-          "type": "request_document",
-          "target": "vendor.dashboard.dashcompat"
-        },
-        {
           "type": "activate_question",
           "target": "management.cloud.allowed",
           "apply_to": "project_once"
-        }
-      ]
-    },
-    {
-      "id": "rule.vendor.cestack_yes",
-      "version": 1,
-      "name": "CloudEngine-Stackports erfassen",
-      "scope": "object",
-      "aggregation": "local",
-      "match": "all",
-      "conditions": [
+        },
         {
-          "question": "vendor.ce.cestack",
-          "operator": "equals",
-          "value": true
-        }
-      ],
-      "actions": [
-        {
-          "type": "activate_question",
-          "target": "vendor.ce.ceports"
+          "type": "request_document",
+          "target": "vendor.dashboard.proof",
+          "apply_to": "project_once"
         }
       ]
     },
@@ -25721,7 +24281,7 @@
     },
     {
       "id": "rule.vendor.nce_auth_nac.target_tls",
-      "version": 1,
+      "version": 2,
       "name": "Boarding bei iMaster",
       "scope": "site",
       "aggregation": "local",
@@ -25741,7 +24301,7 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "vendor.nce.nceguest",
+          "target": "nac.cert.enrol",
           "apply_to": "project_once"
         }
       ]
@@ -25986,7 +24546,7 @@
     },
     {
       "id": "rule.site.trade",
-      "version": 1,
+      "version": 2,
       "name": "Zuständigkeit bei Fremdleistungen",
       "scope": "site",
       "aggregation": "local",
@@ -26012,25 +24572,20 @@
         {
           "type": "activate_question",
           "target": "site.visit.trades"
-        },
-        {
-          "type": "activate_question",
-          "target": "site.visit.open"
         }
       ]
     },
     {
       "id": "rule.site.open",
-      "version": 1,
+      "version": 2,
       "name": "Verantwortung nachfassen",
       "scope": "site",
       "aggregation": "local",
       "match": "all",
       "conditions": [
         {
-          "question": "site.visit.open",
-          "operator": "equals",
-          "value": true
+          "question": "site.visit.trades",
+          "operator": "unknown"
         }
       ],
       "actions": [
@@ -26110,7 +24665,7 @@
     },
     {
       "id": "rule.lan.outlets",
-      "version": 1,
+      "version": 2,
       "name": "Dosenbestand klären",
       "scope": "object",
       "aggregation": "local",
@@ -26125,11 +24680,11 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "passive.copper.all"
+          "target": "passive.copper.outlets"
         },
         {
           "type": "activate_question",
-          "target": "passive.copper.outlets"
+          "target": "passive.copper.sockets"
         }
       ]
     },
@@ -26445,7 +25000,7 @@
     },
     {
       "id": "rule.core.fabric",
-      "version": 1,
+      "version": 2,
       "name": "Fabric-Dienste eingrenzen",
       "scope": "site",
       "aggregation": "local",
@@ -26465,7 +25020,7 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "core.topology.fabric"
+          "target": "core.topology.fabric_use"
         }
       ]
     },
@@ -26866,7 +25421,7 @@
     },
     {
       "id": "rule.wlan.cisco",
-      "version": 2,
+      "version": 3,
       "name": "C9800-Betrieb eingrenzen",
       "scope": "site",
       "aggregation": "local",
@@ -26889,17 +25444,13 @@
         },
         {
           "type": "activate_question",
-          "target": "vendor.c9800.sso"
-        },
-        {
-          "type": "activate_question",
           "target": "vendor.c9800.mobility"
         }
       ]
     },
     {
       "id": "rule.wlan.meraki",
-      "version": 1,
+      "version": 2,
       "name": "Meraki-WLAN zuordnen",
       "scope": "site",
       "aggregation": "local",
@@ -26919,12 +25470,12 @@
         },
         {
           "type": "activate_question",
-          "target": "vendor.meraki.ssid"
+          "target": "management.cloud.allowed",
+          "apply_to": "project_once"
         },
         {
           "type": "activate_question",
-          "target": "management.cloud.allowed",
-          "apply_to": "project_once"
+          "target": "wlan.deployment.forward"
         }
       ]
     },
@@ -26959,7 +25510,7 @@
     },
     {
       "id": "rule.wlan.hcloud",
-      "version": 2,
+      "version": 3,
       "name": "CloudCampus-Ziel bestätigen",
       "scope": "site",
       "aggregation": "local",
@@ -26989,7 +25540,7 @@
         },
         {
           "type": "activate_question",
-          "target": "vendor.cloudcampus.offline"
+          "target": "management.cloud.offline"
         }
       ]
     },
@@ -27048,16 +25599,15 @@
     },
     {
       "id": "rule.nac.proof",
-      "version": 1,
+      "version": 2,
       "name": "Beleg für Endgerät fehlt",
       "scope": "site",
       "aggregation": "local",
       "match": "all",
       "conditions": [
         {
-          "question": "nac.strategy.uncertain",
-          "operator": "equals",
-          "value": true
+          "question": "nac.strategy.matrix",
+          "operator": "unknown"
         }
       ],
       "actions": [
@@ -27259,7 +25809,7 @@
     },
     {
       "id": "rule.security.requirements",
-      "version": 1,
+      "version": 2,
       "name": "Projektvorgaben übernehmen",
       "scope": "project",
       "aggregation": "local",
@@ -27268,6 +25818,11 @@
         {
           "question": "security.governance.framework",
           "operator": "answered"
+        },
+        {
+          "question": "security.governance.framework",
+          "operator": "not_contains",
+          "value": "none"
         }
       ],
       "actions": [
@@ -27279,20 +25834,20 @@
     },
     {
       "id": "rule.services.v6",
-      "version": 1,
+      "version": 2,
       "name": "IPv6-Vorgaben",
       "scope": "site",
       "aggregation": "local",
       "match": "any",
       "conditions": [
         {
-          "question": "services.ip.target",
-          "operator": "contains",
+          "question": "services.ip.future",
+          "operator": "equals",
           "value": "dual"
         },
         {
-          "question": "services.ip.target",
-          "operator": "contains",
+          "question": "services.ip.future",
+          "operator": "equals",
           "value": "v6"
         }
       ],
@@ -27330,7 +25885,7 @@
     },
     {
       "id": "rule.services.growth",
-      "version": 2,
+      "version": 3,
       "name": "DHCP-Spielraum belegen",
       "scope": "site",
       "aggregation": "local",
@@ -27351,10 +25906,6 @@
         {
           "type": "activate_question",
           "target": "services.ip.available"
-        },
-        {
-          "type": "activate_question",
-          "target": "services.ip.leases"
         }
       ]
     },
@@ -27810,7 +26361,7 @@
     },
     {
       "id": "rule.ops.change",
-      "version": 1,
+      "version": 2,
       "name": "Wartungsvorgaben",
       "scope": "project",
       "aggregation": "local",
@@ -27819,6 +26370,11 @@
         {
           "question": "ops.change.process",
           "operator": "answered"
+        },
+        {
+          "question": "ops.change.process",
+          "operator": "not_contains",
+          "value": "none"
         }
       ],
       "actions": [
@@ -27830,31 +26386,16 @@
     },
     {
       "id": "rule.ops.training",
-      "version": 1,
+      "version": 2,
       "name": "Zielgruppen der Übergabe",
       "scope": "project",
       "aggregation": "local",
-      "match": "any",
+      "match": "all",
       "conditions": [
         {
           "question": "ops.handover.docs",
           "operator": "contains",
           "value": "training"
-        },
-        {
-          "question": "ops.handover.docs",
-          "operator": "contains",
-          "value": "admin"
-        },
-        {
-          "question": "ops.handover.docs",
-          "operator": "contains",
-          "value": "desk"
-        },
-        {
-          "question": "ops.handover.docs",
-          "operator": "contains",
-          "value": "transfer"
         }
       ],
       "actions": [
@@ -28088,7 +26629,7 @@
     },
     {
       "id": "rule.commercial.requirements",
-      "version": 1,
+      "version": 2,
       "name": "Geltungsbereich der Vorgabe",
       "scope": "project",
       "aggregation": "local",
@@ -28097,6 +26638,11 @@
         {
           "question": "commercial.terms.vendor",
           "operator": "answered"
+        },
+        {
+          "question": "commercial.terms.vendor",
+          "operator": "not_contains",
+          "value": "free"
         }
       ],
       "actions": [
@@ -28124,27 +26670,6 @@
         {
           "type": "request_document",
           "target": "commercial.terms.tender"
-        }
-      ]
-    },
-    {
-      "id": "rule.commercial.variants",
-      "version": 1,
-      "name": "Varianten kennzeichnen",
-      "scope": "project",
-      "aggregation": "local",
-      "match": "all",
-      "conditions": [
-        {
-          "question": "commercial.terms.vendor",
-          "operator": "contains",
-          "value": "alternatives"
-        }
-      ],
-      "actions": [
-        {
-          "type": "activate_question",
-          "target": "commercial.budget.labels"
         }
       ]
     },
@@ -28228,7 +26753,7 @@
     },
     {
       "id": "rule.vendor.vist",
-      "version": 1,
+      "version": 2,
       "name": "SMLT-Abhängigkeiten",
       "scope": "site",
       "aggregation": "local",
@@ -28243,13 +26768,13 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "vendor.voss.pairs"
+          "target": "core.topology.pairs"
         }
       ]
     },
     {
       "id": "rule.vendor.mcast",
-      "version": 1,
+      "version": 2,
       "name": "Multicast-Kontext erfassen",
       "scope": "site",
       "aggregation": "local",
@@ -28262,10 +26787,6 @@
         }
       ],
       "actions": [
-        {
-          "type": "activate_question",
-          "target": "vendor.voss.multicast"
-        },
         {
           "type": "activate_question",
           "target": "core.continuity.groups"
@@ -28552,7 +27073,7 @@
     },
     {
       "id": "rule.vendor.hpair",
-      "version": 1,
+      "version": 2,
       "name": "CloudEngine-Verbund",
       "scope": "site",
       "aggregation": "local",
@@ -28572,7 +27093,7 @@
       "actions": [
         {
           "type": "activate_question",
-          "target": "vendor.ce.pair"
+          "target": "core.topology.pairs"
         }
       ]
     },
@@ -28785,7 +27306,7 @@
     },
     {
       "id": "rule.lan.devices_meeting",
-      "version": 1,
+      "version": 2,
       "name": "Präsentationssystem erfassen",
       "scope": "site",
       "aggregation": "local",
@@ -28798,10 +27319,6 @@
         }
       ],
       "actions": [
-        {
-          "type": "activate_question",
-          "target": "security.zones.discovery"
-        },
         {
           "type": "activate_question",
           "target": "services.dependencies.special"
@@ -28874,33 +27391,6 @@
       ]
     },
     {
-      "id": "rule.general.expand_wlan",
-      "version": 1,
-      "name": "Adressreserven bei WLAN-Erweiterung",
-      "scope": "project",
-      "aggregation": "local",
-      "match": "all",
-      "conditions": [
-        {
-          "question": "general.brief.kind",
-          "operator": "contains",
-          "value": "expand"
-        },
-        {
-          "question": "general.brief.scope",
-          "operator": "contains",
-          "value": "wlan"
-        }
-      ],
-      "actions": [
-        {
-          "type": "activate_question",
-          "target": "services.ip.leases",
-          "apply_to": "sites"
-        }
-      ]
-    },
-    {
       "id": "rule.wlan.current_c9800",
       "version": 1,
       "name": "Bestehende Catalyst-9800-Umgebung",
@@ -28927,7 +27417,7 @@
     },
     {
       "id": "rule.wlan.current_meraki",
-      "version": 1,
+      "version": 2,
       "name": "Bestehende Meraki-WLAN-Umgebung",
       "scope": "site",
       "aggregation": "local",
@@ -28946,12 +27436,13 @@
           "apply_to": "project_once"
         },
         {
-          "type": "activate_question",
-          "target": "vendor.meraki.rf"
-        },
-        {
           "type": "request_document",
           "target": "vendor.meraki.license",
+          "apply_to": "project_once"
+        },
+        {
+          "type": "activate_question",
+          "target": "vendor.meraki.policies",
           "apply_to": "project_once"
         }
       ]
@@ -29172,14 +27663,14 @@
     },
     {
       "id": "rule.management.denied_dashboard_cloud",
-      "version": 1,
+      "version": 2,
       "name": "Catalyst im Dashboard bei Cloud-Verbot",
-      "scope": "object",
+      "scope": "site",
       "aggregation": "local",
       "match": "all",
       "conditions": [
         {
-          "question": "vendor.dashboard.dash",
+          "question": "vendor.dashboard.source",
           "operator": "equals",
           "value": "cloud"
         },
@@ -29359,6 +27850,120 @@
           "type": "request_document",
           "target": "management.observe.baseline",
           "apply_to": "sites"
+        }
+      ]
+    },
+    {
+      "id": "rule.migration.stages",
+      "version": 1,
+      "name": "Etappen abstimmen",
+      "scope": "site",
+      "aggregation": "local",
+      "match": "any",
+      "conditions": [
+        {
+          "question": "migration.cutover.strategy",
+          "operator": "contains",
+          "value": "site"
+        },
+        {
+          "question": "migration.cutover.strategy",
+          "operator": "contains",
+          "value": "rack"
+        },
+        {
+          "question": "migration.cutover.strategy",
+          "operator": "contains",
+          "value": "group"
+        },
+        {
+          "question": "migration.cutover.strategy",
+          "operator": "contains",
+          "value": "parallel"
+        }
+      ],
+      "actions": [
+        {
+          "type": "activate_question",
+          "target": "migration.cutover.stages"
+        }
+      ]
+    },
+    {
+      "id": "rule.general.access",
+      "version": 1,
+      "name": "Einblick in die Umgebung klären",
+      "scope": "project",
+      "aggregation": "local",
+      "match": "any",
+      "conditions": [
+        {
+          "question": "general.evidence.access",
+          "operator": "contains",
+          "value": "none"
+        },
+        {
+          "question": "general.evidence.access",
+          "operator": "unknown"
+        }
+      ],
+      "actions": [
+        {
+          "type": "suggest_task",
+          "title": "Zugriff oder Exporte für die technische Aufnahme vereinbaren",
+          "requires_acceptance": true
+        }
+      ]
+    },
+    {
+      "id": "rule.site.hazards",
+      "version": 1,
+      "name": "Schadstoffe vor Montage klären",
+      "scope": "site",
+      "aggregation": "local",
+      "match": "any",
+      "conditions": [
+        {
+          "question": "site.visit.hazards",
+          "operator": "contains",
+          "value": "asbestos"
+        },
+        {
+          "question": "site.visit.hazards",
+          "operator": "unknown"
+        }
+      ],
+      "actions": [
+        {
+          "type": "suggest_task",
+          "title": "Schadstoffabklärung vor Bohr- und Montagearbeiten bestätigen lassen",
+          "requires_acceptance": true
+        }
+      ]
+    },
+    {
+      "id": "rule.lan.safety",
+      "version": 1,
+      "name": "Sicherheitsanlagen schützen",
+      "scope": "site",
+      "aggregation": "local",
+      "match": "all",
+      "conditions": [
+        {
+          "question": "lan.clients.safety",
+          "operator": "answered"
+        },
+        {
+          "question": "lan.clients.safety",
+          "operator": "not_contains",
+          "value": "none"
+        }
+      ],
+      "actions": [
+        {
+          "type": "suggest_task",
+          "title": "Betreiber der Sicherheitsanlagen vor Umschaltungen einbeziehen",
+          "requires_acceptance": true
         }
       ]
     }
@@ -30061,10 +28666,10 @@
     },
     {
       "id": "guide.migration.cutover.duration",
-      "version": 3,
+      "version": 4,
       "title": "Spätester Rückbauzeitpunkt",
       "classification": "best_practice",
-      "text": "Unterscheide das verfügbare Arbeitsfenster vom kürzeren tolerierten Betriebsunterbruch. Nur den vorgegebenen maximalen Unterbruch inklusive Wiederanlauf erfassen.",
+      "text": "Das ganze Arbeitsfenster samt Tests und möglichem Rückbau erfassen. Der tolerierte Betriebsunterbruch ist meist kürzer und wird separat festgehalten.",
       "sources": []
     },
     {
@@ -30159,19 +28764,6 @@
       "applies_to": {
         "family": "ExtremeCloud IQ Classic",
         "release": "25.9.0"
-      }
-    },
-    {
-      "id": "guide.vendor.xiq.policy",
-      "version": 1,
-      "title": "Zuweisung der CloudIQ-Richtlinie",
-      "classification": "vendor_recommendation",
-      "text": "Prüfe Standort und zugewiesene Netzwerkrichtlinie nach der Aufnahme eines Testgeräts. Abweichungen je Gerät vor der Übernahme erfassen.",
-      "sources": [
-        "xiq_policy"
-      ],
-      "applies_to": {
-        "family": "ExtremeCloud IQ"
       }
     },
     {
@@ -31075,18 +29667,17 @@
       "name": "Drucker",
       "domains": [
         "nac",
-        "security",
         "services"
       ],
       "topics": [
         "nac.exceptions",
-        "security.zones",
-        "services.ip"
+        "services.ip",
+        "services.dependencies"
       ],
       "questions": [
         "nac.exceptions.unsupported",
         "services.ip.fixed",
-        "security.zones.discovery"
+        "services.dependencies.special"
       ],
       "knowledge": [
         "guide.nac.exceptions.unsupported"
@@ -31270,17 +29861,17 @@
       "domains": [
         "core",
         "lan",
-        "security"
+        "services"
       ],
       "topics": [
         "core.continuity",
         "lan.access",
-        "security.zones"
+        "services.dependencies"
       ],
       "questions": [
         "core.continuity.multicast",
-        "security.zones.discovery",
-        "lan.access.qos"
+        "lan.access.qos",
+        "services.dependencies.special"
       ],
       "knowledge": [],
       "rules": [
@@ -31466,17 +30057,14 @@
       "id": "profile.meeting",
       "name": "Präsentationssystem",
       "domains": [
-        "security",
         "services",
         "wlan"
       ],
       "topics": [
-        "security.zones",
         "services.dependencies",
         "wlan.coverage"
       ],
       "questions": [
-        "security.zones.discovery",
         "services.dependencies.special",
         "wlan.coverage.concurrent"
       ],
@@ -31590,14 +30178,12 @@
         "general.business.process",
         "general.evidence.issues",
         "general.evidence.sensitive",
-        "general.business.horizon",
-        "general.business.people",
+        "general.evidence.access",
         "general.business.future",
-        "site.layout.changes",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.photo",
         "lan.clients.devices",
-        "lan.clients.shared",
         "passive.fiber.fiber",
         "core.links.traffic",
         "wlan.coverage.purpose",
@@ -31610,13 +30196,15 @@
         "wlan.deployment.mode",
         "wlan.deployment.continuity",
         "nac.strategy.purpose",
-        "nac.strategy.media",
         "nac.strategy.identity",
         "security.zones.trust",
         "security.ot.critical",
         "management.platform.target",
         "ops.support.hours",
+        "ops.support.times",
+        "ops.support.today",
         "migration.lifecycle.coexist",
+        "ops.handover.docs",
         "commercial.budget.status",
         "commercial.terms.deadline"
       ]
@@ -31654,7 +30242,6 @@
       ],
       "agenda": [
         "general.business.day",
-        "general.business.people",
         "general.brief.reason",
         "general.brief.goal",
         "general.brief.kind",
@@ -31666,6 +30253,7 @@
         "general.evidence.sensitive",
         "security.governance.standards",
         "ops.support.hours",
+        "ops.support.today",
         "commercial.budget.status",
         "commercial.terms.deadline"
       ],
@@ -31741,16 +30329,17 @@
         "site.layout.locations",
         "site.layout.usage",
         "general.business.process",
+        "general.business.tolerance",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "general.business.future",
         "lan.clients.devices",
-        "lan.clients.shared",
-        "lan.access.voice",
         "passive.rack.racks",
         "passive.fiber.fiber",
         "core.links.traffic",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.photo",
         "ops.support.hours",
         "ops.change.window",
@@ -31758,7 +30347,6 @@
         "migration.lifecycle.coexist",
         "migration.lifecycle.constraints",
         "migration.cutover.strategy",
-        "migration.cutover.pilot",
         "migration.rollback.required",
         "commercial.budget.status",
         "commercial.terms.deadline"
@@ -31812,10 +30400,10 @@
         "site.layout.usage",
         "site.layout.changes",
         "lan.clients.devices",
-        "lan.clients.shared",
         "passive.rack.racks",
         "core.links.traffic",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.photo",
         "site.visit.times",
         "site.visit.owners",
@@ -31870,11 +30458,13 @@
         "site.layout.locations",
         "site.layout.usage",
         "general.business.process",
+        "general.business.tolerance",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "general.business.future",
         "core.topology.stretch",
-        "core.topology.fabric",
+        "core.topology.fabric_use",
         "core.links.traffic",
         "security.zones.approach",
         "security.zones.future",
@@ -31886,7 +30476,6 @@
         "migration.lifecycle.coexist",
         "migration.lifecycle.constraints",
         "migration.cutover.strategy",
-        "migration.cutover.pilot",
         "migration.rollback.required"
       ]
     },
@@ -31943,6 +30532,7 @@
         "general.business.process",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "general.business.people",
         "general.business.future",
         "wlan.coverage.purpose",
@@ -31957,6 +30547,7 @@
         "nac.strategy.identity",
         "management.platform.target",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.owners",
         "site.visit.photo",
         "commercial.budget.status",
@@ -32017,6 +30608,7 @@
         "general.business.process",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "wlan.coverage.purpose",
         "wlan.coverage.outage",
         "site.layout.zones",
@@ -32028,12 +30620,12 @@
         "wlan.deployment.continuity",
         "wlan.deployment.refresh",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.photo",
         "migration.lifecycle.drivers",
         "migration.lifecycle.coexist",
         "migration.lifecycle.constraints",
         "migration.cutover.strategy",
-        "migration.cutover.pilot",
         "migration.rollback.required",
         "commercial.terms.deadline"
       ]
@@ -32104,6 +30696,7 @@
         "wlan.deployment.refresh",
         "nac.strategy.identity",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.photo",
         "site.visit.times"
       ]
@@ -32160,6 +30753,7 @@
         "general.business.process",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "nac.strategy.maturity",
         "nac.strategy.purpose",
         "nac.strategy.media",
@@ -32174,7 +30768,6 @@
         "nac.rollout.phase",
         "nac.rollout.pilot",
         "nac.rollout.desk",
-        "nac.strategy.drivers",
         "lan.clients.devices",
         "security.ot.critical",
         "security.governance.standards",
@@ -32226,6 +30819,7 @@
         "general.business.process",
         "general.evidence.issues",
         "general.evidence.sensitive",
+        "general.evidence.access",
         "nac.strategy.maturity",
         "nac.strategy.purpose",
         "nac.strategy.media",
@@ -32244,7 +30838,6 @@
         "migration.lifecycle.coexist",
         "migration.lifecycle.constraints",
         "migration.cutover.strategy",
-        "migration.cutover.pilot",
         "migration.rollback.required"
       ]
     },
@@ -32297,6 +30890,7 @@
         "site.layout.locations",
         "site.layout.usage",
         "general.business.process",
+        "general.business.tolerance",
         "general.evidence.issues",
         "general.evidence.sensitive",
         "security.ot.critical",
@@ -32307,6 +30901,7 @@
         "security.governance.standards",
         "services.dependencies.dependency",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.times",
         "site.visit.photo",
         "ops.support.hours",
@@ -32316,7 +30911,6 @@
         "migration.lifecycle.coexist",
         "migration.lifecycle.constraints",
         "migration.cutover.strategy",
-        "migration.cutover.pilot",
         "migration.rollback.required"
       ]
     },
@@ -32376,6 +30970,7 @@
         "wlan.clients.handheld_scanners",
         "wlan.roaming.moving",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.times",
         "site.visit.photo",
         "nac.strategy.identity"
@@ -32435,6 +31030,7 @@
         "security.governance.approval",
         "services.dependencies.dependency",
         "ops.support.model",
+        "ops.support.times",
         "nac.strategy.purpose",
         "commercial.budget.status",
         "commercial.terms.deadline"
@@ -32483,6 +31079,7 @@
         "site.layout.changes",
         "site.layout.exclude",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.times",
         "site.visit.photo",
         "site.visit.owners",
@@ -32525,6 +31122,7 @@
         "site.layout.zones",
         "site.layout.exclude",
         "site.visit.entry",
+        "site.visit.permits",
         "site.visit.times",
         "site.visit.photo",
         "wlan.coverage.purpose",
@@ -32537,7 +31135,6 @@
         "site.layout.floors",
         "site.layout.plans",
         "site.layout.structure",
-        "site.visit.permits",
         "site.visit.environment",
         "wlan.coverage.concurrent",
         "wlan.coverage.inventory",
@@ -32906,6 +31503,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "3.0.0-draft.3",
+      "date": "2026-12-25",
+      "summary": "Doppelte Fragen zusammengelegt, Fragetexte und Tabellen gekürzt und wirkungslose Angaben mit der Berechnung verbunden. Neu sind Fragen zu Einblick in die Geräte, WAN-Anschlüssen, Auflagen für die Montage, Sicherheitsanlagen, Beschriftungsregeln und heutiger Betreuung."
+    },
     {
       "version": "3.0.0-draft.2",
       "date": "2026-12-16",

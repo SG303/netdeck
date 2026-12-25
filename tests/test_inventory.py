@@ -1,6 +1,10 @@
 """Stage 3 inventory, links and capacity planning."""
 
-from test_assessment import RACK, ROOM, A, B, create, save
+from copy import deepcopy
+
+from netdeck.modules.survey import routes
+from netdeck.modules.survey.library import Library, bundled
+from test_assessment import RACK, ROOM, A, B, answer, create, save
 
 SW, LINK, FLOOR, BUILDING = (str(i) * 32 for i in range(4, 8))
 
@@ -320,3 +324,58 @@ def test_power_supply_loss_is_separate_from_normal_operation(client):
         },
     )
     assert not conflicts(ev) and ev["sizing"]["racks"][RACK]["warnings"]
+
+
+def test_rarely_used_ports_and_poe_reserve_from_answers_count(client):
+    path = create(client)
+    questions = ["lan.ports.strategy", "lan.ports.used", "lan.ports.idle", "power.poe.margin"]
+    rack = item("rack", port_margin=0, poe_source="manual", poe_demand=100)
+    answers = dict(zip(questions, ["used", 20, 4, 50], strict=True))
+    ev = save(
+        client,
+        path,
+        1,
+        sites={A: "A"},
+        objects={RACK: rack},
+        fields={"scope": dict(topics=[], depth="compact", include=questions)},
+        answers={RACK + ":" + k: answer(v) for k, v in answers.items()},
+    )
+    assert metric(ev, RACK, "ports")["needed"] == 24
+    assert ev["sizing"]["racks"][RACK]["additional"] == 4
+    assert metric(ev, RACK, "poe")["needed"] == 150
+    # Values entered at the rack take precedence over the answers.
+    rack["details"].update(demand=30, poe_margin=0)
+    ev = save(client, path, 2, objects={RACK: rack})
+    assert metric(ev, RACK, "ports")["needed"] == 30
+    assert metric(ev, RACK, "poe")["needed"] == 100
+    ev = save(client, path, 3, answers={RACK + ":lan.ports.strategy": answer("manual")})
+    assert ev["sizing"]["racks"][RACK]["additional"] == 0
+
+
+def test_outlet_strategy_counts_sockets_and_keeps_older_assessments(client, monkeypatch):
+    def needed(key):
+        path = create(client)
+        ev = save(
+            client,
+            path,
+            1,
+            sites={A: "A"},
+            objects={RACK: item("rack", port_margin=0)},
+            fields={"scope": dict(topics=[], depth="compact", include=["lan.ports.strategy"])},
+            answers={RACK + ":lan.ports.strategy": answer("outlets"), RACK + ":" + key: answer(30)},
+        )
+        return metric(ev, RACK, "ports")["needed"]
+
+    assert needed("passive.copper.sockets") == 30
+    old = deepcopy(bundled().data)
+    old["metadata"]["retired_ids"].remove("passive.copper.all")
+    next(q for q in old["questions"] if q["id"] == "passive.copper.sockets")["id"] = (
+        "passive.copper.all"
+    )
+    for rule in old["rules"]:
+        for action in rule["actions"]:
+            if action.get("target") == "passive.copper.sockets":
+                action["target"] = "passive.copper.all"
+    library = Library(old)
+    monkeypatch.setattr(routes, "bundled", lambda: library)
+    assert needed("passive.copper.all") == 30

@@ -18,13 +18,13 @@ def catalog():
 def test_library_and_conditional_fields(catalog):
     check(catalog)
     questions = {item["id"]: item for item in catalog["questions"]}
-    for key in ("lan.ports.used", "vendor.ise.active"):
+    for key in ("lan.ports.used", "vendor.xiq.radio"):
         assert not questions[key]["required"]
     for key in ("power.ups.independent", "passive.rack.utilization", "commercial.budget.scope"):
         assert questions[key]["activation"] == "conditional"
     assert questions["commercial.budget.scope"]["visibility"] == "review"
-    assert "open" in questions["services.ip.target"]["answer"]["exclusive_choices"]
-    assert "cisco" in questions["vendor.meraki.rf"]["vendors"]["current"]
+    assert "open" in questions["commercial.budget.procurement"]["answer"]["exclusive_choices"]
+    assert "cisco" in questions["vendor.meraki.policies"]["vendors"]["current"]
 
 
 @pytest.mark.parametrize("relation", [None, "objects", "anywhere"])

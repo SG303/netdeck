@@ -372,3 +372,94 @@ def test_warm_project_reads_skip_library_content_and_writer_lock(client, monkeyp
     exclusive.assert_not_called()
     save(client, url, 1, fields={"notes": "changed"})
     assert queries and not any("survey_libraries" in sql for sql in queries)
+
+
+def test_update_drops_only_invalid_references_from_personal_entries(client, monkeypatch):
+    body = draft(client)
+    base = deepcopy(bundled().data)
+    qs = {q["id"]: q for q in base["questions"]}
+    gone, moved, table = "general.evidence.sensitive", "site.visit.photo", "nac.strategy.matrix"
+    template = deepcopy(bundled().templates["template.visit"])
+    template["topics"].append("general.evidence")
+    template["depth_overrides"]["general.evidence"] = "standard"
+    template.update(
+        id="personal.templates.own", name="Own", agenda=["general.brief.reason", gone, moved]
+    )
+
+    def rule(name, match, *conditions):
+        return dict(
+            id="personal.rules." + name,
+            name=name,
+            version=1,
+            scope="project",
+            match=match,
+            aggregation="local",
+            conditions=list(conditions),
+            actions=[dict(type="suggest_task", title=name, requires_acceptance=True)],
+        )
+
+    keep = dict(question="general.brief.kind", operator="clarify")
+    stale = dict(question="general.brief.kind", operator="contains", value="new")
+    lost = dict(question=gone, operator="unknown")
+    body["personal"].update(
+        templates=[template],
+        questions=[dict(qs[table], title="Eigene Matrix?"), dict(qs[gone], title="Eigenes?")],
+        rules=[
+            rule("any", "any", keep, dict(stale, operator="not_contains")),
+            rule("all", "all", keep, stale),
+            rule("own", "all", lost),
+        ],
+    )
+    assert client.put(URL, json=body).is_success
+
+    # A release retires a question, moves another to a later phase, drops a choice, adds a column.
+    base["questions"].remove(qs[gone])
+    base["metadata"]["retired_ids"].append(gone)
+    qs[moved]["phase"] = "technical"
+    qs[table]["answer"]["columns"].append(dict(id="extra", label="Extra", type="short_text"))
+    kind = qs["general.brief.kind"]["answer"]
+    kind["choices"] = [c for c in kind["choices"] if c["id"] != "new"]
+    base["rules"] = [
+        r for r in base["rules"] if not any(c.get("value") == "new" for c in r["conditions"])
+    ]
+    for t in base["templates"]:
+        t["agenda"] = [k for k in t["agenda"] if k not in (gone, moved)]
+    activated = {a.get("target") for r in base["rules"] for a in r["actions"]}
+    for q in base["questions"]:
+        if q["id"] not in activated:
+            q.pop("activation", None)
+    updated = Library(base)
+    monkeypatch.setattr(routes, "bundled", lambda: updated)
+    result = client.get(URL).json()
+    assert not result["issue"]
+    personal = result["personal"]
+    copy = next(q["id"] for q in personal["questions"] if q["title"] == "Eigenes?")
+    assert copy.startswith("personal.questions.")
+    assert personal["templates"][0]["agenda"] == ["general.brief.reason", copy]
+    assert {r["name"]: len(r["conditions"]) for r in personal["rules"]} == {"any": 1, "own": 1}
+    matrix = next(q for q in personal["questions"] if q["id"] == table)
+    assert matrix["answer"]["columns"][-1]["id"] == "extra"
+    assert create(client)
+    assert client.put(URL, json=draft(client)).is_success
+
+
+def test_reuse_accepts_a_shortened_table_when_the_used_columns_remain(client, monkeypatch):
+    source = create(client)
+    key = "project:general.brief.contacts"
+    save(client, source, 1, answers={key: answer([{"field_1": "Leitung"}])})
+    updated = deepcopy(bundled().data)
+    columns = next(q for q in updated["questions"] if key.endswith(q["id"]))["answer"]["columns"]
+    columns.pop()
+    library = Library(updated)
+    monkeypatch.setattr(routes, "bundled", lambda: library)
+
+    def reuse(revision):
+        pick = dict(source=int(source.split("/")[-1]), generation=0, revision=revision)
+        body = dict(name="Copy", customer="Demo", template="template.intro")
+        return client.post(
+            "/api/m/survey/projects", json=dict(body, reuse=dict(pick, answers=[key]))
+        ).status_code
+
+    assert reuse(2) == 201
+    save(client, source, 2, answers={key: answer([{"field_1": "Leitung", "field_3": "Ja"}])})
+    assert reuse(3) == 422

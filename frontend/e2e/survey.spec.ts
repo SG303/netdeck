@@ -116,7 +116,7 @@ test('a hybrid target and a denied cloud approval conflict, missing evidence doe
 test('Cisco WLAN migration captures the current C9800 and the target Meraki network', async ({ page }) => {
 	await page.locator('[data-tab=simulation]').click();
 	await page.selectOption('#example', { label: 'WLAN · Herstellerwechsel' });
-	for (const key of ['vendor.c9800.controller', 'vendor.c9800.tags', 'vendor.meraki.ssid']) {
+	for (const key of ['vendor.c9800.controller', 'vendor.c9800.tags', 'wlan.deployment.forward']) {
 		await expect(page.locator(`[data-effect="${key}"]`)).toBeVisible({ timeout: 1000 });
 	}
 	await expect(page.locator('[data-effect="vendor.c9800.mode"]')).toHaveCount(0);
@@ -128,7 +128,7 @@ test('unconfirmed needs do not open port, certificate or hosting inventories', a
 	await page.uncheck('input[value="wlan"]');
 	await page.check('input[value="nac"]');
 	await expect(page.locator('[data-effect="lan.ports.additional"]')).toHaveCount(0, { timeout: 1000 });
-	await expect(page.locator('[data-effect="services.ip.leases"]')).toHaveCount(0);
+	await expect(page.locator('[data-effect="services.ip.available"]')).toHaveCount(0);
 	await page.uncheck('input[value="expand"]');
 	await page.check('input[value="new"]');
 	await expect(page.locator('[data-effect="site.layout.structure"]')).toHaveCount(0);
@@ -166,8 +166,8 @@ test('a survey needs consent and a local Catalyst configuration needs no Dashboa
 	await page.locator('[data-topic="wlan.survey"]').click();
 	await expect(page.locator('select[data-key="wlan.survey.method"]')).toHaveCount(1);
 	await page.selectOption('#example', 'rule.vendor.dash');
-	const dash = page.locator('select[data-key="vendor.dashboard.dash"]');
-	const proof = page.locator('[data-effect="vendor.dashboard.dashcompat"]');
+	const dash = page.locator('select[data-key="vendor.dashboard.source"]');
+	const proof = page.locator('[data-effect="vendor.dashboard.proof"]');
 	await dash.selectOption('cloud');
 	await expect(proof).toBeVisible();
 	for (const answer of ['device', 'open', 'unknown']) {
@@ -193,7 +193,7 @@ test('only the target WLAN platform determines cloud prerequisites', async ({ pa
 	await page.check('input[data-key="wlan.deployment.current"][value="meraki"]');
 	await page.check('input[data-key="wlan.deployment.mode"][value="c9800"]');
 	await expect(internet).toHaveCount(0);
-	await expect(page.locator('[data-effect="vendor.meraki.rf"]')).toBeVisible();
+	await expect(page.locator('[data-effect="vendor.meraki.policies"]')).toBeVisible();
 	await page.click('#nextCount');
 	await page.selectOption('select[data-key="vendor.c9800.capacity"]', 'unknown');
 	await expect(page.locator('#effects')).toContainText('C9800-Kapazität');

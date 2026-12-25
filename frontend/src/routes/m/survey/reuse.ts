@@ -69,13 +69,19 @@ export function choices(source: Saved, target = source.library) {
 		const a = qs[id], b = targets[id];
 		return !!b && a.scope === b.scope && a.object_type === b.object_type && a.answer.type === b.answer.type && a.answer.unit === b.answer.unit;
 	}
+	// A shortened table or list still fits when the answer uses only what remains.
+	function fits(id: string, value: Value) {
+		const { columns, choices } = targets[id].answer;
+		if (columns && Array.isArray(value)) return value.every(row => row && typeof row === 'object' && Object.keys(row).every(k => columns.some(c => c.id === k)));
+		return !choices || [value].flat().every(v => v == null || choices.some(c => c.id === v));
+	}
 	const result: Record<Group, { id: string; title: string; info: string; invalid?: boolean }[]> = {
 		fields: [{ id: 'goals', title: 'Ziele', info: data.fields.goals }, { id: 'constraints', title: 'Rahmenbedingungen', info: data.fields.constraints }].filter(x => x.info),
 		sites: Object.entries(data.sites).map(([id, title]) => ({ id, title, info: '' })),
 		objects: Object.entries(data.objects).map(([id, o]) => ({ id, title: label(data, id), info: description(o, data) })),
 		answers: Object.entries(data.answers).filter(([, a]) => a.state !== 'unanswered').map(([id, a]) => {
 			const [ctx, key] = id.split(':');
-			return { id, title: label(data, ctx) + ' · ' + qs[key].title, info: display(a, qs[key], data), invalid: !compatible(key) };
+			return { id, title: label(data, ctx) + ' · ' + qs[key].title, info: display(a, qs[key], data), invalid: !compatible(key) || !fits(key, a.value) };
 		}),
 		photos: Object.entries(data.photos).map(([id, p]) => {
 			const [kind, key, qid] = p.target.split(':');
