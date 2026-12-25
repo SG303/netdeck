@@ -64,6 +64,9 @@ export function sameTask(a: Item, b: Item | null): boolean {
 	return a.row.kind === 'line' ? b.row.kind === 'line' && a.row.raw === b.row.raw : a.task?.id === b.task?.id;
 }
 
+/** Finds the row of a task again on the way back to its list. */
+export const rowKey = ({ row, task }: Item) => `${row.entry}:${row.line}:${task?.id ?? ''}`;
+
 const customerOf = (item: Item) => (item.task ?? item.host).customer || NO_CUSTOMER;
 
 /** Projects whose grouping is shown: active notes with the project switch on (decision 3a). */
@@ -247,6 +250,14 @@ export class Arrangement {
 		const id = item.task?.in_project;
 		if (!id || id === item.host.id || id === item.host.in_project) return '';
 		return shownProject(this.entries, id)?.title ?? '';
+	}
+
+	/** Task notes of a project that stand in a note or daily note outside of it. */
+	linked(projectId: string): Item[] {
+		return this.items.filter(
+			({ task, host }) =>
+				task?.in_project === projectId && task !== host && host.id !== projectId && host.in_project !== projectId
+		);
 	}
 
 	projectOpen(group: Group): number {

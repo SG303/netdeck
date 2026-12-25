@@ -129,6 +129,8 @@ export interface Progress {
 	phases: { name: string; done: number; total: number }[];
 	done: number;
 	total: number;
+	/** Open tasks of the project outside its own note. */
+	related: number;
 }
 
 export interface Board {

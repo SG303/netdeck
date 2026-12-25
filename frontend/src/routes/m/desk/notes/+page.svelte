@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Notes list with search (issue #25, decisions 27 and 28).
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { snapshot } from '$app/navigation';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
@@ -35,11 +36,35 @@
 			items = result.items;
 			hint = result.hint;
 			error = '';
+			await returnTo();
 		} catch (e) {
 			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
 		} finally {
 			if (mine === sequence) loaded = true;
 		}
+	}
+
+	// The way back shows the list as it was left: search, filters, position and the opened note.
+	let list = $state<HTMLElement>();
+	let opened = '';
+	let position: { scroll: number; opened: string } | null = null;
+	snapshot({
+		id: 'desk.notes',
+		capture: () => ({ q, kind, type, status, customer, project, scroll: list?.scrollTop ?? 0, opened }),
+		restore(left) {
+			({ q, kind, type, status, customer, project } = left);
+			position = { scroll: left.scroll, opened: left.opened };
+			void load();
+		}
+	});
+
+	async function returnTo() {
+		if (!position || !list) return;
+		const { scroll, opened: id } = position;
+		position = null;
+		await tick();
+		list.scrollTop = scroll;
+		if (id) list.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 	}
 
 	async function loadChoices() {
@@ -60,6 +85,7 @@
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	function typed() {
+		position = null;
 		clearTimeout(timer);
 		timer = setTimeout(() => void load(), 200);
 	}
@@ -86,7 +112,7 @@
 
 <DeskHeader />
 
-<div class="page">
+<div class="page" bind:this={list}>
 	<div class="list">
 		<header class="top">
 			<h1>Notizen</h1>
@@ -155,7 +181,13 @@
 					<span role="columnheader" class="tr">Geändert</span>
 				</div>
 				{#each items as item (item.id)}
-					<a class="row" role="row" href={item.date ? `/m/desk?day=${item.date}` : `/m/desk/note/${item.id}`}>
+					<a
+						class="row"
+						role="row"
+						data-id={item.id}
+						href={item.date ? `/m/desk?day=${item.date}&from=notes` : `/m/desk/note/${item.id}?from=notes`}
+						onclick={() => (opened = item.id)}
+					>
 						<span class="kind" role="cell"><Icon name={kindIcon(item)} />{KIND[item.kind]}</span>
 						<span role="cell">{#if item.customer}<span class="tag">{item.customer}</span>{/if}</span>
 						<span class="main" role="cell">

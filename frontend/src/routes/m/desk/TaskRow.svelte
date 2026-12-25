@@ -3,7 +3,7 @@
 	// a right click or ⋯ opens the menu (decisions 9, 11a and 26b).
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Item } from './board';
-	import { entryTitle, sameTask } from './board';
+	import { entryTitle, rowKey, sameTask } from './board';
 	import { dueLabel } from './format';
 
 	let {
@@ -100,7 +100,7 @@
 	{#if edited}
 		<input type="text" class="input text" maxlength={task ? 300 : 2000} aria-label="Text bearbeiten" {@attach field} />
 	{:else}
-		<button type="button" class="text" title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
+		<button type="button" class="text" data-key={rowKey(item)} title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
 	{/if}
 	<span class="meta">
 		{#if task && !compact}<span class="badge"><Icon name="check" />Task-Notiz</span>{/if}
@@ -262,6 +262,8 @@
 		}
 		.text {
 			grid-row: 1;
+			white-space: normal;
+			overflow-wrap: anywhere;
 		}
 		.meta {
 			grid-row: 2;

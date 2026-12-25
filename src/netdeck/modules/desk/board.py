@@ -299,7 +299,18 @@ def overview(
                 "phases": [{"name": n, "done": d, "total": t} for n, (d, t) in phases.items()],
                 "done": sum(d for d, _ in phases.values()),
                 "total": sum(t for _, t in phases.values()),
+                "related": 0,
             }
+    # Open tasks that belong to a project but stand outside its own note, so a finished
+    # plan does not hide them.
+    for row in rows:
+        if row["done"] if row["kind"] == "line" else row["group"] == "done":
+            continue
+        item = row["task"] if row["kind"] == "task" else row["entry"]
+        host = placed[item][0] if item in placed else item
+        for project in {entries[item]["in_project"], entries[host]["in_project"]} - {host}:
+            if project in progress:
+                progress[project]["related"] += 1
     return {"entries": list(entries.values()), "rows": rows, "progress": progress}
 
 

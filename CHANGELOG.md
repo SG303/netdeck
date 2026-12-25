@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Projects on the Desk dashboard and in Tasks name their own progress **Plan** and also
+  show how many tasks are still open in related notes. On the dashboard that number opens them.
+
+### Fixed
+
+- Alt+Z on a task or list item writes the time after the checkbox or list marker, so the
+  task stays in Tasks and in the focus. A line that links a task note stays unchanged.
+- Going back to the notes list or to Tasks restores search, filters, scroll position and the
+  opened entry, also when the note still had unsaved text. Notes opened from the list have
+  **Zurück zu Notizen**.
+- Task titles stay readable and buttons no longer cover the navigation in narrow windows.
+- The hint about hidden planned tasks of a project includes its related notes.
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

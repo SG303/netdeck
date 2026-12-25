@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, changedAt, changedLines, copyText, dayLabel, dueLabel, quickDates } from './format';
+import { addWorkingDays, changedAt, changedLines, copyText, dayLabel, dueLabel, quickDates, stampTime } from './format';
 import { linkMarkdown } from './model';
 
 describe('linkMarkdown', () => {
@@ -8,6 +8,29 @@ describe('linkMarkdown', () => {
 	});
 	it('escapes brackets and backslashes in titles', () => {
 		expect(linkMarkdown({ id: 'abc', title: 'Rack [A]\\B' })).toBe('[Rack \\[A\\]\\\\B](desk:abc)');
+	});
+});
+
+describe('stampTime', () => {
+	const stamped = (line: string) => {
+		const change = stampTime(line, '14:17');
+		return change && line.slice(0, change.from) + change.insert + line.slice(change.to);
+	};
+	it.each([
+		['', '14:17 '],
+		['Anruf', '14:17 Anruf'],
+		['09:05 Anruf', '14:17 Anruf'],
+		['09:05', '14:17 '],
+		['- [ ] Modul bestellen ⭐', '- [ ] 14:17 Modul bestellen ⭐'],
+		['- [ ] 09:05 Modul bestellen ⭐', '- [ ] 14:17 Modul bestellen ⭐'],
+		['  1. [x] Uplink', '  1. [x] 14:17 Uplink'],
+		['- [ ] ', '- [ ] 14:17 '],
+		['- [ ]', '- [ ] 14:17 '],
+		['- Rack', '- 14:17 Rack'],
+		['*wichtig*', '14:17 *wichtig*']
+	])('%j becomes %j', (line, expected) => expect(stamped(line)).toBe(expected));
+	it('leaves a reference to a task note alone', () => {
+		expect(stampTime('- [Rack \\[A\\]](desk:0b9f2a1c-1111-4222-8333-444455556666)', '14:17')).toBeNull();
 	});
 });
 

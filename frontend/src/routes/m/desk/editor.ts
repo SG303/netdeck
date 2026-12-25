@@ -3,7 +3,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
-import { changedLines, leadingTime, localTime } from './format';
+import { changedLines, localTime, stampTime } from './format';
 import { imageUpload } from './images';
 import { noteLinks } from './links';
 import { livePreview } from './preview';
@@ -43,7 +43,7 @@ const flashed = StateField.define<DecorationSet>({
 });
 
 // Match the labelled Z key on both Swiss QWERTZ and QWERTY keyboards, before Vim.
-const timeShortcut = Prec.highest(EditorView.domEventHandlers({
+const timeShortcut = (onerror: (text: string) => void) => Prec.highest(EditorView.domEventHandlers({
 	keydown(event, view) {
 		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== 'z') {
 			return false;
@@ -51,11 +51,16 @@ const timeShortcut = Prec.highest(EditorView.domEventHandlers({
 		if (event.repeat) return true;
 		const { doc, selection } = view.state;
 		const line = doc.lineAt(selection.main.head);
-		const prefix = leadingTime.exec(line.text)?.[0] ?? '';
-		const insert = localTime(new Date()) + (prefix && line.length > prefix.length ? '' : ' ');
+		const stamp = stampTime(line.text, localTime(new Date()));
+		if (!stamp) {
+			onerror('Diese Zeile verweist auf eine Task-Notiz und bleibt ohne Uhrzeit.');
+			return true;
+		}
+		const { from, to, insert } = stamp;
+		const text = line.from + from + insert.trimEnd().length + 1;
 		view.dispatch({
-			changes: { from: line.from, to: line.from + prefix.length, insert },
-			selection: { anchor: Math.max(line.from + 6, selection.main.head + insert.length - prefix.length) },
+			changes: { from: line.from + from, to: line.from + to, insert },
+			selection: { anchor: Math.max(text, selection.main.head + insert.length - (to - from)) },
 			scrollIntoView: true,
 			userEvent: 'input'
 		});
@@ -78,7 +83,7 @@ export function createEditor(options: EditorOptions) {
 		state: EditorState.create({
 			doc: options.body,
 			extensions: [
-				timeShortcut,
+				timeShortcut(options.onerror),
 				mode.of(options.vimMode),
 				history(),
 				drawSelection(),

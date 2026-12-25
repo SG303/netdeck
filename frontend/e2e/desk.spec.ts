@@ -77,7 +77,7 @@ test('a new note is stored on its first edit, found and kept after a reload', as
 	await expect(page.getByText('Mindestens 3 Zeichen')).toBeVisible();
 	await search.fill('0.2.1');
 	await page.getByRole('row').filter({ hasText: 'Uplink Lager' }).click();
-	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${id}$`));
+	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${id}\\?from=notes$`));
 	expect((await load(page, id)).modified).toBe(entry.modified);
 });
 
@@ -330,6 +330,8 @@ test('Vim mode comes from the settings; jj and [[ links work in insert mode', as
 		const list = page.getByRole('listbox');
 		await expect(list.getByRole('option').first()).toContainText('Core-Wechsel Nord');
 		await expect(list.getByRole('option').first()).toContainText('Beispiel AG');
+		// CodeMirror ignores Enter for the first 75 ms after the list opens.
+		await page.waitForTimeout(100);
 		await page.keyboard.press('Enter');
 		await expect(mode(page)).toContainText('INSERT');
 		await page.keyboard.press('Escape');

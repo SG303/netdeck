@@ -111,6 +111,53 @@ test('Alt+Z inserts and updates local time in all Desk editors', async ({ page }
 	await setVim(page, false);
 });
 
+test('Alt+Z on a task keeps it in Tasks and in the focus', async ({ page }) => {
+	await page.goto('/m/desk?day=2026-10-20');
+	const journal = page.getByRole('textbox', { name: 'Tagesnotiz' });
+	await journal.focus();
+	await page.keyboard.insertText('- [ ] Ersatzmodul bestellen ⭐');
+	await page.keyboard.press('Alt+z');
+	await page.keyboard.press('Alt+z');
+	await saved(page);
+	const stored = async () => ((await (await page.request.get(`${API}/daily/2026-10-20`)).json()) as { body: string }).body;
+	expect(await stored()).toMatch(/^- \[ \] \d\d:\d\d Ersatzmodul bestellen ⭐$/);
+	await page.reload();
+	await expect(page.locator('.rail').getByText(/^\d\d:\d\d Ersatzmodul bestellen$/)).toHaveCount(1);
+});
+
+test('a finished plan still shows open tasks in related notes', async ({ page }) => {
+	const project = await create(page, { title: 'Switchwechsel', project: true, body: '# Umbau\n- [x] Uplinks' });
+	await create(page, { title: 'Abnahme', in_project: project.id, body: '- [ ] Messen\n- [ ] Protokoll' });
+	await page.goto('/m/desk');
+	await expect(page.locator('a.project', { hasText: 'Switchwechsel' })).toContainText('Plan 1 / 1');
+	await page.getByRole('link', { name: '2 offen in zugehörigen Notizen' }).click();
+	await expect(page).toHaveURL(new RegExp(`sel=entry:${project.id}`));
+	await expect(page.locator('.main .task')).toHaveCount(2);
+});
+
+test('back from a note restores the search and focuses the opened hit', async ({ page }) => {
+	const hit = await create(page, { title: 'Standort Süd', customer: 'Kunde S', body: 'Switch 192.0.2.17' });
+	await create(page, { title: 'Standort Süd 2', customer: 'Kunde T', body: 'Switch 192.0.2.17' });
+	const search = page.getByRole('textbox', { name: 'Notizen durchsuchen' });
+	const rows = page.locator('a.row');
+	const back = [() => page.goBack(), () => page.getByRole('button', { name: 'Zurück zu Notizen' }).click()];
+	await page.goto('/m/desk/notes');
+	await search.fill('192.0.2.17');
+	await page.getByLabel('Kunde', { exact: true }).selectOption('Kunde S');
+	await expect(rows).toHaveCount(1);
+	for (const leave of back) {
+		await rows.first().click();
+		await expect(page).toHaveURL(new RegExp(`/m/desk/note/${hit.id}`));
+		await expect(page.locator('.cm-content')).toContainText('192.0.2.17');
+		await leave();
+		await expect(search).toHaveValue('192.0.2.17');
+		await expect(rows).toHaveCount(1);
+		await expect(rows.first()).toBeFocused();
+	}
+	await page.getByRole('button', { name: 'Suche leeren' }).click();
+	await expect(search).toHaveValue('');
+});
+
 test('the right column lists all tasks and works with the open daily note', async ({ page }) => {
 	const note = await create(page, { title: 'Standort', customer: 'Beispiel AG', body: '- [ ] Patchen' });
 	await create(page, { kind: 'task', title: 'Rückruf', customer: 'Testkunde' });
@@ -161,7 +208,11 @@ test('the right column lists all tasks and works with the open daily note', asyn
 	await row('Patchen').click();
 	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${note.id}`));
 	await page.getByRole('button', { name: 'Zurück zu Tasks' }).click();
-	await expect(row('Rückruf')).toBeVisible(); // the tab is remembered
+	await expect(customer).toHaveValue('Beispiel AG'); // the tab and its filters are remembered
+	await expect(row('Patchen')).toBeVisible();
+	await expect(row('Rückruf')).toHaveCount(0);
+	await customer.selectOption('');
+	await expect(row('Rückruf')).toBeVisible();
 	await rail.getByRole('button', { name: 'Übersicht' }).click();
 	await expect(rail.getByRole('button', { name: /^Fällig/ })).toBeVisible();
 });

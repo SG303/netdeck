@@ -461,7 +461,8 @@ and the selected tab. A double click resets the width.
 
 Press Alt+Q anywhere in netdeck to write in today’s **Tagesnotiz**.
 In any Desk note body, Alt+Z inserts the local time at the start of the
-current line or updates an existing HH:MM prefix. In daily notes a leading
+current line or updates an existing HH:MM prefix; in tasks and list items it
+goes after the checkbox or list marker. In daily notes a leading
 time such as `08:15 ` appears in the margin. Use the arrows to change days.
 An open editor stays on its date past midnight. Empty days take no space.
 Clearing the text deletes the entry. Daily notes show up in search, in the
@@ -514,7 +515,11 @@ text, a star and the status Offen, Wartend or Erledigt; Wartend suggests a
 follow-up three working days ahead and lists the task under **Mit Datum**, due
 ones first. **Als Task-Notiz anlegen** in the task menu turns a checkbox line into a
 task note and leaves a link in its place, for example to collect details. In
-**Projekte**, every active project shows its progress per phase.
+**Projekte**, every active project shows its progress per phase. **Plan** counts the
+tasks of the project note; open tasks in related notes are shown next to it.
+
+Going back from a note to Tasks or to the notes list restores its search, filters and
+position.
 
 ### Import and export
 
