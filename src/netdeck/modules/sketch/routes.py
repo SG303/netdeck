@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from netdeck.core import Core
 
 from . import store
+from .style import Style
 
 router = APIRouter(prefix="/api/m/sketch")
 
@@ -220,3 +221,14 @@ async def save_library(body: Library, core: Ctx) -> dict:
         store.save_library(conn, body.items)
     core.broker.publish("sketch.library", {"client": body.client})
     return {"saved": len(body.items)}
+
+
+@router.get("/style")
+async def style(core: Ctx) -> dict:
+    return core.settings.get("sketch.style") or {}
+
+
+@router.put("/style")
+async def save_style(body: Style, core: Ctx) -> dict:
+    core.settings.set("sketch.style", body)
+    return body

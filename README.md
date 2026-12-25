@@ -551,6 +551,11 @@ picture, newest change first. The search finds the title, the customer and the t
 a drawing. **Neue Skizze** opens an empty sheet at once; it is stored with the first shape
 and saves itself from then on. Click the title or **Kunde** in the header to change them.
 
+- Set the drawing tools to your liking, then choose **Weitere Aktionen → Als Standard speichern**.
+  This saves the font and size, stroke color, width and style, roughness, fill color and pattern,
+  opacity, corners and arrowheads. Each time you open a sketch, these settings apply to new
+  elements. Agents use them for additions unless you specify a different style. Existing elements
+  keep their formatting. **Standard zurücksetzen** restores the built-in defaults.
 - **Bibliothek** has network icons (router, switch, firewall, server and more). Select
   shapes and press **+** there to keep your own. They are part of the backup.
 - Paste or drop screenshots up to 10 MB each. They are stored unchanged.

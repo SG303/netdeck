@@ -12,7 +12,7 @@
 	import { needPreview, sketchpad, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
-	import type { Editor } from './editor';
+	import type { Editor, Style } from './editor';
 	import { loadEditor } from './load';
 	import { CLIENT, defaultTitle, fileName, newId, newSession, type Entry, type Saved } from './model';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -286,6 +286,22 @@
 		} else if (entry) void reload(true);
 	}
 
+	let savingStyle = false;
+
+	async function saveStyle(reset: boolean) {
+		if (!editor || savingStyle) return;
+		savingStyle = true;
+		try {
+			await api.put('/api/m/sketch/style', reset ? {} : editor.style());
+			if (reset) editor?.resetStyle();
+			toast(reset ? 'Standard zurückgesetzt' : 'Zeichenstil als Standard gespeichert');
+		} catch (e) {
+			toast(e instanceof ApiError ? e.message : 'Standard konnte nicht gespeichert werden');
+		} finally {
+			savingStyle = false;
+		}
+	}
+
 	async function loadLibrary(): Promise<unknown[]> {
 		return api.get<unknown[]>('/api/m/sketch/library');
 	}
@@ -303,9 +319,10 @@
 		let gone = false;
 		let created: Editor | undefined;
 		const open = async () => {
-			const [loaded, library, { mount: mountEditor }] = await Promise.all([
+			const [loaded, library, style, { mount: mountEditor }] = await Promise.all([
 				id === 'new' ? null : fetchEntry(),
 				loadLibrary(),
+				api.get<Style>('/api/m/sketch/style'),
 				loadEditor()
 			]);
 			if (gone) return;
@@ -318,6 +335,7 @@
 				name: fileName(loaded?.title ?? title),
 				scene: loaded?.scene ?? null,
 				library,
+				style,
 				onchange: edited,
 				onlibrary: (items) =>
 					void api
@@ -494,12 +512,14 @@
 					{ label: 'Excalidraw-Datei', icon: 'sketch', action: saveFile }
 				]}
 			/>
-			{#if entry}
-				<Menu
-					title="Weitere Aktionen"
-					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => void loadNotes().then(() => (confirmDelete = true)) }]}
-				/>
-			{/if}
+			<Menu
+				title="Weitere Aktionen"
+				items={[
+					{ label: 'Als Standard speichern', icon: 'sketch', action: () => void saveStyle(false) },
+					{ label: 'Standard zurücksetzen', icon: 'refresh', action: () => void saveStyle(true) },
+					...(entry ? [{ label: 'Löschen', icon: 'trash', danger: true, action: () => void loadNotes().then(() => (confirmDelete = true)) }] : [])
+				]}
+			/>
 		{/if}
 	{/snippet}
 </PageHeader>
