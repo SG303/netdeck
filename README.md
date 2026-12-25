@@ -531,8 +531,8 @@ position.
 
 In **Einstellungen → Desk**, choose **Exportieren** to download all notes, task
 notes, daily notes and referenced images as one Markdown ZIP, regardless of
-filters. Review size warnings before downloading. Use netdeck backups for
-full recovery, including settings.
+filters. Review size warnings before downloading. Sketches are only linked, not
+included. Use netdeck backups for full recovery, including settings.
 
 Choose **Importieren** to preview a ZIP locally. Problems appear before the
 counts. **Jetzt importieren** adds new entries only. Matching IDs or daily
