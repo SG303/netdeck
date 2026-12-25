@@ -27,6 +27,8 @@ export interface Scene {
 
 export interface Entry extends Saved {
 	scene: Scene;
+	/** False after a change by an agent, until a browser has drawn the picture. */
+	preview: boolean;
 }
 
 /** The drawing as the API stores it. Images netdeck already has are only named. */

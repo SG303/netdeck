@@ -200,6 +200,10 @@ test('deleting asks first; an open tab offers to keep the drawing', async ({ pag
 });
 
 test('the overview stays fluid with 200 sketches, without loading the editor', async ({ page }) => {
+	// Sketches of the other tests may lack a preview, which only the editor can draw.
+	await page.goto('/m/sketch');
+	const complete = async () => ((await list(page)) as unknown as { preview: boolean }[]).every((s) => s.preview);
+	await expect.poll(complete, { timeout: 15_000 }).toBe(true);
 	const scripts: number[] = [];
 	page.on('response', (response) => {
 		if (response.url().endsWith('.js')) void response.body().then((b) => scripts.push(b.length), () => {});

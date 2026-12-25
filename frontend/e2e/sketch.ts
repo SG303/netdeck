@@ -22,7 +22,9 @@ export const test = base.extend<{ saves: string[] }>({
 			context.on('request', (request) => {
 				const url = request.url();
 				if (!url.startsWith(BASE) && !/^(data|blob):/.test(url)) problems.push(`request ${url}`);
-				if (['PUT', 'POST'].includes(request.method()) && url.startsWith(`${API}/entries`)) saves.push(url);
+				// Drawing a missing preview is no change of the sketch.
+				const save = url.startsWith(`${API}/entries`) && !url.endsWith('/preview');
+				if (['PUT', 'POST'].includes(request.method()) && save) saves.push(url);
 			});
 			context.on('console', (message) => {
 				if (message.text().includes('Content Security Policy')) problems.push(message.text());

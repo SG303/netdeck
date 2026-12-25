@@ -81,20 +81,27 @@ personal data; English for everything in the repo; talk to me in German.
   installation. Import commits publish one batched `desk.changed` event.
   The daily launcher uses `netdeck open /m/desk?focus=daily`.
 - `src/netdeck/modules/sketch/` and `frontend/src/routes/m/sketch/`: sketches
-  with Excalidraw (issue #54, built in stages). Scene, images, previews and
+  with Excalidraw (issue #54). Scene, images, previews and
   versions are all in the database, so a save is one transaction. Images keep
   their bytes, are named by SHA-256 and leave with their last reference
-  (current state or version). Every save brings its own preview, so an outdated
-  one never shows. `sketch/store.py` alone decides when a version is kept
-  (new editing session, before a restore) and limits them to 10.
+  (current state or version). Every save brings its own preview or clears the
+  old one, so an outdated one never shows. `sketch/store.py` alone decides when a
+  version is kept (new editing session, before a restore, before every change by
+  an agent) and limits them to 10.
   `editor.ts` is the only file that knows Excalidraw and React; load it through
-  `load.ts`, never from a page that only shows sketches. A Desk note refers to a
+  `load.ts`. A page that only shows sketches must not load it, except to draw a
+  missing preview. Compare drawings with `fingerprint()`, so looking at a sketch
+  never saves it. A Desk note refers to a
   sketch with `![title](sketch:<uuid>)`; Desk stores no other data about it, and
   `store.SKETCH_REF` and `policy.ts` are the only rules for the syntax. Other
   pages open a sketch through `sketchpad` in `lib/sketches.svelte.ts`: the shell
   renders it on top of the page, which stays mounted below. A new sketch exists,
-  and is reported to the page below, only from its first shape. Compare drawings with
-  `fingerprint()`, so looking at a sketch never saves it.
+  and is reported to the page below, only from its first shape.
+  `sketch/drawing.py` is the only translation between Excalidraw elements and what
+  agents see (devices, links, texts) and holds the automatic layout. It never
+  moves an element without an explicit position. Its text widths are estimates;
+  the browser measures. A change by an agent has no preview: `needPreview` in
+  `lib/sketches.svelte.ts` lets the next browser that shows the sketch draw it.
   `excalidraw()` in `frontend/vite.config.ts` adapts the package at build time
   (no CDN, no WebAssembly, images unchanged, German texts from
   `frontend/vendor/excalidraw-german.ts`) and stops the build if an update moves

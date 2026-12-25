@@ -11,6 +11,28 @@ export interface SketchCard {
 	images: boolean;
 }
 
+// Previews that are missing, one after the other. The shell provides `draw`.
+let draw: ((id: string) => Promise<void>) | null = null;
+let queue = Promise.resolve();
+// Bookkeeping, not UI state.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const asked = new Set<string>();
+
+export function drawPreviewsWith(renderer: (id: string) => Promise<void>): void {
+	draw = renderer;
+}
+
+/** Asks for the picture of a sketch that has none, for example after a change by an agent.
+ *  The server then reports `sketch.changed`, and whoever shows the sketch loads it again. */
+export function needPreview(card: Pick<SketchCard, 'id' | 'modified' | 'preview'>): void {
+	const key = `${card.id} ${card.modified}`;
+	if (card.preview || !draw || asked.has(key)) return;
+	asked.add(key);
+	const renderer = draw;
+	// Without a preview the sketch still opens; a reload tries again.
+	queue = queue.then(() => renderer(card.id)).catch(() => {});
+}
+
 export const previewOf = (card: SketchCard) =>
 	card.preview ? `/api/m/sketch/entries/${card.id}/preview/${encodeURIComponent(card.modified)}` : null;
 

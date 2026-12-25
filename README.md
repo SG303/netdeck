@@ -581,16 +581,16 @@ the 13 MB Chinese font are left out.
 
 AI agents on the same computer can use netdeck through
 [MCP](https://modelcontextprotocol.io/). They read all modules and write in Desk,
-Ping-Monitor and MAC-Abgleich. Site assessments are read only. The bandwidth
-calculator keeps its inputs in the browser, so agents do not see them. Sketches are not
-available to agents yet.
+Ping-Monitor, MAC-Abgleich and Skizzen. Site assessments are read only. The bandwidth
+calculator keeps its inputs in the browser, so agents do not see them.
 
 1. Turn on **Einstellungen → KI-Agenten** and copy the address and the key. The key is
    shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it.
 2. Add an MCP server of type HTTP in the agent. In T3 Code, open **Settings → Tools**,
    use the name `netdeck` and the URL `http://localhost:47800/mcp`, and add the header
    `Authorization` with the copied value (`Bearer …`), marked as **Secret**.
-3. Start a new thread and ask, for example: "Which tasks are open in netdeck?"
+3. Start a new thread and ask, for example: "Which tasks are open in netdeck?" or "Draw two
+   firewalls in HA above a core switch with four access switches and put it into the note."
 
 - Everything an agent reads goes to the provider of its AI model. Check whether you may
   share customer data with it.
@@ -599,7 +599,11 @@ available to agents yet.
 - The key protects `/mcp` only. An agent that may run shell commands can reach the local
   JSON API, which has no login, and through it everything the UI can do. Have the agent
   ask before it runs commands.
-- Changes in Desk and Ping-Monitor appear in open tabs at once. Reload an open MAC
+- An agent reads a sketch as devices, links and texts, including lines and icons you drew by
+  hand. New devices go to a free place; what you placed stays there unless you ask for a move.
+  **Ältere Stände** has the state before each of its changes. It sees the picture of a sketch
+  only after netdeck was open in the browser since the last change by an agent.
+- Changes in Desk, Ping-Monitor and Skizzen appear in open tabs at once. Reload an open MAC
   migration after an agent has changed it. If both sides changed a record, the second
   save is refused.
 - Paste very large MAC tables in the UI instead of handing them to an agent.

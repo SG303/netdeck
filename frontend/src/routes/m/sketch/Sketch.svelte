@@ -9,7 +9,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { plural } from '#lib/format.ts';
-	import { sketchpad, type SketchRequest } from '#lib/sketches.svelte.ts';
+	import { needPreview, sketchpad, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import type { Editor } from './editor';
@@ -148,7 +148,8 @@
 	}
 
 	function takeOver(loaded: Entry) {
-		const { scene, ...rest } = loaded;
+		const { scene, preview, ...rest } = loaded;
+		needPreview({ id: loaded.id, modified: loaded.modified, preview });
 		adopt({ ...rest, files: Object.fromEntries(Object.entries(scene.files).map(([file, image]) => [file, image.name])) });
 		title = loaded.title;
 		customer = loaded.customer;

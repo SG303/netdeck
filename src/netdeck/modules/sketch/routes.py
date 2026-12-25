@@ -48,6 +48,14 @@ class Create(Sketch):
 
 class Save(Sketch):
     revision: int
+    # A change by an agent keeps the state before it under that name.
+    agent: bool = False
+
+
+class Preview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int
+    preview: str
 
 
 class Restore(BaseModel):
@@ -114,7 +122,16 @@ async def save(sketch: str, body: Save, core: Ctx) -> dict:
     with core.db.write() as conn:
         row = store.current_row(conn, sketch, body.revision)
         scene = store.build_scene(conn, body.elements, body.app_state, body.files, body.images)
-        row = store.save(conn, row, body.title, body.customer, scene, preview, body.session)
+        row = store.save(
+            conn,
+            row,
+            body.title,
+            body.customer,
+            scene,
+            preview,
+            body.session,
+            "agent" if body.agent else "edit",
+        )
     changed(core, sketch, body.client, revision=row["revision"])
     return store.brief(row)
 
@@ -142,6 +159,17 @@ async def restore(sketch: str, body: Restore, core: Ctx) -> dict:
         result = store.public(conn, row)
     changed(core, sketch, body.client, revision=row["revision"])
     return result
+
+
+@router.put("/entries/{sketch}/preview")
+async def add_preview(sketch: str, body: Preview, core: Ctx) -> dict:
+    preview = store.decode_preview(body.preview)
+    if preview is None:
+        raise HTTPException(422, "Kein lesbares Vorschaubild.")
+    with core.db.write() as conn:
+        store.add_preview(conn, sketch, body.revision, preview)
+    changed(core, sketch, "", revision=body.revision)
+    return {"id": sketch, "revision": body.revision}
 
 
 def _preview(row) -> Response:

@@ -5,8 +5,9 @@
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SketchThumb from '#lib/components/SketchThumb.svelte';
+	import { subscribe } from '#lib/events.svelte.ts';
 	import { dayTime } from '#lib/format.ts';
-	import { previewOf, type SketchCard } from '#lib/sketches.svelte.ts';
+	import { needPreview, previewOf, type SketchCard } from '#lib/sketches.svelte.ts';
 
 	let { open = $bindable(false), onpick }: { open?: boolean; onpick: (sketch: SketchCard) => void } = $props();
 
@@ -25,6 +26,7 @@
 			);
 			if (mine !== sequence) return;
 			found = result;
+			result.forEach(needPreview);
 			error = '';
 		} catch (e) {
 			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
@@ -38,7 +40,11 @@
 			found = undefined;
 			void load();
 		});
-		return () => clearTimeout(timer);
+		const off = subscribe(['sketch.changed'], typed);
+		return () => {
+			clearTimeout(timer);
+			off();
+		};
 	});
 
 	function typed() {
