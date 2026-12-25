@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -10,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from netdeck.core import Core
 
 from . import store
+from .render import preview_png, topology_png
 from .style import Style
 
 router = APIRouter(prefix="/api/m/sketch")
@@ -187,6 +189,20 @@ async def entry_preview(sketch: str, modified: str, core: Ctx) -> Response:
         core.db.query_one(
             "SELECT preview FROM sketch_entries WHERE id=? AND modified=?", (sketch, modified)
         )
+    )
+
+
+@router.get("/entries/{sketch}/image")
+def entry_image(sketch: str, core: Ctx) -> Response:
+    """The current image for MCP, with a topology rendering when needed."""
+    with core.db.read() as conn:
+        row = store.get_row(conn, sketch)
+    if (png := preview_png(row["preview"])) or (png := topology_png(json.loads(row["scene"]))):
+        return Response(png, media_type="image/png", headers={"cache-control": "no-store"})
+    if row["preview"] is not None:
+        raise HTTPException(422, "The saved sketch preview is unreadable. Use sketch_get.")
+    raise HTTPException(
+        404, "Open the sketch in netdeck to generate its preview, or use sketch_get."
     )
 
 

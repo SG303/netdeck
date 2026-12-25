@@ -103,8 +103,10 @@ personal data; English for everything in the repo; talk to me in German.
   `sketch/drawing.py` is the only translation between Excalidraw elements and what
   agents see (devices, links, texts) and holds the automatic layout. It never
   moves an element without an explicit position. Its text widths are estimates;
-  the browser measures. A change by an agent has no preview: `needPreview` in
+  the browser measures. A change by an agent has no stored preview: `needPreview` in
   `lib/sketches.svelte.ts` lets the next browser that shows the sketch draw it.
+  `sketch/render.py` converts those previews to PNG for MCP and renders simple topologies
+  on demand when the browser preview is missing. An MCP image read never saves a preview.
   `excalidraw()` in `frontend/vite.config.ts` adapts the package at build time
   (no CDN, no WebAssembly, images unchanged, German texts from
   `frontend/vendor/excalidraw-german.ts`) and stops the build if an update moves

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skizzen**: save or reset the drawing style for new elements in the editor and in sketches
   created or extended by agents.
 
+### Fixed
+
+- `sketch_image` supplies valid PNG images to AI agents and can render fresh simple topologies
+  before they have been opened in the browser.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added

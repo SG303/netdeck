@@ -606,8 +606,9 @@ calculator keeps its inputs in the browser, so agents do not see them.
   ask before it runs commands.
 - An agent reads a sketch as devices, links and texts, including lines and icons you drew by
   hand. New devices go to a free place; what you placed stays there unless you ask for a move.
-  **Ältere Stände** has the state before each of its changes. It sees the picture of a sketch
-  only after netdeck was open in the browser since the last change by an agent.
+  **Ältere Stände** has the state before each of its changes. `sketch_image` returns a PNG.
+  Simple topologies can be rendered immediately. For sketches with freehand strokes, pasted
+  images or other complex elements, open the sketch in netdeck to generate its browser preview.
 - Changes in Desk, Ping-Monitor and Skizzen appear in open tabs at once. Reload an open MAC
   migration after an agent has changed it. If both sides changed a record, the second
   save is refused.

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import base64
 import copy
+import io
 import json
 import math
 
 import pytest
+from PIL import Image
 
 from netdeck.modules.sketch.drawing import Drawing, box_of, center, crosses, overlaps, points_of
 from test_agent import Agent
@@ -297,20 +299,66 @@ def test_large_drawings_stay_quick():
     assert not any(overlaps(a, b) for n, a in enumerate(placed) for b in placed[n + 1 :])
 
 
-def test_the_picture_is_the_current_one_or_none(client, agent, sketch):
-    assert "no picture" in agent.error("sketch_image", sketch_id=sketch["id"])
+def sketch_png(agent, sketch):
+    result = agent.raw("sketch_image", sketch_id=sketch["id"])
+    assert not result.get("isError"), result
+    [shown] = result["content"]
+    assert shown["type"] == "image" and shown["mimeType"] == "image/png"
+    raw = base64.b64decode(shown["data"], validate=True)
+    assert raw.startswith(b"\x89PNG\r\n\x1a\n")
+    with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+        return image.convert("RGB")
+
+
+def test_agent_sketch_has_a_current_png_without_opening_it(client, agent, sketch):
+    initial = sketch_png(agent, sketch)
+    assert (255, 201, 201) in initial.get_flattened_data()  # firewall fill
     entry = f"{URL}/{sketch['id']}"
-    webp = base64.b64encode(picture("blue", "WEBP")).decode()
-    assert client.put(f"{entry}/preview", json={"revision": 9, "preview": webp}).status_code == 409
+    preview = base64.b64encode(picture()).decode()
+    assert (
+        client.put(f"{entry}/preview", json={"revision": 1, "preview": preview}).status_code == 200
+    )
+    changed = agent(
+        "sketch_change", sketch_id=sketch["id"], revision=1, add_texts=[{"text": "Neu"}]
+    )
+    assert sketch_png(agent, changed).height > initial.height
+    assert not get(client, changed)["preview"]  # the on-demand picture is read-only
+
+
+@pytest.mark.parametrize("kind", ["PNG", "WEBP"])
+def test_the_browser_preview_is_delivered_as_png(client, agent, sketch, kind):
+    entry = f"{URL}/{sketch['id']}"
+    raw = picture("blue", kind)
+    preview = base64.b64encode(raw).decode()
+    assert (
+        client.put(f"{entry}/preview", json={"revision": 9, "preview": preview}).status_code == 409
+    )
     assert client.put(f"{entry}/preview", json={"revision": 1, "preview": ""}).status_code == 422
-    assert client.put(f"{entry}/preview", json={"revision": 1, "preview": webp}).status_code == 200
-    shown = agent.raw("sketch_image", sketch_id=sketch["id"])["content"][0]
-    assert shown["type"] == "image" and shown["mimeType"] == "image/webp"
+    assert (
+        client.put(f"{entry}/preview", json={"revision": 1, "preview": preview}).status_code == 200
+    )
+    with Image.open(io.BytesIO(raw)) as original:
+        assert sketch_png(agent, sketch).tobytes() == original.convert("RGB").tobytes()
     # The picture is no change: same revision, same place in the list.
     card = client.get(f"{entry}/card").json()
     assert card["revision"] == 1 and card["modified"] == sketch["modified"]
-    agent("sketch_change", sketch_id=sketch["id"], revision=1, add_texts=[{"text": "Neu"}])
-    assert "no picture" in agent.error("sketch_image", sketch_id=sketch["id"])
+
+
+def test_missing_or_broken_previews_for_complex_sketches_return_text(client, agent):
+    sketch = client.post(
+        URL,
+        json={
+            "id": "0b9f2a1c-1111-4222-8333-444455556666",
+            "elements": [hand("freedraw", "stroke", 0, 0, points=[[0, 0], [2, 3]])],
+        },
+    ).json()
+    entry = f"{URL}/{sketch['id']}"
+    assert "sketch_get" in agent.error("sketch_image", sketch_id=sketch["id"])
+    broken = base64.b64encode(b"\x89PNG\r\n\x1a\n").decode()
+    assert (
+        client.put(f"{entry}/preview", json={"revision": 1, "preview": broken}).status_code == 200
+    )
+    assert "sketch_get" in agent.error("sketch_image", sketch_id=sketch["id"])
 
 
 def test_images_of_the_user_survive_an_agent_change(client, agent):
