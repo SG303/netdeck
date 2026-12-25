@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Tasks view (issue #25, decision 26): the tasks of the selection on the left,
 	// the selection panel on the right like the other details panels. Embedded in
-	// the dashboard's right column it shows "Alle" with the filters, without the panel.
-	import { onMount, tick } from 'svelte';
+	// the dashboard's right column it shows the overview or "Alle" with the filters,
+	// without the panel.
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
@@ -11,23 +12,34 @@
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { saveUi, ui } from '#lib/ui.svelte.ts';
-	import { Arrangement, entryTitle, type Filters, type Group, type Item, type Phase } from './board';
-	import { copyText } from './format';
+	import { Arrangement, entryTitle, type Filters, type Group, type Item, type Phase, type Target } from './board';
+	import { onMidnight, type Recent } from './dashboard';
+	import { copyText, dayLabel, isoDay } from './format';
 	import { CLIENT, KIND, KINDS, type Board, type DeskSettings, type Entry } from './model';
 	import Pick from './Pick.svelte';
+	import TaskMenu from './TaskMenu.svelte';
 	import TaskRow from './TaskRow.svelte';
+	import TaskSections from './TaskSections.svelte';
 
 	let {
 		embedded = false,
+		overview = false,
+		recent = [],
+		tabs,
 		settle,
 		adopt,
 		openDaily
 	}: {
 		embedded?: boolean;
+		/** Shows only what matters today, by section, instead of the filtered list. */
+		overview?: boolean;
+		recent?: Recent[];
+		/** The dashboard's switch between the two, above the list. */
+		tabs?: Snippet;
 		/** Saves the daily note open next to the list; false stops the change. */
 		settle?: (date: string | null) => Promise<boolean>;
-		/** Hands a changed line to the daily note's editor. */
-		adopt?: (line: number, raw: string, stored: Entry) => void;
+		/** Hands a changed daily note to its editor, null when it is gone. */
+		adopt?: (date: string | null, stored: Entry | null) => void;
 		openDaily?: (date: string, line: number) => void;
 	} = $props();
 
@@ -37,7 +49,7 @@
 	let board = $state.raw<Board | null>(null);
 	let types = $state<string[]>([]);
 	let closed = $state(false);
-	let filters = $state<Filters>({ customer: '', type: '', kind: '', focus: false, done: false });
+	let filters = $state<Omit<Filters, 'planned'>>({ customer: '', type: '', kind: '', focus: false, done: false });
 	let list = $state<HTMLElement>();
 	let adding = $state('');
 	let draft = $state('');
@@ -45,7 +57,33 @@
 
 	// The selection lives in the address, so "Zurück zu Tasks" restores it.
 	const selection = $derived(embedded ? 'all' : (page.url.searchParams.get('sel') ?? 'all'));
-	const view = $derived(board ? new Arrangement(board, filters) : null);
+	const view = $derived(
+		board
+			? new Arrangement(
+					board,
+					overview
+						? { customer: '', type: '', kind: '', focus: false, done: true, planned: true }
+						: { ...filters, planned: ui.deskPlanned }
+				)
+			: null
+	);
+	/** Planned tasks of the selection that are not shown; the list says so instead of dropping them. */
+	const hidden = $derived(
+		ui.deskPlanned || !view
+			? []
+			: view.dated.filter(
+					(item) => item.row.group === 'planned' && (!selectedEntry || item.host.id === selectedEntry.id)
+				)
+	);
+	let menu = $state.raw<{ item: Item; x: number; y: number } | null>(null);
+
+	/** The task whose text is being edited in its row. */
+	let editing = $state.raw<Item | null>(null);
+
+	function showPlanned() {
+		ui.deskPlanned = !ui.deskPlanned;
+		saveUi();
+	}
 
 	function readFolded(): string[] {
 		try {
@@ -95,83 +133,210 @@
 			timer = setTimeout(() => void load(), 120);
 		});
 		const offReconnect = onReconnect(() => void load());
+		// Planned tasks become due with the new day.
+		const offMidnight = onMidnight(() => void load());
 		return () => {
 			clearTimeout(timer);
+			offMidnight();
 			off();
 			offReconnect();
 		};
 	});
 
-	async function act(item: Item, request: () => Promise<Entry>) {
-		if (settle && !(await settle(item.host.date))) return;
+	/** A note after a change, null when it is gone; `date` names a daily note. */
+	type Changed = { date: string | null; entry: Entry | null };
+
+	/** Saves the open daily note if it is one of `dates`, sends the change and hands the
+	 *  stored notes back to its editor. */
+	async function act<T>(dates: (string | null)[], request: () => Promise<T>, changed: (done: T) => Changed[]): Promise<T | null> {
+		for (const date of dates) if (settle && !(await settle(date))) return null;
+		let done: T | null = null;
 		try {
-			const stored = await request();
-			if (item.row.kind === 'line') adopt?.(item.row.line, item.row.raw, stored);
+			done = await request();
+			for (const { date, entry } of changed(done)) adopt?.(date, entry);
 		} catch (e) {
 			toast(e instanceof ApiError ? e.message : 'Fehlgeschlagen');
 		}
 		await load();
+		return done;
+	}
+
+	type LineChange =
+		| { op: 'toggle' | 'star' }
+		| { op: 'date'; date: string | null }
+		| { op: 'text'; text: string }
+		| { op: 'line'; text: string; since: string };
+	type NoteChange = {
+		done?: boolean;
+		starred?: boolean;
+		status?: 'open' | 'waiting';
+		follow_up?: string | null;
+		title?: string;
+	};
+
+	const entryUrl = (id: string) => `/api/m/desk/entries/${id}`;
+
+	/** Changes a checkbox line or a task note. With a message, a toast offers the way back. */
+	async function change(item: Item, line: LineChange, note: NoteChange, message = '', back?: [LineChange, NoteChange]) {
+		const { task, row } = item;
+		const stored =
+			row.kind === 'line'
+				? await act(
+						[item.host.date],
+						() =>
+							api.post<Entry>(`${entryUrl(item.host.id)}/lines`, {
+								line: row.line,
+								expected: row.raw,
+								...line,
+								client: CLIENT
+							}),
+						(entry) => [{ date: item.host.date, entry }]
+					)
+				: await act(
+						[],
+						() =>
+							api.patch<Entry>(`${entryUrl(row.task)}/task`, {
+								revision: task!.revision,
+								...note,
+								client: CLIENT
+							}),
+						() => []
+					);
+		if (!stored || !message) return;
+		if (!back) return toast(message);
+		const changed: Item =
+			row.kind === 'line'
+				? { ...item, row: { ...row, raw: stored.body.split('\n')[row.line] } }
+				: { ...item, task: { ...task!, revision: stored.revision } };
+		undoable(message, () => change(changed, ...back));
+	}
+
+	function undoable(message: string, undo: () => Promise<unknown>) {
+		toast(message, { label: 'Rückgängig', action: () => void undo() });
+	}
+
+	/** The status and date a task note had, to restore them. */
+	function noteBefore(item: Item): NoteChange {
+		if (item.done) return { done: true };
+		return { status: item.task?.status === 'waiting' ? 'waiting' : 'open', follow_up: item.row.date };
 	}
 
 	function toggle(item: Item) {
-		const { task, row } = item;
-		if (task) {
-			void act(item, () =>
-				api.patch<Entry>(`/api/m/desk/entries/${task.id}/task`, {
-					revision: task.revision,
-					done: !item.done,
-					client: CLIENT
-				})
-			);
-		} else if (row.kind === 'line') {
-			void act(item, () =>
-				api.post<Entry>(`/api/m/desk/entries/${item.host.id}/lines`, {
-					line: row.line,
-					expected: row.raw,
-					op: 'toggle',
-					client: CLIENT
-				})
-			);
-		}
+		const op: LineChange = { op: 'toggle' };
+		void change(item, op, { done: !item.done }, item.done ? 'Wieder offen' : 'Erledigt', [op, noteBefore(item)]);
 	}
 
 	function star(item: Item) {
-		const { task, row } = item;
-		if (task) {
-			void act(item, () =>
-				api.patch<Entry>(`/api/m/desk/entries/${task.id}/task`, {
-					revision: task.revision,
-					starred: !item.starred,
-					client: CLIENT
-				})
-			);
-		} else if (row.kind === 'line') {
-			void act(item, () =>
-				api.post<Entry>(`/api/m/desk/entries/${item.host.id}/lines`, {
-					line: row.line,
-					expected: row.raw,
-					op: 'star',
-					client: CLIENT
-				})
-			);
-		}
+		void change(item, { op: 'star' }, { starred: !item.starred });
 	}
 
-	function promote(item: Item) {
+	function setDate(item: Item, day: string | null) {
+		const message = !day
+			? 'Datum entfernt'
+			: day <= isoDay(new Date())
+				? 'Heute fällig'
+				: item.starred
+					? `Fällig am ${dayLabel(day)}, bleibt im Fokus`
+					: `Erscheint wieder am ${dayLabel(day)}`;
+		void change(item, { op: 'date', date: day }, { status: day ? 'waiting' : 'open', follow_up: day }, message, [
+			{ op: 'date', date: item.row.date },
+			noteBefore(item)
+		]);
+	}
+
+	function rename(item: Item, text: string) {
+		editing = null;
 		const { row } = item;
-		if (row.kind !== 'line') return;
-		void act(item, () =>
-			api
-				.post<{ task: Entry; note: Entry }>(`/api/m/desk/entries/${item.host.id}/promote`, {
-					line: row.line,
-					expected: row.raw,
-					client: CLIENT
-				})
-				.then(({ task, note }) => {
-					toast('Task-Notiz angelegt', { label: 'Öffnen', href: `/m/desk/note/${task.id}` });
-					return note;
-				})
+		if (!text.trim() || text.trim() === item.text) return;
+		const back: LineChange =
+			row.kind === 'line' ? { op: 'line', text: row.raw, since: row.since } : { op: 'text', text: item.text };
+		void change(item, { op: 'text', text }, { title: text }, 'Text geändert', [back, { title: item.text }]);
+	}
+
+	/** Sends the line of an item to one of its note's actions. */
+	function send<T>(item: Item, action: string, more = {}): Promise<T> {
+		const { row, host } = item;
+		return api.post<T>(`${entryUrl(host.id)}/${action}`, {
+			line: row.line,
+			expected: row.kind === 'line' ? row.raw : '',
+			...more,
+			client: CLIENT
+		});
+	}
+
+	async function promote(item: Item) {
+		const { date } = item.host;
+		const done = await act(
+			[date],
+			() => send<{ task: Entry; note: Entry }>(item, 'promote'),
+			({ note }) => [{ date, entry: note }]
 		);
+		if (done) toast('Task-Notiz angelegt', { label: 'Öffnen', href: `/m/desk/note/${done.task.id}` });
+	}
+
+	type Undo = { line: number; before: string | null; block: string; since: Record<string, string> };
+	type Moved = { entry: string; line: number; block: string };
+
+	/** Puts a removed or moved task back with its nested lines and its age. */
+	function restore(item: Item, undo: Undo, moved?: Moved, targetDate: string | null = null) {
+		const { id, date } = item.host;
+		return act(
+			moved ? [date, targetDate] : [date],
+			() =>
+				api.post<{ entry: Entry; target: Entry | null }>(`${entryUrl(id)}/restore`, {
+					day: date,
+					undo,
+					moved,
+					client: CLIENT
+				}),
+			({ entry, target }) => [{ date, entry }, ...(moved ? [{ date: targetDate, entry: target }] : [])]
+		);
+	}
+
+	/** Says how many nested lines went along. */
+	function nested(undo: Undo): string {
+		const count = undo.block.split('\n').filter((line) => line.trim()).length - 1;
+		return count ? ` mit ${count} ${count === 1 ? 'eingerückter Zeile' : 'eingerückten Zeilen'}` : '';
+	}
+
+	async function move(item: Item, target: Target) {
+		const { date } = item.host;
+		const done = await act(
+			[date, target.day],
+			() =>
+				send<{ entry: Entry | null; target: Entry; undo: Undo; moved: Moved }>(item, 'move', {
+					target: target.id,
+					day: target.day
+				}),
+			(d) => [
+				{ date, entry: d.entry },
+				{ date: d.target.date, entry: d.target }
+			]
+		);
+		if (!done) return;
+		undoable(`Verschoben nach «${target.title}»${nested(done.undo)}`, () =>
+			restore(item, done.undo, done.moved, done.target.date)
+		);
+	}
+
+	async function remove(item: Item) {
+		const { date } = item.host;
+		if (item.task && item.row.kind === 'task') {
+			const { id, revision } = item.task;
+			const done = await act(
+				[],
+				() => api.del(`${entryUrl(id)}?revision=${revision}&client=${CLIENT}`).then(() => true),
+				() => []
+			);
+			if (done) toast('Task-Notiz gelöscht');
+			return;
+		}
+		const done = await act(
+			[date],
+			() => send<{ entry: Entry | null; undo: Undo }>(item, 'remove'),
+			({ entry }) => [{ date, entry }]
+		);
+		if (done) undoable(`Gelöscht${nested(done.undo)}`, () => restore(item, done.undo));
 	}
 
 	function open(item: Item) {
@@ -261,12 +426,51 @@
 	);
 	const heading = $derived.by(() => {
 		if (selectedEntry) return [selectedEntry.customer, entryTitle(selectedEntry)].filter(Boolean).join(' · ');
-		return { all: 'Alle', focus: 'Fokus', follow: 'Nachfassen', projects: 'Projekte' }[selection] ?? 'Alle';
+		return { all: 'Alle', focus: 'Fokus', follow: 'Mit Datum', projects: 'Projekte' }[selection] ?? 'Alle';
 	});
-	const rowProps = { ontoggle: toggle, onstar: star, onopen: open, onpromote: promote, oncopy: copyItem };
+	const rowProps = $derived({
+		active: menu?.item ?? null,
+		editing,
+		onrename: rename,
+		oncancel: () => (editing = null),
+		ontoggle: toggle,
+		onstar: star,
+		onopen: open,
+		onmenu: (item: Item, x: number, y: number) => (menu = { item, x, y })
+	});
 </script>
 
 <svelte:window onkeydown={onKey} />
+
+{#snippet show()}
+	<Menu
+		title="Einblenden"
+		icon="settings"
+		items={[
+			{ label: 'Geplante Tasks', icon: 'check', checked: ui.deskPlanned, action: showPlanned },
+			{ label: 'Erledigte Tasks', icon: 'check', checked: filters.done, action: () => (filters.done = !filters.done) },
+			overview
+				? {
+						label: 'Zuletzt bearbeitet',
+						icon: 'check',
+						checked: ui.deskRecent,
+						action: () => {
+							ui.deskRecent = !ui.deskRecent;
+							saveUi();
+						}
+					}
+				: {
+						label: 'Abgeschlossene Notizen',
+						icon: 'check',
+						checked: closed,
+						action: () => {
+							closed = !closed;
+							void load();
+						}
+					}
+		]}
+	/>
+{/snippet}
 
 {#snippet taskRows(item: Item, compact: boolean, context: boolean)}
 	<TaskRow {item} {compact} {context} linkedProject={compact ? view?.linkedProject(item) : undefined} {...rowProps} />
@@ -346,6 +550,9 @@
 	</div>
 {/snippet}
 
+{#if tabs}
+	<div class="views">{@render tabs()}<span class="spacer"></span>{@render show()}</div>
+{/if}
 <div class="layout">
 	<div class="main" class:embedded bind:this={list}>
 		{#if !embedded}
@@ -375,6 +582,7 @@
 				{/if}
 			</header>
 		{/if}
+		{#if !overview}
 		<div class="filters">
 			<div class="picks">
 				<Pick label="Kunde" all="Alle Kunden" options={(view?.customers ?? []).map((name) => ({ value: name, label: name }))} bind:value={filters.customer} />
@@ -389,29 +597,23 @@
 				title="Nur Fokus"
 				onclick={() => (filters.focus = !filters.focus)}><Icon name="star" /><span>Fokus</span></button
 			>
-			<Menu
-				title="Einblenden"
-				icon="settings"
-				items={[
-					{ label: 'Erledigte Tasks', icon: 'check', checked: filters.done, action: () => (filters.done = !filters.done) },
-					{
-						label: 'Abgeschlossene Notizen',
-						icon: 'check',
-						checked: closed,
-						action: () => {
-							closed = !closed;
-							void load();
-						}
-					}
-				]}
-			/>
+			{#if !tabs}{@render show()}{/if}
 		</div>
 
+		{/if}
 		{#if !embedded && !ui.detailsOpen}<p class="shown">{heading}</p>{/if}
 
 		{#if view}
-			<div class="body">
-				{#if selectedEntry}
+			<div class="body" class:overview>
+				{#if overview}
+					<TaskSections
+						{view}
+						planned={ui.deskPlanned}
+						done={filters.done}
+						recent={ui.deskRecent ? recent : null}
+						{...rowProps}
+					/>
+				{:else if selectedEntry}
 					{@const group = view.group(selectedEntry)}
 					{@render groupHeader(group)}
 					{@render phases(group, true)}
@@ -491,16 +693,22 @@
 						{/if}
 					{/each}
 				{:else if selection === 'focus' || selection === 'follow'}
-					{@const items = selection === 'focus' ? view.focus() : view.followUps()}
+					{@const items = selection === 'focus' ? view.focus() : view.dated}
 					{#each items as item (item.row.entry + ':' + item.row.line + ':' + (item.task?.id ?? ''))}
 						<TaskRow {item} context {...rowProps} />
 					{:else}
 						<p class="empty">
 							{selection === 'focus'
 								? 'Nichts im Fokus. Markiere wichtige Tasks mit dem Stern.'
-								: 'Nichts zum Nachfassen. Setze eine Task-Notiz auf «Wartend».'}
+								: 'Keine Tasks mit Datum. Setze es mit einem Rechtsklick auf den Task.'}
 						</p>
 					{/each}
+				{/if}
+				{#if hidden.length && selection !== 'focus' && selection !== 'follow'}
+					<button type="button" class="planned" onclick={showPlanned}>
+						<Icon name="clock" />{hidden.length}
+						{hidden.length === 1 ? 'geplanter Task' : 'geplante Tasks'} ausgeblendet, nächster am {dayLabel(hidden[0].row.date!)}
+					</button>
 				{/if}
 			</div>
 		{/if}
@@ -521,7 +729,7 @@
 				>
 			</div>
 			<nav class="sel">
-				{#each [{ key: 'all', label: 'Alle', icon: 'clipboard', n: view.open }, { key: 'focus', label: 'Fokus', icon: 'star', n: view.focus().length }, { key: 'follow', label: 'Nachfassen', icon: 'clock', n: view.followUps().length }, { key: 'projects', label: 'Projekte', icon: 'folder', n: view.projects().length }] as s (s.key)}
+				{#each [{ key: 'all', label: 'Alle', icon: 'clipboard', n: view.open }, { key: 'focus', label: 'Fokus', icon: 'star', n: view.focus().length }, { key: 'follow', label: 'Mit Datum', icon: 'clock', n: view.dated.length }, { key: 'projects', label: 'Projekte', icon: 'folder', n: view.projects().length }] as s (s.key)}
 					<button type="button" class:on={selection === s.key} aria-current={selection === s.key} onclick={() => select(s.key)}>
 						<Icon name={s.icon} /><span class="label">{s.label}</span><span class="n">{s.n}</span>
 					</button>
@@ -547,7 +755,33 @@
 	{/if}
 </div>
 
+{#if menu}
+	{#key menu}
+		<TaskMenu
+			{...menu}
+			onclose={() => (menu = null)}
+			ontoggle={toggle}
+			onstar={star}
+			ondate={setDate}
+			oncopy={copyItem}
+			onopen={open}
+			onpromote={promote}
+			targets={() => view?.targets(menu!.item) ?? []}
+			onedit={(item: Item) => (editing = item)}
+			onmove={move}
+			onremove={remove}
+		/>
+	{/key}
+{/if}
+
 <style>
+	.views {
+		display: flex;
+		flex: none;
+		gap: 4px;
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--line);
+	}
 	.layout {
 		flex: 1;
 		min-height: 0;
@@ -631,6 +865,26 @@
 	.body {
 		margin-top: 8px;
 		border-top: 1px solid var(--line);
+	}
+	.body.overview {
+		margin-top: 0;
+		border: 0;
+	}
+	.planned {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 12px 6px;
+		color: var(--t2);
+		font-size: 12.5px;
+		text-align: left;
+	}
+	.overview .planned {
+		border-top: 1px solid var(--line);
+	}
+	.planned:hover {
+		color: var(--accent);
 	}
 	.ghead {
 		display: flex;

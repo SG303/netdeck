@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException
 
@@ -69,6 +69,12 @@ CREATE TABLE desk_tasks (
 CREATE INDEX desk_tasks_ref ON desk_tasks(ref);
 """
 
+# The date of a checkbox line, and the local day since which its text is unchanged.
+DATES_SCHEMA = """
+ALTER TABLE desk_tasks ADD COLUMN due TEXT;
+ALTER TABLE desk_tasks ADD COLUMN since TEXT NOT NULL DEFAULT '';
+"""
+
 BODY_LIMIT = 1_000_000
 STATUSES = {"note": ("active", "closed"), "task": ("open", "waiting", "done")}
 IMAGE_NAME = r"[0-9a-f]{64}\.(?:png|jpg|webp|gif)"
@@ -82,6 +88,10 @@ EXCERPT_PREFIX = 4096
 
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
+
+
+def local_day(stamp: str) -> date:
+    return datetime.fromisoformat(stamp).astimezone().date()
 
 
 def normalize_body(body: str) -> str:
@@ -153,7 +163,10 @@ def check_project(
         raise HTTPException(422, "Das Projekt ist abgeschlossen.")
 
 
-def reindex(conn: sqlite3.Connection, entry_id: str, values: dict, stamp: str) -> None:
+def reindex(
+    conn: sqlite3.Connection, entry_id: str, values: dict, stamp: str, since: str = ""
+) -> None:
+    """`since` is the first day of new tasks, by default the day of the change."""
     conn.execute("DELETE FROM desk_search WHERE id=?", (entry_id,))
     fields = " ".join(
         values[key] for key in ("type", "customer", "ticket", "person") if values[key]
@@ -163,15 +176,35 @@ def reindex(conn: sqlite3.Connection, entry_id: str, values: dict, stamp: str) -
         (entry_id, values["title"], fields, index_text(values["body"])),
     )
     sync_images(conn, entry_id, values["body"], stamp)
-    sync_tasks(conn, entry_id, values["body"])
+    sync_tasks(conn, entry_id, values["body"], since or local_day(stamp).isoformat())
 
 
-def sync_tasks(conn: sqlite3.Connection, entry_id: str, body: str) -> None:
+def sync_tasks(conn: sqlite3.Connection, entry_id: str, body: str, since: str) -> None:
+    # A task keeps its first day while its text stays the same, wherever the line moves.
+    known: dict[str, list[str]] = {}
+    for row in conn.execute(
+        "SELECT text, since FROM desk_tasks WHERE entry=? AND ref IS NULL ORDER BY line DESC",
+        (entry_id,),
+    ):
+        known.setdefault(row["text"], []).append(row["since"])
     conn.execute("DELETE FROM desk_tasks WHERE entry=?", (entry_id,))
     conn.executemany(
-        "INSERT INTO desk_tasks VALUES (?,?,?,?,?,?,?,?)",
+        """INSERT INTO desk_tasks
+               (entry, line, text, done, starred, phase, position, ref, due, since)
+           VALUES (?,?,?,?,?,?,?,?,?,?)""",
         [
-            (entry_id, t.line, t.text, int(t.done), int(t.starred), t.phase, t.position, t.ref)
+            (
+                entry_id,
+                t.line,
+                t.text,
+                int(t.done),
+                int(t.starred),
+                t.phase,
+                t.position,
+                t.ref,
+                t.due,
+                known[t.text].pop() if t.ref is None and known.get(t.text) else since,
+            )
             for t in tasks.parse(body)
         ],
     )
@@ -179,8 +212,14 @@ def sync_tasks(conn: sqlite3.Connection, entry_id: str, body: str) -> None:
 
 def index_all(conn: sqlite3.Connection) -> None:
     """Migration hook: build the task index for existing entries."""
-    for row in conn.execute("SELECT id, body FROM desk_entries").fetchall():
-        sync_tasks(conn, row["id"], row["body"])
+    conn.execute("DELETE FROM desk_tasks")
+    for row in conn.execute("SELECT id, body, date, modified FROM desk_entries").fetchall():
+        sync_tasks(conn, row["id"], row["body"], first_day(row))
+
+
+def first_day(entry: sqlite3.Row | dict) -> str:
+    """Best guess for tasks of unknown age: the daily note's day or the last change."""
+    return entry["date"] or local_day(entry["modified"]).isoformat()
 
 
 def sync_images(conn: sqlite3.Connection, entry_id: str, body: str, stamp: str) -> None:

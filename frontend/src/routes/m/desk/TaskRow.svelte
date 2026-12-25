@@ -1,11 +1,10 @@
 <script lang="ts">
-	// One task in the Tasks view: checkbox and star act in place, the text opens
-	// the note at its line (decisions 9, 11a and 26b).
-	import Menu from '#lib/components/Menu.svelte';
+	// One task: checkbox and star act in place, the text opens the note at its line,
+	// a right click or ⋯ opens the menu (decisions 9, 11a and 26b).
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Item } from './board';
-	import { entryTitle } from './board';
-	import { followUpLabel, isDue } from './format';
+	import { entryTitle, sameTask } from './board';
+	import { dueLabel } from './format';
 
 	let {
 		item,
@@ -13,38 +12,81 @@
 		compact = false,
 		linkedProject = '',
 		nested = false,
+		active = null,
+		editing = null,
+		onrename,
+		oncancel,
 		ontoggle,
 		onstar,
 		onopen,
-		onpromote,
-		oncopy
+		onmenu
 	}: {
 		item: Item;
 		context?: boolean;
 		compact?: boolean;
 		linkedProject?: string;
 		nested?: boolean;
+		/** The task whose menu is open. */
+		active?: Item | null;
+		/** The task whose text is being edited. */
+		editing?: Item | null;
+		onrename: (item: Item, text: string) => void;
+		oncancel: () => void;
 		ontoggle: (item: Item) => void;
 		onstar: (item: Item) => void;
 		onopen: (item: Item) => void;
-		onpromote: (item: Item) => void;
-		oncopy: (item: Item) => void;
+		onmenu: (item: Item, x: number, y: number) => void;
 	} = $props();
 
 	const task = $derived(item.task);
-	const due = $derived(task?.status === 'waiting' && isDue(task.follow_up));
+	const edited = $derived(editing && sameTask(item, editing) ? editing : null);
+
+	/** Enter and leaving the field save, Esc drops the edit. */
+	function field(input: HTMLInputElement) {
+		const target = edited!;
+		let open = true;
+		const finish = (save: boolean) => {
+			if (!open) return;
+			open = false;
+			if (save) onrename(target, input.value);
+			else oncancel();
+		};
+		input.value = target.text;
+		input.focus();
+		input.select();
+		input.onkeydown = (event) => {
+			if (event.key === 'Enter' && !event.isComposing) finish(true);
+			if (event.key === 'Escape') finish(false);
+			event.stopPropagation();
+		};
+		input.onblur = () => finish(true);
+		return () => (open = false);
+	}
+	const own = $derived(task !== null && task === item.host);
 	const where = $derived(
 		[
-			item.host.customer,
-			item.host.kind === 'task' ? item.host.ticket : entryTitle(item.host),
-			item.row.kind === 'line' && item.row.phase !== 'Allgemein' ? item.row.phase : ''
+			(task ?? item.host).customer || item.host.customer,
+			own ? item.host.ticket || 'Task-Notiz' : entryTitle(item.host),
+			!own && item.row.phase !== 'Allgemein' ? item.row.phase : ''
 		]
 			.filter(Boolean)
 			.join(' · ')
 	);
 </script>
 
-<div class="task" class:done={item.done} class:nested>
+<!-- The ⋯ button opens the same menu for keyboard and touch. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+	class="task"
+	class:done={item.done}
+	class:nested
+	class:active={active === item}
+	oncontextmenu={(event) => {
+		if (edited) return; // the field keeps the browser's own menu
+		event.preventDefault();
+		onmenu(item, event.clientX, event.clientY);
+	}}
+>
 	<input
 		type="checkbox"
 		class="tick"
@@ -55,36 +97,24 @@
 			ontoggle(item);
 		}}
 	/>
-	<button type="button" class="text" title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
+	{#if edited}
+		<input type="text" class="input text" maxlength={task ? 300 : 2000} aria-label="Text bearbeiten" {@attach field} />
+	{:else}
+		<button type="button" class="text" title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
+	{/if}
 	<span class="meta">
-		{#if task?.status === 'waiting'}
-			<span class="badge" class:due>
-				<Icon name="clock" />Nachfassen{task.follow_up ? ` ${followUpLabel(task.follow_up).toLowerCase()}` : ''}
-			</span>
-		{/if}
-		{#if task && !compact}<span class="badge kind"><Icon name="check" />Task-Notiz</span>{/if}
+		{#if task && !compact}<span class="badge"><Icon name="check" />Task-Notiz</span>{/if}
 		{#if linkedProject}<span class="badge"><Icon name="folder" />{linkedProject}</span>{/if}
 		{#if context && where}<span class="where">{where}</span>{/if}
 	</span>
-	{#if !compact}
-		<span class="tools">
-			{#if item.row.kind === 'line'}
-				<button
-					type="button"
-					class="btn sq"
-					title="Als Task-Notiz anlegen (z. B. um nachzufassen)"
-					aria-label="Als Task-Notiz anlegen: {item.text}"
-					onclick={() => onpromote(item)}><Icon name="promote" /></button
-				>
-			{/if}
-			<button
-				type="button"
-				class="btn sq"
-				title="Kopieren"
-				aria-label="Kopieren: {item.text}"
-				onclick={() => oncopy(item)}><Icon name="copy" /></button
-			>
-		</span>
+	{#if !item.done}
+		{#if item.row.date}
+			<span class="badge when" class:due={item.row.group === 'due'}><Icon name="clock" />{dueLabel(item.row.date)}</span>
+		{:else if task?.status === 'waiting'}
+			<span class="badge when"><Icon name="clock" />Wartend</span>
+		{:else if item.row.group === 'stale'}
+			<span class="badge when" title="Seit {item.row.days} Tagen unverändert">{item.row.days} Tage</span>
+		{/if}
 	{/if}
 	<button
 		type="button"
@@ -95,17 +125,18 @@
 		title={item.starred ? 'Aus dem Fokus nehmen' : 'In den Fokus'}
 		onclick={() => onstar(item)}>{item.starred ? '★' : '☆'}</button
 	>
-	{#if compact}
-		<Menu
-			title={`Weitere Aktionen: ${item.text}`}
-			items={[
-				{ label: 'Kopieren', icon: 'copy', action: () => oncopy(item) },
-				...(item.row.kind === 'line'
-					? [{ label: 'Als Task-Notiz anlegen', icon: 'promote', action: () => onpromote(item) }]
-					: [])
-			]}
-		/>
-	{/if}
+	<button
+		type="button"
+		class="btn sq dots"
+		title="Weitere Aktionen (Rechtsklick)"
+		aria-label="Weitere Aktionen: {item.text}"
+		aria-haspopup="menu"
+		aria-expanded={active === item}
+		onclick={(event) => {
+			const box = event.currentTarget.getBoundingClientRect();
+			onmenu(item, box.right - 264, box.bottom + 4);
+		}}><Icon name="more" /></button
+	>
 </div>
 
 <style>
@@ -117,7 +148,8 @@
 		padding: 4px 6px;
 		border-bottom: 1px solid var(--line);
 	}
-	.task:hover {
+	.task:hover,
+	.task.active {
 		background: var(--hover);
 	}
 	.task.nested {
@@ -133,7 +165,13 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.text:hover {
+	input.text {
+		height: 28px;
+		margin-left: -7px;
+		padding: 0 6px;
+		border-color: var(--accent);
+	}
+	button.text:hover {
 		text-decoration: underline;
 		text-decoration-color: var(--t3);
 		text-underline-offset: 3px;
@@ -165,14 +203,6 @@
 		text-overflow: ellipsis;
 		max-width: 38%;
 	}
-	.tools {
-		display: inline-flex;
-		opacity: 0;
-	}
-	.task:hover .tools,
-	.task:focus-within .tools {
-		opacity: 1;
-	}
 	.star {
 		width: 24px;
 		font-size: 16px;
@@ -185,15 +215,25 @@
 	.star:hover {
 		color: var(--warn);
 	}
+	.dots {
+		flex: none;
+		color: var(--t3);
+	}
 	.meta {
 		display: contents;
 	}
 	/* Narrow dashboard column: details move below the text. */
-	@container tasks (max-width: 560px) {
+	@container tasks (max-width: 640px) {
 		.task {
 			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			grid-template-columns: auto minmax(0, 1fr) auto auto auto;
 			gap: 0 10px;
+		}
+		.task > * {
+			grid-row: 1 / 3;
+		}
+		.text {
+			grid-area: 1 / 2;
 		}
 		.meta {
 			display: flex;
@@ -202,8 +242,32 @@
 			grid-area: 2 / 2;
 			min-width: 0;
 		}
+		.when {
+			grid-column: 3;
+		}
+		.star {
+			grid-column: 4;
+		}
+		.dots {
+			grid-column: 5;
+		}
 		.where {
 			max-width: 100%;
+		}
+	}
+	/* At the minimum width the date moves down too, so the text stays readable. */
+	@container tasks (max-width: 380px) {
+		.task > * {
+			grid-row: 1 / 4;
+		}
+		.text {
+			grid-row: 1;
+		}
+		.meta {
+			grid-row: 2;
+		}
+		.when {
+			grid-area: 3 / 2;
 		}
 	}
 </style>

@@ -3,7 +3,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
-import { leadingTime, localTime } from './format';
+import { changedLines, leadingTime, localTime } from './format';
 import { imageUpload } from './images';
 import { noteLinks } from './links';
 import { livePreview } from './preview';
@@ -110,11 +110,33 @@ export function createEditor(options: EditorOptions) {
 		text: () => view.state.doc.toString(),
 		focus: () => view.focus(),
 		setVim,
-		changeLine(index: number, expected: string, insert: string) {
-			if (index >= view.state.doc.lines) return false;
-			const line = view.state.doc.line(index + 1);
-			if (line.text !== expected) return false;
-			view.dispatch({ changes: { from: line.from, to: line.to, insert } });
+		/** Repeats a change of the stored text here and keeps what was typed since; false if
+		 *  the lines it touches are no longer the same. */
+		repeat(before: string, after: string) {
+			const { doc } = view.state;
+			const { at, removed, added } = changedLines(before, after);
+			if (!removed.length && !added.length) return true;
+			const known = before.split('\n');
+			// An insertion has no lines of its own to compare, so the one above must match.
+			const from = removed.length ? at : Math.max(0, at - 1);
+			for (let index = from; index < at + removed.length; index++) {
+				if (index >= doc.lines || doc.line(index + 1).text !== known[index]) return false;
+			}
+			const last = at + removed.length;
+			let change;
+			if (removed.length && added.length) {
+				change = { from: doc.line(at + 1).from, to: doc.line(last).to, insert: added.join('\n') };
+			} else if (added.length) {
+				change =
+					at < doc.lines
+						? { from: doc.line(at + 1).from, insert: added.join('\n') + '\n' }
+						: { from: doc.length, insert: '\n' + added.join('\n') };
+			} else if (last < doc.lines) {
+				change = { from: doc.line(at + 1).from, to: doc.line(last + 1).from };
+			} else {
+				change = { from: at ? doc.line(at).to : 0, to: doc.length };
+			}
+			view.dispatch({ changes: change });
 			return true;
 		},
 		/** Replaces the whole text without counting as an edit or an undo step. */

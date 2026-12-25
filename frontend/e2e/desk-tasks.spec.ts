@@ -115,7 +115,7 @@ test('Alt+N opens a new note and ignores AltGr', async ({ page }) => {
 	await expect(page.getByRole('textbox', { name: 'Titel' })).toBeFocused();
 });
 
-test('Alt+T creates a task note; waiting with yesterday puts it first under Nachfassen', async ({ page }) => {
+test('Alt+T creates a task note; waiting with yesterday puts it first under Mit Datum', async ({ page }) => {
 	const other = await create(page, { kind: 'task', title: 'Später nachfassen', status: 'waiting' });
 	await page.request.put(`${API}/entries/${other.id}`, {
 		data: { title: other.title, status: 'waiting', follow_up: day(5), revision: other.revision },
@@ -146,7 +146,7 @@ test('Alt+T creates a task note; waiting with yesterday puts it first under Nach
 	await tasks(page, 'follow');
 	const rows = page.locator('.body .task');
 	await expect(rows.first()).toContainText('Lieferfrist anfragen');
-	await expect(rows.first()).toContainText('Nachfassen gestern');
+	await expect(rows.first()).toContainText('Seit gestern');
 	await expect(rows.nth(1)).toContainText('Später nachfassen');
 });
 
@@ -181,8 +181,8 @@ test('promotion, "+ Task" and opening a task at its line', async ({ page }) => {
 	const note = await create(page, { title: 'Promotion', customer: 'Beispiel AG', ticket: 'CHA-1', body });
 	await tasks(page, `entry:${note.id}`);
 
-	await task(page, 'Messen').hover();
-	await task(page, 'Messen').getByRole('button', { name: 'Als Task-Notiz anlegen: Messen' }).click();
+	await task(page, 'Messen').click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Als Task-Notiz anlegen' }).click();
 	await expect(task(page, 'Messen')).toContainText('Task-Notiz');
 	const promoted = await stored(page, note.id);
 	const id = /\[Messen\]\(desk:([0-9a-f-]{36})\)/.exec(promoted)![1];

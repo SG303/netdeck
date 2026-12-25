@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, changedAt, copyText, followUpLabel, isDue } from './format';
+import { addWorkingDays, changedAt, changedLines, copyText, dayLabel, dueLabel, quickDates } from './format';
 import { linkMarkdown } from './model';
 
 describe('linkMarkdown', () => {
@@ -20,19 +20,32 @@ describe('changedAt', () => {
 	});
 });
 
-describe('working days and follow-ups', () => {
+describe('working days and task dates', () => {
 	it('skips weekends', () => {
 		expect(addWorkingDays(new Date(2026, 11, 17), 3)).toBe('2026-12-22'); // Thursday
 		expect(addWorkingDays(new Date(2026, 11, 19), 3)).toBe('2026-12-23'); // Saturday
 	});
-	it('marks today and earlier as due', () => {
+	it('names the date of a task', () => {
 		const now = new Date(2026, 11, 19, 8);
-		expect(isDue('2026-12-19', now)).toBe(true);
-		expect(isDue('2026-12-18', now)).toBe(true);
-		expect(isDue('2026-12-20', now)).toBe(false);
-		expect(isDue(null, now)).toBe(false);
-		expect(followUpLabel('2026-12-18', now)).toBe('Gestern');
-		expect(followUpLabel('2026-12-24', now)).toBe('24.12.');
+		expect(dueLabel('2026-12-19', now)).toBe('Heute');
+		expect(dueLabel('2026-12-18', now)).toBe('Seit gestern');
+		expect(dueLabel('2026-12-15', now)).toBe('Seit Di 15.12.');
+		expect(dueLabel('2026-12-20', now)).toBe('Morgen');
+		expect(dueLabel('2026-12-24', now)).toBe('Do 24.12.');
+		expect(dayLabel('2027-01-04', now)).toBe('Mo 04.01.2027');
+	});
+	it('suggests dates in order, each day once', () => {
+		const days = (now: Date) => quickDates(now).map((c) => `${c.label} ${c.day}`);
+		expect(days(new Date(2026, 11, 17, 23))).toEqual([
+			'Morgen 2026-12-18',
+			'Nächsten Montag 2026-12-21',
+			'In 3 Arbeitstagen 2026-12-22',
+			'In 2 Wochen 2026-12-31'
+		]);
+		// Sunday: tomorrow is the next Monday. Monday: the next one is a week away.
+		expect(days(new Date(2026, 11, 20))[0]).toBe('Morgen 2026-12-21');
+		expect(days(new Date(2026, 11, 20))).toHaveLength(3);
+		expect(days(new Date(2026, 11, 21))).toContain('Nächsten Montag 2026-12-28');
 	});
 });
 
@@ -42,5 +55,15 @@ describe('copyText', () => {
 			'Core-Wechsel\nBeispiel AG · CHA-1234\n\n# A\n- [ ] x'
 		);
 		expect(copyText('Uplink prüfen', '', 'CHA-1')).toBe('Uplink prüfen\nCHA-1');
+	});
+});
+
+describe('changedLines', () => {
+	it('finds the lines a change of the stored text touched', () => {
+		expect(changedLines('a\nb\nc', 'a\nx\nc')).toEqual({ at: 1, removed: ['b'], added: ['x'] });
+		expect(changedLines('a\nb\nc', 'a\nc')).toEqual({ at: 1, removed: ['b'], added: [] });
+		expect(changedLines('a\nc', 'a\nb\nb\nc')).toEqual({ at: 1, removed: [], added: ['b', 'b'] });
+		expect(changedLines('a\na', 'a')).toEqual({ at: 1, removed: ['a'], added: [] });
+		expect(changedLines('a', 'a')).toEqual({ at: 1, removed: [], added: [] });
 	});
 });

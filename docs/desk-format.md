@@ -58,7 +58,8 @@ created: 2026-01-01T12:00:00.000Z
 - Daily notes require date (unique local day) and a nonblank body. Desk
   derives the title. Omit task, project and customer fields.
 - Checkbox lines in the Markdown body are tasks. A trailing space and ⭐
-  sets focus. A list item containing just a Desk link to a task note is a
+  sets focus. A trailing space and `⏳ YYYY-MM-DD` (before the ⭐) sets the day
+  from which the task is due; Desk hides the task until then. A list item containing just a Desk link to a task note is a
   task reference. Preserve line breaks. Desk normalises CRLF/CR to LF.
 
 ## Import

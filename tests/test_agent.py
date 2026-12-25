@@ -148,7 +148,12 @@ def test_desk(agent):
     assert "Schränke prüfen" in current["body"] and current["customer"] == "Beispiel AG"
     assert current["project"] and [m["id"] for m in current["members"]] == [task["id"]]
     assert agent("desk_choices")["customers"] == ["Beispiel AG"]
-    assert agent("desk_dashboard")["projects"]
+    dashboard = agent("desk_dashboard")
+    assert dashboard["projects"]
+    assert [t["text"] for t in dashboard["due"]] == ["Rückruf"]
+    agent("desk_append_daily", text="- [ ] Später ⏳ 2999-01-01")
+    planned = agent("desk_tasks")["tasks"][-1]
+    assert (planned["date"], planned["group"]) == ("2999-01-01", "planned")
 
 
 def test_daily_note(agent):

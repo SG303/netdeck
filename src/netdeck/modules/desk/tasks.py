@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 
 STAR = " \u2b50"
-STAR_VARIANT = STAR + "\ufe0f"
+DUE = " \u23f3 "
+SUFFIX = re.compile(r" (?:(\u2b50)|\u23f3\ufe0f? ?(\d{4}-\d\d-\d\d))\ufe0f?$")
 GENERAL = "Allgemein"
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 
@@ -34,13 +36,27 @@ class Line:
     phase: str
     position: int
     ref: str | None = None
+    due: str | None = None
 
 
-def split_star(text: str) -> tuple[str, bool]:
-    for suffix in (STAR_VARIANT, STAR):
-        if text.endswith(suffix):
-            return text[: -len(suffix)].rstrip(), True
-    return text, False
+def split_suffixes(text: str) -> tuple[str, str | None, bool]:
+    """Task text, date and star; both markers stand at the end, in any order."""
+    due, starred = None, False
+    while match := SUFFIX.search(text):
+        if match.group(1):
+            if starred:
+                break
+            starred = True
+        else:
+            try:
+                valid = date.fromisoformat(match.group(2)).isoformat()
+            except ValueError:
+                break
+            if due:
+                break
+            due = valid
+        text = text[: match.start()].rstrip()
+    return text, due, starred
 
 
 def indent(line: str) -> int:
@@ -79,10 +95,10 @@ def parse(body: str) -> list[Line]:
         in_list = bool(item) or (in_list and indent(raw) > 0)
         task = TASK.match(raw)
         if task:
-            text, starred = split_star(task.group(4).rstrip())
+            text, due, starred = split_suffixes(task.group(4).rstrip())
             if text:
                 done = task.group(3) != " "
-                out.append(Line(number, text, done, starred, phase, len(out)))
+                out.append(Line(number, text, done, starred, phase, len(out), due=due))
             continue
         ref = REFERENCE.match(raw)
         if ref:
@@ -100,11 +116,30 @@ def toggled(raw: str) -> str:
 
 
 def starred(raw: str) -> str:
-    """Adds or removes exactly the star suffix (U+FE0F is never written)."""
-    for suffix in (STAR_VARIANT, STAR):
-        if raw.endswith(suffix):
-            return raw[: -len(suffix)]
-    return raw.rstrip(" \t") + STAR
+    """Adds or removes the star suffix (U+FE0F is never written)."""
+    start, text, due, star = parts(raw)
+    return start + text + (DUE + due if due else "") + ("" if star else STAR)
+
+
+def dated(raw: str, due: str | None) -> str:
+    """Sets, changes or removes the date suffix; the star stays last."""
+    start, text, _, star = parts(raw)
+    return start + text + (DUE + due if due else "") + (STAR if star else "")
+
+
+def reworded(raw: str, text: str) -> str:
+    """Another task text; date and star stay unless the new text brings its own."""
+    start, _, due, star = parts(raw)
+    text, new_due, new_star = split_suffixes(text)
+    due = new_due or due
+    return start + text + (DUE + due if due else "") + (STAR if star or new_star else "")
+
+
+def parts(raw: str) -> tuple[str, str, str | None, bool]:
+    task = TASK.match(raw)
+    if not task:
+        raise ValueError(raw)
+    return raw[: task.start(4)], *split_suffixes(task.group(4).rstrip())
 
 
 def escape_title(title: str) -> str:

@@ -14,6 +14,7 @@ from three competing sets. These mockups are binding for stages 1–3.
 | [`tasks-projects.html`](tasks-projects.html) | Each project folds with its [member groups](tasks-projects.html#members), whose tasks follow the phases and do not affect progress. |
 | [`task-new.html`](task-new.html) | Alt+N dialog: title and customer with suggestions; Enter saves and the page stays, Esc cancels. |
 | [`editor-jump.html`](editor-jump.html) | Result of clicking a task (or Enter on a focused row): the note opens at that line, which is highlighted; "Zurück zu Tasks" restores selection and scroll position. |
+| [`task-menu.html`](task-menu.html) | Approved in December 2026, replaces the right column of `dashboard.html`: right-click menu with dates on any task, and an Übersicht that hides planned tasks until their day and lists every task left open for 14 days. |
 
 Interactions shown in the Tasks view: checkbox and star act in place; "+ Task" at the end of a phase opens an
 inline input that appends a `- [ ] Text` line at the end of that phase in the note (Enter keeps the input open,

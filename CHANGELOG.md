@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Any Desk task can have a date, not only task notes. A right click on a task (or ⋯)
+  sets it: tomorrow, next Monday, in 3 working days, in 2 weeks or from a calendar.
+  Until that day the task is hidden, then it appears under **Fällig**. Tasks with a
+  star always stay visible. In a note the date is written as `⏳ 2026-12-29` at the
+  end of the line.
+- The same menu completes, stars, edits, moves, copies, opens and deletes a task or turns
+  it into a task note. Moving and deleting take the lines nested under a task along.
+- **Rückgängig** takes back completing, editing, moving and deleting a task and changing
+  its date.
+
+### Changed
+
+- The Desk **Übersicht** lists every task once: **Fällig**, **Fokus**, **Liegengeblieben**
+  and, folded, **Weitere offene**. Planned tasks, done tasks and recently edited notes
+  show up on request through **Einblenden**.
+- **Liegengeblieben** now looks at single tasks instead of whole notes, including daily
+  notes: every open task without a date that has not changed for 14 days.
+- **Nachfassen** in the Tasks view is now **Mit Datum** and lists all tasks with a date.
+
 ## [0.12.1] - 2026-12-25
 
 ### Changed
