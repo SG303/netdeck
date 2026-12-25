@@ -79,6 +79,9 @@ BODY_LIMIT = 1_000_000
 STATUSES = {"note": ("active", "closed"), "task": ("open", "waiting", "done")}
 IMAGE_NAME = r"[0-9a-f]{64}\.(?:png|jpg|webp|gif)"
 IMAGE_REF = re.compile(rf"!\[[^\]\n]*\]\((?:\.\./)?images/({IMAGE_NAME})\)")
+# A sketch in a note is an image with its own scheme: ![Title](sketch:<uuid>). Desk only
+# stores the reference; the sketch module knows the picture.
+SKETCH_REF = re.compile(rf"!?\[((?:\\.|[^\]\\\n])*)\]\(sketch:({tasks.UUID})\)")
 LINK_TARGET = re.compile(r"\]\([^)\s]*\)")
 IMAGE_MARKUP = re.compile(r"!\[[^\]\n]*\]\([^)\s]*\)")
 CHANGED = "Diese Notiz wurde anderswo geändert."
@@ -106,8 +109,8 @@ def clean(text: str) -> str:
 
 
 def index_text(body: str) -> str:
-    """Searchable body: image references and link targets removed."""
-    return LINK_TARGET.sub("]", IMAGE_MARKUP.sub(" ", body))
+    """Searchable body: image references and link targets removed, titles of sketches kept."""
+    return LINK_TARGET.sub("]", IMAGE_MARKUP.sub(" ", SKETCH_REF.sub(r"[\1]", body)))
 
 
 def public(row: sqlite3.Row) -> dict:
@@ -517,6 +520,18 @@ def link_choices(conn: sqlite3.Connection, query: str) -> list[dict]:
             if len(out) == 10:
                 break
     return out
+
+
+def notes_with_sketch(conn: sqlite3.Connection, sketch: str) -> list[dict]:
+    """Entries that show or link a sketch, newest change first."""
+    return [
+        dict(row)
+        for row in conn.execute(
+            """SELECT id, kind, title, date FROM desk_entries
+               WHERE instr(body, ?) ORDER BY modified DESC""",
+            (f"](sketch:{sketch})",),
+        )
+    ]
 
 
 def expired(stamp: str, hours: int = 24) -> str:

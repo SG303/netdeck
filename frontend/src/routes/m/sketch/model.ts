@@ -1,15 +1,5 @@
 // Shapes of the sketch API and small helpers shared by its pages.
 
-export interface ListItem {
-	id: string;
-	title: string;
-	customer: string;
-	revision: number;
-	modified: string;
-	preview: boolean;
-	images: boolean;
-}
-
 export interface Version {
 	id: number;
 	reason: 'edit' | 'restore' | 'agent';
@@ -78,9 +68,5 @@ export function fileName(title: string): string {
 	return name.trim().replace(/[. ]+$/, '') || 'Skizze';
 }
 
-const preview = (base: string, stamp: string) => `/api/m/sketch/${base}/preview/${encodeURIComponent(stamp)}`;
-
-export const previewOf = (item: ListItem) =>
-	item.preview ? preview(`entries/${item.id}`, item.modified) : null;
 export const versionPreview = (version: Version) =>
-	version.preview ? preview(`versions/${version.id}`, version.saved) : null;
+	version.preview ? `/api/m/sketch/versions/${version.id}/preview/${encodeURIComponent(version.saved)}` : null;

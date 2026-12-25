@@ -145,9 +145,16 @@ export function fieldsOf(entry: Fields): Fields {
 	return { title, type, customer, ticket, person, status, project, in_project, starred, follow_up, body };
 }
 
+const escaped = (title: string) => title.replace(/[\\[\]]/g, '\\$&');
+
 /** Markdown link to an entry; brackets and backslashes in the title are escaped. */
 export function linkMarkdown(choice: Pick<LinkChoice, 'id' | 'title'>): string {
-	return `[${choice.title.replace(/[\\[\]]/g, '\\$&')}](desk:${choice.id})`;
+	return `[${escaped(choice.title)}](desk:${choice.id})`;
+}
+
+/** Shows a sketch in a note. The title is for readers of the Markdown; Desk shows the current one. */
+export function sketchMarkdown(sketch: { id: string; title: string }): string {
+	return `![${escaped(sketch.title || 'Skizze')}](sketch:${sketch.id})`;
 }
 
 /** Identifies this tab in live events, so it can skip its own changes (decision 18). */

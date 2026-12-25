@@ -8,14 +8,16 @@
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Menu from '#lib/components/Menu.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
+	import { sketchpad, type SketchCard, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
 	import { backLabel, goBack, openedFrom } from './back';
 	import DeskHeader from './DeskHeader.svelte';
 	import type { Editor } from './editor';
-	import { CLIENT, fieldsOf, type DeskSettings, type Entry, type Fields, type Project } from './model';
+	import { CLIENT, fieldsOf, sketchMarkdown, type DeskSettings, type Entry, type Fields, type Project } from './model';
 	import Properties from './Properties.svelte';
+	import SketchPicker from './SketchPicker.svelte';
 
 	let { id, day, oncreated }: { id: string; day?: string; oncreated?: (id: string) => void } = $props();
 
@@ -46,6 +48,7 @@
 	let missing = $state(false);
 	let confirmDelete = $state(false);
 	let titleInput = $state<HTMLInputElement>();
+	let picking = $state(false);
 	let leaving = false;
 	const from = openedFrom(page.url);
 
@@ -294,8 +297,23 @@
 		}
 	}
 
+	let sketch: SketchRequest | null = null;
+
+	/** Opens a sketch on top of this note; without an ID a new one, which the note then shows. */
+	function openSketch(id: string | null) {
+		sketch = {
+			id,
+			customer: fields.customer,
+			back: day ? 'Zurück zur Tagesnotiz' : 'Zurück zur Notiz',
+			oncreated: (created) => editor?.insertBlock(sketchMarkdown(created)),
+			onclosed: () => void tick().then(() => editor?.focus())
+		};
+		sketchpad.open(sketch);
+	}
+
 	function openLink(target: string) {
-		if (target.startsWith('desk:')) void goto(`/m/desk/note/${encodeURIComponent(target.slice(5))}`);
+		if (target.startsWith('sketch:')) openSketch(target.slice(7));
+		else if (target.startsWith('desk:')) void goto(`/m/desk/note/${encodeURIComponent(target.slice(5))}`);
 		else window.open(target, '_blank', 'noopener,noreferrer');
 	}
 
@@ -346,6 +364,8 @@
 		});
 		return () => {
 			gone = true;
+			if (sketch) sketchpad.close(sketch);
+			editor = undefined;
 			created?.destroy();
 		};
 	}
@@ -370,6 +390,8 @@
 	// In-app navigation waits for a pending save (decision 16).
 	beforeNavigate((nav) => {
 		if (nav.type === 'leave' || leaving || !nav.to) return;
+		// Back only closes the sketch on top of the note.
+		if (sketchpad.request && nav.type === 'popstate') return;
 		if (entry && nav.to.url.pathname === `/m/desk/note/${entry.id}`) return;
 		if (status === 'Gespeichert' && !saving) return;
 		if (conflict) {
@@ -394,10 +416,23 @@
 	}}
 />
 
+{#snippet sketchMenu()}
+	<Menu
+		title="Skizze einfügen"
+		icon="sketch"
+		label="Skizze"
+		items={[
+			{ label: 'Neu zeichnen', icon: 'plus', action: () => openSketch(null) },
+			{ label: 'Bestehende wählen …', icon: 'search', action: () => (picking = true) }
+		]}
+	/>
+{/snippet}
+
 {#if day}
 	<div class="daily-state">
 		{#if failure}<span class="err" role="alert">{failure}</span>{/if}
 		<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+		{#if editor && !conflict}{@render sketchMenu()}{/if}
 	</div>
 {:else}
 	<DeskHeader details>
@@ -414,6 +449,7 @@
 		{#snippet tools()}
 			{#if failure}<span class="err" role="alert">{failure}</span>{/if}
 			<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			{#if editor && !conflict}{@render sketchMenu()}{/if}
 			{#if entry}
 				<Menu
 					title="Weitere Aktionen"
@@ -482,6 +518,8 @@
 	</div>
 {/if}
 
+<SketchPicker bind:open={picking} onpick={(chosen: SketchCard) => editor?.insertBlock(sketchMarkdown(chosen))} />
+
 <Dialog bind:open={confirmDelete} title="Notiz löschen?">
 	<p class="s">
 		«{fields.title.trim() || 'Ohne Titel'}» wird endgültig gelöscht. Ältere Sicherungen enthalten sie, bis
@@ -495,8 +533,12 @@
 
 <style>
 	.daily-state {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+		padding-top: 6px;
 		font-size: 12px;
-		text-align: right;
 		padding-bottom: 4px;
 	}
 	.journal :global(.cm-time) {
@@ -506,6 +548,10 @@
 		font-variant-numeric: tabular-nums;
 		font-size: 12px;
 		color: var(--t2);
+	}
+	/* The daily note shares its column with the projects. */
+	.journal :global(.cm-sketch img) {
+		max-height: 280px;
 	}
 	.journal :global(.cm-content) {
 		padding: 12px 12px 100px 64px;

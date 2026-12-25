@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imageSource, linkTarget } from './policy';
+import { imageSource, linkTarget, sketchId } from './policy';
 
 const HASH = '0123456789abcdef'.repeat(4);
 
@@ -19,6 +19,18 @@ describe('imageSource', () => {
 		'images/plan.png',
 		'data:image/png;base64,AAAA'
 	])('leaves %s as text', (url) => expect(imageSource(url)).toBeNull());
+});
+
+describe('sketchId', () => {
+	const id = '0b9f2a1c-1111-4222-8333-444455556666';
+	it('accepts only a complete ID', () => {
+		expect(sketchId(`sketch:${id}`)).toBe(id);
+		expect(linkTarget(`sketch:${id}`)).toBe(`sketch:${id}`);
+	});
+	it.each(['sketch:', 'sketch:abc', `sketch:${id}/../x`, `sketch:${id}?a`, `https://example.com/sketch:${id}`, id])(
+		'leaves %s as text',
+		(url) => expect(sketchId(url)).toBeNull()
+	);
 });
 
 describe('linkTarget', () => {

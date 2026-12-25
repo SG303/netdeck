@@ -13,8 +13,10 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import NewTask from './m/desk/NewTask.svelte';
 	import { deskKeys } from './m/desk/shortcuts.svelte';
+	import Sketch from './m/sketch/Sketch.svelte';
 	import { connect, connection, subscribe } from '#lib/events.svelte.ts';
 	import { openSessions, startPingState, totalMissing } from '#lib/ping.svelte.ts';
+	import { sketchpad } from '#lib/sketches.svelte.ts';
 	import { title } from '#lib/title.svelte.ts';
 	import type { ModuleInfo } from '#lib/types.ts';
 	import {
@@ -272,7 +274,12 @@
 		{#if offline}
 			<Offline seconds={retryIn} onretry={async () => (await checkHealth()) && location.reload()} />
 		{:else}
-			{@render children()}
+			<div class="content" inert={Boolean(sketchpad.request)}>{@render children()}</div>
+			{#if sketchpad.request}
+				{#key sketchpad.request}
+					<div class="over"><Sketch id={sketchpad.request.id ?? 'new'} pad={sketchpad.request} /></div>
+				{/key}
+			{/if}
 		{/if}
 	</main>
 </div>
@@ -290,7 +297,20 @@
 		cursor: col-resize;
 		user-select: none;
 	}
+	.content {
+		display: contents;
+	}
+	/* A sketch opened from another page, which stays as it is below. */
+	.over {
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		display: flex;
+		flex-direction: column;
+		background: var(--surface);
+	}
 	.inset {
+		position: relative;
 		margin: 8px 8px 8px 0;
 		background: var(--surface);
 		border: 1px solid var(--line);

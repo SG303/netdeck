@@ -349,3 +349,20 @@ def test_dashboard(client, monkeypatch):
     assert data["counts"] == {"pending": 4, "focus": 2, "due": 1}
     assert data["projects"][0]["phases"] == [{"name": "Test", "done": 1, "total": 2}]
     assert len(data["recent"]) == 5
+
+
+SKETCH = "0b9f2a1c-1111-4222-8333-444455556666"
+
+
+def test_notes_name_the_sketches_they_show(client):
+    shown = create(client, title="Umbau", body=f"Plan:\n\n![Core \\[A\\]](sketch:{SKETCH})")
+    client.put("/api/m/desk/daily/2026-12-18", json={"body": f"- [Core](sketch:{SKETCH})"})
+    create(client, title="Andere", body=f"sketch:{SKETCH}")
+    found = client.get(f"/api/m/desk/sketches/{SKETCH}/notes").json()
+    assert [(n["kind"], n["date"]) for n in found] == [("daily", "2026-12-18"), ("note", None)]
+    assert found[1] == {"id": shown["id"], "kind": "note", "title": "Umbau", "date": None}
+    # The title of a sketch is part of the text, its address is not.
+    assert titles(search(client, "Core", kind="note")) == ["Umbau"]
+    assert titles(search(client, "444455556666", kind="note")) == ["Andere"]
+    excerpt = search(client, "", kind="note")["items"][1]["excerpt"]
+    assert "Core" in excerpt[0]["text"] and "sketch" not in excerpt[0]["text"]

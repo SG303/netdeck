@@ -88,7 +88,12 @@ personal data; English for everything in the repo; talk to me in German.
   one never shows. `sketch/store.py` alone decides when a version is kept
   (new editing session, before a restore) and limits them to 10.
   `editor.ts` is the only file that knows Excalidraw and React; load it through
-  `load.ts`, never from a page that only shows sketches. Compare drawings with
+  `load.ts`, never from a page that only shows sketches. A Desk note refers to a
+  sketch with `![title](sketch:<uuid>)`; Desk stores no other data about it, and
+  `store.SKETCH_REF` and `policy.ts` are the only rules for the syntax. Other
+  pages open a sketch through `sketchpad` in `lib/sketches.svelte.ts`: the shell
+  renders it on top of the page, which stays mounted below. A new sketch exists,
+  and is reported to the page below, only from its first shape. Compare drawings with
   `fingerprint()`, so looking at a sketch never saves it.
   `excalidraw()` in `frontend/vite.config.ts` adapts the package at build time
   (no CDN, no WebAssembly, images unchanged, German texts from

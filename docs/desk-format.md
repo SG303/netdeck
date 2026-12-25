@@ -23,6 +23,8 @@ If anything cannot be converted, list it separately for the user.
   Use `![label](../images/<hash>.png)` in Markdown. Desk stores these as
   `images/<hash>.png`. Native archives keep literal wiki syntax unchanged.
   Internal links use `[label](desk:<uuid>)`.
+- `![title](sketch:<uuid>)` shows a netdeck sketch. The archive contains only this
+  reference, not the sketch. Never create such references during a conversion.
 
 ## Markdown
 

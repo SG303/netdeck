@@ -304,6 +304,12 @@ async def links(core: Ctx, q: Annotated[str, Query(max_length=300)] = "") -> lis
         return store.link_choices(conn, q)
 
 
+@router.get("/sketches/{sketch}/notes")
+async def notes_with_sketch(sketch: str, core: Ctx) -> list[dict]:
+    with core.db.read() as conn:
+        return store.notes_with_sketch(conn, sketch)
+
+
 @router.post("/images", status_code=201)
 async def upload(body: Upload, core: Ctx) -> dict:
     name = await asyncio.to_thread(images.store, core, body.image)

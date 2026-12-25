@@ -136,6 +136,9 @@ def test_newest_change_comes_first_and_carries_its_preview(client):
     assert found(client) == ["Neu", "Alt"]
     first = saved(client, first, box("b"), preview=b64(picture("green")))
     assert found(client) == ["Alt", "Neu"]
+    assert found(client, limit=1) == ["Alt"]
+    assert client.get(f"{URL}/{first['id']}/card").json() == client.get(URL).json()[0]
+    assert client.get(f"{URL}/{uuid.uuid4()}/card").status_code == 404
     item = client.get(URL).json()[0]
     assert item["preview"] and not client.get(URL).json()[1]["preview"]
     shown = client.get(f"{URL}/{first['id']}/preview/{item['modified']}")
