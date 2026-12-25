@@ -77,6 +77,7 @@ LINK_TARGET = re.compile(r"\]\([^)\s]*\)")
 IMAGE_MARKUP = re.compile(r"!\[[^\]\n]*\]\([^)\s]*\)")
 CHANGED = "Diese Notiz wurde anderswo geändert."
 EXCERPT = 220
+EXCERPT_PREFIX = 4096
 
 
 def now() -> str:
@@ -362,10 +363,31 @@ def mark(text: str, terms: list[str]) -> list[dict]:
     return out
 
 
-LIST_COLUMNS = (
+LIST_META_COLUMNS = (
     "e.id, e.kind, e.title, e.type, e.customer, e.ticket, e.status, e.project, "
-    "e.in_project, e.date, e.modified, e.body"
+    "e.in_project, e.date, e.modified"
 )
+LIST_COLUMNS = LIST_META_COLUMNS + ", e.body"
+
+
+def _excerpt_from_prefix(
+    conn: sqlite3.Connection, entry_id: str, prefix: str, body_bytes: int
+) -> list[dict]:
+    """Use the prefix read from SQLite unless markup or a long line requires the full body."""
+    if body_bytes > EXCERPT_PREFIX:
+        cut = prefix.find("\n", 4 * EXCERPT)
+        if cut < 0:
+            row = conn.execute("SELECT body FROM desk_entries WHERE id=?", (entry_id,)).fetchone()
+            return excerpt(row[0] if row else prefix, [])
+        text = plain(prefix[:cut])
+        if len(text) <= 2 * EXCERPT:
+            row = conn.execute("SELECT body FROM desk_entries WHERE id=?", (entry_id,)).fetchone()
+            return excerpt(row[0] if row else prefix, [])
+        piece = text[:EXCERPT]
+        if len(text) > EXCERPT:
+            piece = piece.rsplit(" ", 1)[0] + " …"
+        return [{"text": piece, "hit": False}] if piece else []
+    return excerpt(prefix, [])
 
 
 def listing(conn: sqlite3.Connection, filters: dict) -> dict:
@@ -398,8 +420,14 @@ def listing(conn: sqlite3.Connection, filters: dict) -> dict:
     for term in short:
         where.append("(" + " OR ".join(f"e.{c} LIKE ? ESCAPE '\\'" for c in COLUMNS[:4]) + ")")
         params += [like(term)] * 4
+    select = (
+        LIST_COLUMNS
+        if long
+        else f"{LIST_META_COLUMNS}, substr(e.body, 1, {EXCERPT_PREFIX}) AS body, "
+        "octet_length(e.body) AS body_bytes"
+    )
     rows = conn.execute(
-        f"""SELECT {LIST_COLUMNS} FROM desk_entries e {join}
+        f"""SELECT {select} FROM desk_entries e {join}
             WHERE {" AND ".join(where)} ORDER BY e.modified DESC LIMIT 500""",
         params,
     ).fetchall()
@@ -408,7 +436,11 @@ def listing(conn: sqlite3.Connection, filters: dict) -> dict:
     for row in rows:
         item = dict(row)
         item["project"] = bool(item["project"])
-        item["excerpt"] = excerpt(item.pop("body"), long)
+        body = item.pop("body")
+        if long:
+            item["excerpt"] = excerpt(body, long)
+        else:
+            item["excerpt"] = _excerpt_from_prefix(conn, item["id"], body, item.pop("body_bytes"))
         item["title_marks"] = mark(item["title"], terms) if query else []
         items.append(item)
     return {"items": items, "hint": ""}

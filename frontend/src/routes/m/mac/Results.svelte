@@ -54,6 +54,9 @@
 				.some(v => v.toLowerCase().includes(text))));
 	});
 	const visible = $derived(filtered.slice(offset, offset+limit));
+	$effect(() => {
+		if (offset > 0 && offset >= filtered.length) offset = 0;
+	});
 
 	function edit(row?: Row) {
 		if (row) selected = [row.key];

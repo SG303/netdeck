@@ -22,14 +22,17 @@
 
 	type Tab = 'overview' | 'targets' | 'events';
 
+	const EVENTS_STEP = 200;
+
 	const id = $derived(Number(page.params.id));
-	let detail = $state<SessionDetail | null>(null);
+	let detail = $state.raw<SessionDetail | null>(null);
 	let notFound = $state(false);
 	let now = $state(new Date());
 	let query = $state('');
 	let filtering = $state(false);
 	let collapsed = $state<Record<string, boolean>>({ before: true });
 	let expanded = $state<Record<string, boolean>>({});
+	let eventsLimit = $state(EVENTS_STEP);
 	const seenBack = new SvelteSet<string>();
 	let seenReady = false;
 
@@ -58,6 +61,20 @@
 		(detail?.gaps ?? []).filter((g) => !s?.baseline_at || g.end > s.baseline_at)
 	);
 	const targetsById = $derived(new Map((detail?.targets ?? []).map((t) => [t.id, t])));
+	const filteredEvents = $derived.by(() => {
+		const list = detail?.events ?? [];
+		const out: PingEvent[] = [];
+		for (let i = list.length - 1; i >= 0; i--) {
+			const e = list[i];
+			if (e.kind === 'gap' || !query) {
+				out.push(e);
+			} else {
+				const t = e.target_id ? targetsById.get(e.target_id) : undefined;
+				if (t && matches(t, query)) out.push(e);
+			}
+		}
+		return out;
+	});
 
 	let loading = false;
 	let queued = false;
@@ -451,24 +468,27 @@
 					</div>
 				{/each}
 			{:else}
-				{#each [...detail.events].reverse() as e (e.id)}
+				{#each filteredEvents.slice(0, eventsLimit) as e (e.id)}
 					{#if e.kind === 'gap'}
 						<div class="gaprow">
 							<span class="p unk"></span>{clock(e.ts)} bis {clock(e.end_ts)} nicht gemessen, {gapReason(e.detail)}.
 						</div>
 					{:else}
 						{@const t = e.target_id ? targetsById.get(e.target_id) : undefined}
-						{#if !query || (t && matches(t, query))}
-							<div class="row" style:grid-template-columns="8px 110px minmax(0,1.4fr) 130px minmax(0,1fr)">
-								<span class="p" class:up={e.new_state === 'up'} class:down={e.new_state === 'down'} class:info={e.kind !== 'state'}></span>
-								<span class="q">{dayTime(e.ts).replace(/^heute /, '')}</span>
-								<span class="n">{t ? t.name || t.address : ''}</span>
-								<span class="s">{t?.address ?? ''}</span>
-								<span class:down={e.new_state === 'down'}>{eventText(e)}</span>
-							</div>
-						{/if}
+						<div class="row" style:grid-template-columns="8px 110px minmax(0,1.4fr) 130px minmax(0,1fr)">
+							<span class="p" class:up={e.new_state === 'up'} class:down={e.new_state === 'down'} class:info={e.kind !== 'state'}></span>
+							<span class="q">{dayTime(e.ts).replace(/^heute /, '')}</span>
+							<span class="n">{t ? t.name || t.address : ''}</span>
+							<span class="s">{t?.address ?? ''}</span>
+							<span class:down={e.new_state === 'down'}>{eventText(e)}</span>
+						</div>
 					{/if}
 				{/each}
+				{#if filteredEvents.length > eventsLimit}
+					<button type="button" class="morerow" onclick={() => (eventsLimit += EVENTS_STEP)}>
+						{filteredEvents.length - eventsLimit} weitere anzeigen
+					</button>
+				{/if}
 			{/if}
 		</div>
 		{#if ui.detailsOpen}

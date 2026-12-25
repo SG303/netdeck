@@ -10,8 +10,9 @@ import io
 from datetime import datetime
 
 from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Font
-from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.worksheet._write_only import WriteOnlyWorksheet
 
 from netdeck.modules.ping.report import BACK, BEFORE, MISSING, OPEN, SessionReport, parse_ts
 
@@ -20,6 +21,7 @@ GAP_DE = {
     "restart": "netdeck lief nicht",
     "sleep": "Laptop im Ruhezustand oder netdeck angehalten",
 }
+BOLD = Font(bold=True)
 
 
 def local(ts: str | None) -> str:
@@ -45,20 +47,24 @@ def duration(seconds: float) -> str:
     return f"{secs} s"
 
 
-def _append(ws: Worksheet, values: list, bold: bool = False) -> None:
-    row = ws.max_row + 1 if ws.max_row > 1 or ws["A1"].value is not None else 1
+def _append(
+    ws: WriteOnlyWorksheet, values: list, *, bold: bool = False, bold_first: bool = False
+) -> None:
+    cells = []
     for col, value in enumerate(values, start=1):
-        cell = ws.cell(row=row, column=col)
-        cell.value = "" if value is None else str(value)
+        cell = WriteOnlyCell(ws, value="" if value is None else str(value))
         cell.data_type = "s"  # text, never a formula
-        if bold:
-            cell.font = Font(bold=True)
+        if bold or (bold_first and col == 1):
+            cell.font = BOLD
+        cells.append(cell)
+    ws.append(cells)
 
 
 def build_workbook(session: dict, report: SessionReport, events: list[dict]) -> bytes:
-    wb = Workbook()
-    overview = wb.active
-    overview.title = "Übersicht"
+    wb = Workbook(write_only=True)
+    overview = wb.create_sheet("Übersicht")
+    overview.column_dimensions["A"].width = 30
+    overview.column_dimensions["B"].width = 70
     targets_by_id = {t.id: t for t in report.targets}
     methods = sorted({t.method for t in report.targets})
     rows: list[list] = [
@@ -87,13 +93,11 @@ def build_workbook(session: dict, report: SessionReport, events: list[dict]) -> 
         )
     rows.append(["Exportiert", datetime.now().astimezone().strftime("%d.%m.%Y %H:%M:%S")])
     for row in rows:
-        _append(overview, row)
-    for cell in overview["A"]:
-        cell.font = Font(bold=True)
-    overview.column_dimensions["A"].width = 30
-    overview.column_dimensions["B"].width = 70
+        _append(overview, row, bold_first=True)
 
     sheet = wb.create_sheet("Ziele")
+    for col, width in zip("ABCDEFGHIJ", (28, 22, 16, 10, 20, 18, 20, 22, 16, 12), strict=True):
+        sheet.column_dimensions[col].width = width
     _append(
         sheet,
         [
@@ -126,10 +130,10 @@ def build_workbook(session: dict, report: SessionReport, events: list[dict]) -> 
                 "ja" if t.is_new else "",
             ],
         )
-    for col, width in zip("ABCDEFGHIJ", (28, 22, 16, 10, 20, 18, 20, 22, 16, 12), strict=True):
-        sheet.column_dimensions[col].width = width
 
     log = wb.create_sheet("Ereignisse")
+    for col, width in zip("ABCDEF", (20, 22, 28, 22, 34, 60), strict=True):
+        log.column_dimensions[col].width = width
     _append(log, ["Zeit", "Zeit (UTC)", "Ziel", "Adresse", "Ereignis", "Details"], bold=True)
     for e in events:
         target = targets_by_id.get(e["target_id"]) if e["target_id"] else None
@@ -158,8 +162,6 @@ def build_workbook(session: dict, report: SessionReport, events: list[dict]) -> 
             _append(log, [local(e["ts"]), utc(e["ts"]), "", "", "Sitzung abgeschlossen", ""])
         elif e["kind"] == "added":
             _append(log, [local(e["ts"]), utc(e["ts"]), "", "", "Ziele hinzugefügt", e["detail"]])
-    for col, width in zip("ABCDEF", (20, 22, 28, 22, 34, 60), strict=True):
-        log.column_dimensions[col].width = width
 
     buffer = io.BytesIO()
     wb.save(buffer)

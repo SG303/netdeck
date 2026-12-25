@@ -19,11 +19,13 @@
 			<input class="input" placeholder="VLAN alt" aria-label="VLAN alt" bind:value={vlan} />
 			→ <input class="input" placeholder="VLAN neu" aria-label="VLAN neu" bind:value={target} />
 			<button class="btn out" disabled={!valid(vlan) || !valid(target)} onclick={() => {
-				vlans[vlan] = target; vlan = ''; target = '';
+				vlans = { ...vlans, [vlan]: target }; vlan = ''; target = '';
 			}}>VLAN zuordnen</button>
 		</div>
 		{#each Object.entries(vlans) as [a,b] (a)}
-			<p>VLAN {a} → {b} <button class="btn" onclick={() => delete vlans[a]}>Entfernen</button></p>
+			<p>VLAN {a} → {b} <button class="btn" onclick={() => {
+				const next = { ...vlans }; delete next[a]; vlans = next;
+			}}>Entfernen</button></p>
 		{/each}
 	</section>
 	<section>
@@ -33,11 +35,13 @@
 			<input class="input" aria-label="Port alt" placeholder="Vorher/Gi1" bind:value={from} maxlength="120" />
 			→ <input class="input" aria-label="Port neu" placeholder="Nachher/GE1" bind:value={to} maxlength="120" />
 			<button class="btn out" disabled={!from.includes('/') || !to.includes('/')} onclick={() => {
-				ports[from.trim()] = to.trim(); from = ''; to = '';
+				ports = { ...ports, [from.trim()]: to.trim() }; from = ''; to = '';
 			}}>Port zuordnen</button>
 		</div>
 		{#each Object.entries(ports) as [a,b] (a)}
-			<p>{a} → {b} <button class="btn" onclick={() => delete ports[a]}>Entfernen</button></p>
+			<p>{a} → {b} <button class="btn" onclick={() => {
+				const next = { ...ports }; delete next[a]; ports = next;
+			}}>Entfernen</button></p>
 		{/each}
 	</section>
 </div>

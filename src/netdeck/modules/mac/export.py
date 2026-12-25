@@ -13,6 +13,10 @@ from openpyxl.utils import get_column_letter
 from .compare import Plan
 
 NOTICE = "Eine fehlende MAC-Adresse belegt keinen Ausfall. Ohne VLAN ist nur die Präsenz prüfbar."
+ILLEGAL = re.compile(r"[\x00-\x08\x0b-\x0c\x0e-\x1f\ufffe\uffff]")
+CELL_ALIGN = Alignment(wrap_text=True, vertical="top")
+HEADER_FONT = Font(bold=True, color="FFFFFF")
+HEADER_FILL = PatternFill("solid", fgColor="243958")
 
 
 def sections(plan: Plan, report: dict, appendix: bool) -> dict:
@@ -169,13 +173,13 @@ def workbook(plan: Plan, report: dict) -> bytes:
         for n, row in enumerate(table):
             cells = []
             for value in row:
-                text = re.sub(r"[\x00-\x08\x0b-\x0c\x0e-\x1f\ufffe\uffff]", "", value)
+                text = ILLEGAL.sub("", value)
                 cell = WriteOnlyCell(ws, value=text)
                 cell.data_type = "s"
-                cell.alignment = Alignment(wrap_text=True, vertical="top")
+                cell.alignment = CELL_ALIGN
                 if not n:
-                    cell.font = Font(bold=True, color="FFFFFF")
-                    cell.fill = PatternFill("solid", fgColor="243958")
+                    cell.font = HEADER_FONT
+                    cell.fill = HEADER_FILL
                 cells.append(cell)
             ws.append(cells)
     data = io.BytesIO()

@@ -299,6 +299,14 @@ def test_excerpts_of_long_notes(client):
     # A term that only matches the title falls back to the start of the note.
     assert text(search(client, "Lang")) == start
 
+    # Leading markup longer than the SQLite prefix still produces the full excerpt.
+    images_prefix = "\n".join(f"![](images/{'a' * 64}.png)" for _ in range(80))
+    create(client, title="Markup", body=f"{images_prefix}\nWichtiger Text nach Bildern")
+    by_title = {item["title"]: item for item in client.get(URL).json()["items"]}
+    assert (
+        "".join(s["text"] for s in by_title["Markup"]["excerpt"]) == "Wichtiger Text nach Bildern"
+    )
+
 
 def test_daily_lifecycle(client):
     url = "/api/m/desk/daily/2026-12-17"

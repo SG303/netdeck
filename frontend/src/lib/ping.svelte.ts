@@ -6,7 +6,16 @@ import { onReconnect, subscribe } from './events.svelte';
 import { notifyBack } from './notify';
 import type { Summary } from './types';
 
-export const ping = $state<{ summary: Summary | null }>({ summary: null });
+let summary = $state.raw<Summary | null>(null);
+
+export const ping = {
+	get summary() {
+		return summary;
+	},
+	set summary(value: Summary | null) {
+		summary = value;
+	}
+};
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 

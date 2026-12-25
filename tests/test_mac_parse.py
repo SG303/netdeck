@@ -136,3 +136,22 @@ def test_long_spacing_in_console_output():
     result = parse(Source(format="exos", raw=raw))
     assert result.problems == ["Zeile 2 · nicht erkannt"]
     assert len(result.entries) == 1
+
+
+def test_cached_parse_is_not_mutated_by_preview_and_validates_arp_ips():
+    source = Source(
+        raw="10 0011.2233.4455 dynamic Gi1",
+        arp=(
+            "192.0.2.1 0011.2233.4455\n"
+            "192.0.2.01 0011.2233.4455\n"
+            "192.0.2.256 0011.2233.4455\n"
+            "0.0.0.0 0011.2233.4455"
+        ),
+        lldp="Gi99 core B",
+    )
+    first = preview(source, [])
+    assert any("LLDP" in w for w in first["warnings"])
+    second = parse(source)
+    assert not any("LLDP" in w for w in second.warnings)
+    assert second.ips["00:11:22:33:44:55"] == {"192.0.2.1", "0.0.0.0"}
+    assert len(second.warnings) == 2

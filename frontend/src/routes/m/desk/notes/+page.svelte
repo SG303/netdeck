@@ -10,7 +10,7 @@
 	import { KIND, KINDS, STATUS, type DeskSettings, type ListItem, type Project } from '../model';
 	import Pick from '../Pick.svelte';
 
-	let items = $state<ListItem[]>([]);
+	let items = $state.raw<ListItem[]>([]);
 	let hint = $state('');
 	let error = $state('');
 	let loaded = $state(false);
