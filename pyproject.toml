@@ -1,6 +1,6 @@
 [project]
 name = "netdeck"
-version = "0.13.0"
+version = "0.13.1"
 description = "Local network engineering tools for ping monitoring, bandwidth calculations, MAC comparison and site assessments"
 readme = "README.md"
 license = "MIT"
