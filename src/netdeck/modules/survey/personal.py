@@ -12,6 +12,7 @@ from .inventory import ObjectKind, Record
 from .library import Library, bundled
 from .model import Answer, Create, Depth, initial, validate_answer
 from .rules import Evaluation, identity
+from .validate import offered
 
 Id = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,109}$")]
 Title = Annotated[str, StringConstraints(pattern=r"\S")]
@@ -266,6 +267,14 @@ def _rebase(base, raw):
                 item["answer"]["choices"] += [
                     c for c in standard["answer"].get("choices", []) if c["id"] not in known
                 ]
+            if section == "questions" and "columns" in item["answer"]:
+                # Standard columns cannot be removed, so a missing one is new.
+                known = {c["id"] for c in item["answer"]["columns"]}
+                item["answer"]["columns"] += [
+                    deepcopy(c)
+                    for c in standard["answer"].get("columns", [])
+                    if c["id"] not in known
+                ]
     if renamed:
         # Keep a customized retired hint reachable from its surviving questions.
         questions = {q["id"]: q for q in definitions.get("questions", [])}
@@ -279,7 +288,58 @@ def _rebase(base, raw):
             links = questions[qid]["knowledge"]
             links.extend(k for k in kept if k not in links)
         _remap(definitions, renamed)
+    _prune(base, definitions)
     return definitions
+
+
+def _prune(base, definitions):
+    """Drop references that a catalog update made invalid. Everything else stays."""
+    qs = base.questions | {q["id"]: q for q in definitions.get("questions", [])}
+    notes = {n["id"] for n in base.data["knowledge"] + definitions.get("knowledge", [])}
+
+    def usable(condition):
+        q = qs.get(condition["question"])
+        if not q:
+            return False
+        value = condition.get("value")
+        values = value if isinstance(value, list) else [value]
+        choices = {c["id"] for c in q["answer"].get("choices", [])}
+        return value is None or not choices or choices.issuperset(values)
+
+    for template in definitions.get("templates", []):
+        for field in ("agenda", "checklist"):
+            if template.get(field):
+                template[field] = [
+                    k
+                    for k in template[field]
+                    if k in qs and offered(template, qs[k], field == "agenda")
+                ]
+    rules = []
+    for rule in definitions.get("rules", []):
+        conditions = [c for c in rule["conditions"] if usable(c)]
+        rule["actions"] = [
+            a
+            for a in rule["actions"]
+            if a.get("target") not in base.data["metadata"]["retired_ids"]
+        ]
+        # Without one of its conditions an AND rule would fire too often.
+        if conditions == rule["conditions"] or conditions and rule["match"] == "any":
+            rule["conditions"] = conditions
+            if rule["actions"]:
+                rules.append(rule)
+    if "rules" in definitions:
+        definitions["rules"] = rules
+    replaced = {r["id"] for r in rules}
+    activated = {
+        a.get("target")
+        for r in rules + [r for r in base.data["rules"] if r["id"] not in replaced]
+        for a in r["actions"]
+    }
+    for q in definitions.get("questions", []):
+        q["knowledge"] = [k for k in q["knowledge"] if k in notes]
+        # A kept copy of a retired follow-up has lost its trigger.
+        if q["id"].startswith("personal.") and q["id"] not in activated:
+            q.pop("activation", None)
 
 
 def write(conn, revision, definitions, base):
@@ -304,14 +364,18 @@ def write(conn, revision, definitions, base):
         raise HTTPException(409, "Die Bibliothek wurde zwischenzeitlich geändert. Bitte neu laden.")
 
 
-def compatible(before, after):
+def same_format(before, after):
     if any(before.get(k) != after.get(k) for k in ("scope", "object_type")):
         return False
     old, new = before["answer"], after["answer"]
-    if any(old.get(k) != new.get(k) for k in ("type", "unit", "object_type")):
-        return False
-    fields = {f["id"]: f["type"] for f in new.get("columns", [])}
-    return all(fields.get(c["id"]) == c["type"] for c in old.get("columns", []))
+    return all(old.get(k) == new.get(k) for k in ("type", "unit", "object_type"))
+
+
+def compatible(before, after):
+    fields = {f["id"]: f["type"] for f in after["answer"].get("columns", [])}
+    return same_format(before, after) and all(
+        fields.get(c["id"]) == c["type"] for c in before["answer"].get("columns", [])
+    )
 
 
 def validate_question(q):

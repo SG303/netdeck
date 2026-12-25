@@ -90,6 +90,17 @@ def check_relation(rule, action, objects, destination):
         raise ValueError(f"{rule['id']}: invalid apply_to for {action['target']}")
 
 
+def offered(template, q, interview):
+    """Whether a template can list this question in its agenda or checklist."""
+    depth = template["depth_overrides"].get(q["topic"], template["depth"])
+    return (
+        q["topic"] in template["topics"]
+        and interview == (q["phase"] == "interview")
+        and not q.get("activation")
+        and DEPTHS.index(q["depth"]) <= DEPTHS.index(depth)
+    )
+
+
 def check(data):
     index = {}
     seen = set(data["metadata"]["retired_ids"])
@@ -136,14 +147,7 @@ def check(data):
         if not agenda or len(selected) != len(set(selected)):
             raise ValueError(f"Missing or duplicate agenda entry in {template['id']}")
         for key in selected:
-            q = qs[key]
-            depth = template["depth_overrides"].get(q["topic"], template["depth"])
-            if (
-                q["topic"] not in template["topics"]
-                or (key in agenda) != (q["phase"] == "interview")
-                or q.get("activation")
-                or DEPTHS.index(q["depth"]) > DEPTHS.index(depth)
-            ):
+            if not offered(template, qs[key], key in agenda):
                 raise ValueError(f"{key} unavailable in {template['id']}")
     for q in qs.values():
         answer = q["answer"]

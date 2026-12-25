@@ -80,7 +80,10 @@ additional inventory. Otherwise use non-conditional technical and review
 questions at the preset topic depths. Conditional questions depend on rules.
 Content releases have a separate version. Retired IDs are never reused.
 Column IDs (including existing `field_*` keys) stay with their fields when
-reordering. A change of meaning or answer type requires a new ID.
+reordering. A change of meaning or answer type requires a new ID. Shortening a
+table or list keeps the ID. On an update, personal templates and rules lose only
+the references that no longer exist, and columns added to a customized table are
+appended. Existing assessments keep their pinned catalog.
 
 An activation adds a missing question once in its own phase, even across
 topic boundaries. Repeated triggers contribute reasons, not additional

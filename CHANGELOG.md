@@ -6,6 +6,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New site assessment questions cover device access for the survey, internet and WAN
+  connections, constraints on drilling such as asbestos, fire alarm, emergency call and lift
+  systems on the network, naming rules and who runs the network today.
+
+### Changed
+
+- The question library for site assessments is reviewed and shorter. 38 duplicate or
+  low-value questions are gone, long questions and wide tables are trimmed, and 13 questions
+  are no longer mandatory. Existing assessments keep their questions.
+- Interview templates leave out questions that a rule asks anyway. Site access requirements,
+  tolerable downtime and response times moved to the customer meeting.
+
+### Fixed
+
+- Port calculations by measured use now include rarely used ports that must stay in
+  service. The PoE reserve from the questions counts, and sizing by outlets asks for
+  sockets, so a double outlet needs two ports. This can change open assessments that use
+  these answers.
+- Support dates cover switches and access points, and the required UPS runtime is asked
+  even when no UPS exists yet.
+- The migration questions keep the work window and the tolerable outage apart.
+- Library updates keep personal templates, rules and questions usable when a standard
+  question they refer to was removed or changed.
+- Answers from shortened tables can be reused when their columns still exist.
+
 ## [0.14.0] - 2026-12-25
 
 ### Added

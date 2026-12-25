@@ -31,6 +31,26 @@ def save(client, path, revision, **changes):
     return response.json()["evaluation"]
 
 
+def room_question(client):
+    """The bundled catalog has no room reference, but personal questions can use one."""
+    url = "/api/m/survey/library"
+    current = client.get(url).json()
+    custom = dict(
+        bundled().questions["lan.ports.used"],
+        id="personal.questions.room",
+        title="In welchem Raum steht der Verteiler?",
+        answer={"type": "object_reference", "allow_unknown": True, "object_type": "room"},
+    )
+    body = dict(
+        revision=current["revision"],
+        generation=current["generation"],
+        personal={"format_version": "1.2", "questions": [custom]},
+    )
+    response = client.put(url, json=body)
+    assert response.is_success, response.text
+    return custom["id"]
+
+
 def test_overrides_and_revisions(client):
     url = create(client)
     key = "general.evidence.issues"
@@ -65,9 +85,10 @@ def test_all_types_after_restart_and_restore(cfg, fake_network):
         RACK + ":lan.ports.strategy": "used",
         RACK + ":lan.ports.used": 0,
         RACK + ":passive.copper.runs": [0, 25.5],
-        RACK + ":passive.rack.location": ROOM,
+        RACK + ":personal.questions.room": ROOM,
     }
     with make_client(cfg) as client:
+        room_question(client)
         url = create(client, "template.full")
         data = client.get(url).json()["data"]
         scope = data["fields"]["scope"]
@@ -134,7 +155,7 @@ def test_pinned_topics_and_depth(client, monkeypatch):
         ("commercial.budget.budget", [20, 10]),
         ("lan.ports.strategy", "used"),
         ("general.evidence.evidence", "missing"),
-        ("services.ip.target", ["open", "v4"]),
+        ("site.visit.permits", ["none", "escort"]),
         ("general.brief.goal", "  "),
     ],
 )
@@ -149,6 +170,7 @@ def test_invalid_edit_is_atomic(client, key, value):
 
 
 def test_no_cross_site_room_reference(client):
+    key = room_question(client)
     path = create(client)
     save(
         client,
@@ -160,9 +182,7 @@ def test_no_cross_site_room_reference(client):
             RACK: dict(site=A, name="R1", kind="rack"),
         },
     )
-    response = client.patch(
-        path, json={"revision": 2, "answers": {RACK + ":passive.rack.location": answer(ROOM)}}
-    )
+    response = client.patch(path, json={"revision": 2, "answers": {RACK + ":" + key: answer(ROOM)}})
     assert response.status_code == 422
 
 
