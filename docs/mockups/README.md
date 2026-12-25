@@ -27,7 +27,8 @@ Desk module (issue #25): approved mockups in [`desk/`](desk/README.md).
 
 ## Principles
 
-- **Calm, dense, Linear-inspired.** No card grids. Content sits on one inset
+- **Calm, dense, Linear-inspired.** No card grids (the sketch overview shows its
+  previews side by side, because a drawing is found by its picture). Content sits on one inset
   surface; structure comes from grouped lists, hairlines and spacing. Colour
   is reserved for state.
 - **Nothing jumps while reading.** Live updates never reorder what the user is

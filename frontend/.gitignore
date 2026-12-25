@@ -6,3 +6,5 @@ node_modules
 # Playwright
 test-results
 playwright-report
+# Copied at build time from the npm package (scripts/copy-excalidraw-fonts.mjs)
+/static/excalidraw/

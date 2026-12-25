@@ -43,7 +43,7 @@ export default defineConfig(
 	},
 	{
 		// Plain scripts outside the TypeScript project (build script, offline page)
-		files: ['scripts/**/*.mjs', 'static/**/*.js'],
+		files: ['scripts/**/*.mjs', 'static/**/*.js', 'vendor/**/*.js'],
 		extends: [ts.configs.disableTypeChecked],
 		languageOptions: { parserOptions: { projectService: false } }
 	}

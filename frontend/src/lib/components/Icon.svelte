@@ -7,6 +7,8 @@
 		edit: '<path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/>',
 		move: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h6m-2-2 2 2-2 2"/>',
 		promote: '<path d="M7 17 17 7M9 7h8v8"/>',
+		sketch: '<rect x="3" y="4" width="8" height="6" rx="1"/><path d="M7 10v5a2 2 0 0 0 2 2h2"/><path d="m14 20 .7-3.2 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/>',
+		image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>',
 		star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
 		note: '<path d="M5 3h9l5 5v13H5zM14 3v5h5M9 13h6M9 17h4"/>',
 		network: '<rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>',

@@ -80,11 +80,28 @@ personal data; English for everything in the repo; talk to me in German.
   Test native round trips, converted ZIPs, conflicts and rollback after image
   installation. Import commits publish one batched `desk.changed` event.
   The daily launcher uses `netdeck open /m/desk?focus=daily`.
+- `src/netdeck/modules/sketch/` and `frontend/src/routes/m/sketch/`: sketches
+  with Excalidraw (issue #54, built in stages). Scene, images, previews and
+  versions are all in the database, so a save is one transaction. Images keep
+  their bytes, are named by SHA-256 and leave with their last reference
+  (current state or version). Every save brings its own preview, so an outdated
+  one never shows. `sketch/store.py` alone decides when a version is kept
+  (new editing session, before a restore) and limits them to 10.
+  `editor.ts` is the only file that knows Excalidraw and React; load it through
+  `load.ts`, never from a page that only shows sketches. Compare drawings with
+  `fingerprint()`, so looking at a sketch never saves it.
+  `excalidraw()` in `frontend/vite.config.ts` adapts the package at build time
+  (no CDN, no WebAssembly, images unchanged, German texts from
+  `frontend/vendor/excalidraw-german.ts`) and stops the build if an update moves
+  one of these places. `frontend/vendor/no-mermaid` replaces Mermaid. After an
+  update of Excalidraw also run `npm audit` and `e2e/sketch.spec.ts`.
 - `src/netdeck/static/`: built UI, git-ignored, bundled into the wheel.
 - `frontend/`: SvelteKit SPA (adapter-static) with Vitest unit tests
   (`src/**/*.spec.ts`) and Playwright end-to-end tests (`e2e/`).
   `frontend/scripts/fetch-calculator.mjs` copies the bandwidth calculator
   from a pinned commit (checked by SHA-256) into `frontend/static/apps/`.
+  `frontend/scripts/copy-excalidraw-fonts.mjs` copies the fonts of the sketch
+  editor into `frontend/static/excalidraw/`.
   The same-origin iframe passes the theme via `data-netdeck`. Keep the
   standalone link free of embed settings.
 - `scripts/smoke_test.py`: release smoke test of an installed netdeck.
@@ -154,4 +171,5 @@ release with `SHA256SUMS`. Never move or reuse a tag.
 
 ## Deviations from baseline
 
-- none
+- React, only inside `frontend/src/routes/m/sketch/editor.ts`, because
+  Excalidraw is a React component (issue #54). Everything else stays Svelte.

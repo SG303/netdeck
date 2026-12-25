@@ -1,0 +1,559 @@
+<script lang="ts">
+	// One sketch on the canvas: autosave, versions, conflicts and live updates (issue #54).
+	import { onMount, untrack } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { api, ApiError } from '#lib/api.ts';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Menu from '#lib/components/Menu.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
+	import { setTitle } from '#lib/title.svelte.ts';
+	import { toast } from '#lib/toast.svelte.ts';
+	import type { Editor } from './editor';
+	import { loadEditor } from './load';
+	import { CLIENT, defaultTitle, fileName, newId, newSession, type Entry, type Saved } from './model';
+	import { theme } from './theme.svelte';
+	import Versions from './Versions.svelte';
+
+	let { id, oncreated }: { id: string; oncreated: (id: string) => void } = $props();
+
+	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
+
+	let entry = $state.raw<Omit<Saved, 'files'> | null>(null);
+	let title = $state(defaultTitle());
+	let customer = $state('');
+	let customers = $state.raw<string[]>([]);
+	let editor = $state.raw<Editor>();
+	let status = $state<SaveState>('Gespeichert');
+	let conflict = $state<'' | 'changed' | 'deleted'>('');
+	let failure = $state('');
+	let missing = $state(false);
+	let versionsOpen = $state(false);
+	let confirmDelete = $state(false);
+	let leaving = false;
+
+	const session = newSession();
+	// Images netdeck has for the stored state; all others are sent with the next save.
+	let known: Record<string, string> = {};
+	let stored = '';
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let dirtySince = 0;
+	let saving: Promise<void> | null = null;
+	let reloads = 0;
+
+	const current = () => JSON.stringify([title.trim(), customer.trim(), editor?.fingerprint()]);
+	const settled = () => status === 'Gespeichert' && !saving;
+
+	function edited() {
+		if (!editor || current() === stored) return;
+		// An empty sheet is not worth storing, whatever its title says.
+		if (!entry && editor.isEmpty()) return;
+		failure = '';
+		status = 'Nicht gespeichert';
+		if (conflict) return;
+		if (!dirtySince) dirtySince = Date.now();
+		clearTimeout(timer);
+		// 1 s after the last change, and at the latest every 10 s while drawing.
+		const wait = Math.max(0, Math.min(1000, dirtySince + 10_000 - Date.now()));
+		timer = setTimeout(() => void save(), wait);
+	}
+
+	function adopt(saved: Saved) {
+		const { files, ...rest } = saved;
+		entry = rest;
+		known = files;
+	}
+
+	async function store(): Promise<void> {
+		if (!editor) return;
+		const sent = current();
+		const started = dirtySince;
+		dirtySince = 0;
+		status = 'Speichert …';
+		try {
+			const body = { title, customer, session, client: CLIENT, ...(await editor.drawing(known)) };
+			if (entry) {
+				adopt(await api.put<Saved>(`/api/m/sketch/entries/${entry.id}`, { ...body, revision: entry.revision }));
+			} else if (!body.elements.length) {
+				status = 'Gespeichert';
+				return;
+			} else {
+				adopt(await api.post<Saved>('/api/m/sketch/entries', { ...body, id: newId() }));
+				oncreated(entry!.id);
+				if (!leaving) await goto(`/m/sketch/${entry!.id}`, { replace: true, reset: false });
+			}
+			stored = sent;
+			failure = '';
+			status = 'Gespeichert';
+			edited();
+		} catch (e) {
+			status = 'Nicht gespeichert';
+			dirtySince = started || Date.now();
+			known = {};
+			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
+			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
+			else failure = e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen.';
+		}
+	}
+
+	async function save(): Promise<void> {
+		// A running save may have missed the latest change: wait for it, then look again.
+		while (saving) await saving;
+		clearTimeout(timer);
+		if (conflict || status === 'Gespeichert') return;
+		saving = store().finally(() => (saving = null));
+		await saving;
+	}
+
+	/** Saves what is pending, also what was drawn during the save. */
+	async function settle(): Promise<boolean> {
+		for (let i = 0; i < 3 && !settled() && !conflict && !failure; i++) await save();
+		return settled();
+	}
+
+	async function fetchEntry(sketch = entry?.id ?? id): Promise<Entry | null> {
+		try {
+			return await api.get<Entry>(`/api/m/sketch/entries/${sketch}`);
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 404) return null;
+			throw e;
+		}
+	}
+
+	function takeOver(loaded: Entry) {
+		const { scene, ...rest } = loaded;
+		adopt({ ...rest, files: Object.fromEntries(Object.entries(scene.files).map(([file, image]) => [file, image.name])) });
+		title = loaded.title;
+		customer = loaded.customer;
+	}
+
+	async function show(loaded: Entry, still = () => true) {
+		if (!(await editor!.show(loaded.scene, still))) {
+			conflict = 'changed';
+			return;
+		}
+		takeOver(loaded);
+		stored = current();
+		conflict = '';
+		failure = '';
+		status = 'Gespeichert';
+		dirtySince = 0;
+		clearTimeout(timer);
+	}
+
+	/** Loads the stored state. On its own (`automatic`) it never drops local changes. */
+	async function reload(automatic = false) {
+		const mine = ++reloads;
+		try {
+			const loaded = await fetchEntry();
+			if (mine !== reloads) return;
+			if (automatic && loaded?.revision === entry?.revision) return;
+			if (!loaded) conflict = 'deleted';
+			else await show(loaded, () => !automatic || settled());
+		} catch (e) {
+			failure = e instanceof Error ? e.message : 'Laden fehlgeschlagen.';
+		}
+	}
+
+	/** Keeps this drawing as a new sketch; the stored one stays as the others changed it. */
+	async function saveAsNew(copy: boolean) {
+		entry = null;
+		known = {};
+		conflict = '';
+		if (copy) title = `${title.trim() || 'Ohne Titel'} (Kopie)`;
+		status = 'Nicht gespeichert';
+		await save();
+		if (settled()) toast(copy ? 'Als Kopie gespeichert' : 'Als neue Skizze gespeichert');
+	}
+
+	async function discard() {
+		leaving = true;
+		await goto('/m/sketch');
+	}
+
+	async function restore(version: number) {
+		if (!(await settle()) || !entry) return;
+		try {
+			const body = { version, revision: entry.revision, client: CLIENT };
+			await show(await api.post<Entry>(`/api/m/sketch/entries/${entry.id}/restore`, body));
+			toast('Stand wiederhergestellt');
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
+			else toast(e instanceof ApiError ? e.message : 'Wiederherstellen fehlgeschlagen');
+		}
+	}
+
+	async function remove() {
+		confirmDelete = false;
+		if (!entry) return;
+		clearTimeout(timer);
+		while (saving) await saving;
+		try {
+			await api.del(`/api/m/sketch/entries/${entry.id}?revision=${entry.revision}&client=${CLIENT}`);
+			toast('Skizze gelöscht');
+			await discard();
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
+			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
+			else toast(e instanceof ApiError ? e.message : 'Löschen fehlgeschlagen');
+		}
+	}
+
+	function saveFile() {
+		if (!editor) return;
+		const url = URL.createObjectURL(new Blob([editor.file()], { type: 'application/json' }));
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `${fileName(title)}.excalidraw`;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 10_000);
+	}
+
+	function onChanged(data: unknown) {
+		const event = data as { id: string; client: string; deleted?: boolean };
+		if (!entry || event.id !== entry.id || event.client === CLIENT) return;
+		if (event.deleted) conflict = 'deleted';
+		else void reload(true);
+	}
+
+	function onReconnected() {
+		if (failure) {
+			failure = '';
+			void save();
+		} else if (entry) void reload(true);
+	}
+
+	async function loadLibrary(): Promise<unknown[]> {
+		return api.get<unknown[]>('/api/m/sketch/library');
+	}
+
+	/** Known customers of the sketches and of Desk, for consistent names. */
+	async function loadCustomers() {
+		const names = await Promise.all([
+			api.get<string[]>('/api/m/sketch/customers'),
+			api.get<string[]>('/api/m/desk/customers').catch(() => [])
+		]);
+		customers = [...new Set(names.flat())].sort((a, b) => a.localeCompare(b, 'de-CH'));
+	}
+
+	function mount(target: HTMLElement) {
+		let gone = false;
+		let created: Editor | undefined;
+		const open = async () => {
+			const [loaded, library, { mount: mountEditor }] = await Promise.all([
+				id === 'new' ? null : fetchEntry(id),
+				loadLibrary(),
+				loadEditor()
+			]);
+			if (gone) return;
+			if (id !== 'new' && !loaded) {
+				missing = true;
+				return;
+			}
+			created = await mountEditor(target, {
+				theme: theme(),
+				name: fileName(loaded?.title ?? title),
+				scene: loaded?.scene ?? null,
+				library,
+				onchange: edited,
+				onlibrary: (items) =>
+					void api
+						.put('/api/m/sketch/library', { items, client: CLIENT })
+						.catch((e: unknown) => toast(e instanceof ApiError ? e.message : 'Bibliothek nicht gespeichert'))
+			});
+			if (gone) {
+				created.destroy();
+				return;
+			}
+			if (loaded) takeOver(loaded);
+			editor = created;
+			stored = current();
+		};
+		untrack(() => {
+			void loadCustomers().catch(() => {});
+			open().catch((e: unknown) => (failure = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'));
+		});
+		return () => {
+			gone = true;
+			created?.destroy();
+		};
+	}
+
+	onMount(() => {
+		const offs = [
+			subscribe(['sketch.changed'], onChanged),
+			subscribe(['sketch.library'], (data) => {
+				if ((data as { client: string }).client === CLIENT) return;
+				void loadLibrary().then((items) => editor?.setLibrary(items));
+			}),
+			onReconnect(onReconnected)
+		];
+		return () => {
+			clearTimeout(timer);
+			offs.forEach((off) => off());
+		};
+	});
+
+	$effect(() => editor?.update(theme(), fileName(title)));
+	$effect(() => setTitle(`${title.trim() || 'Ohne Titel'} – Skizzen`));
+
+	// Leaving waits for a pending save, so a quick click away loses nothing.
+	beforeNavigate((nav) => {
+		if (nav.type === 'leave' || leaving || !nav.to) return;
+		if (entry && nav.to.url.pathname === `/m/sketch/${entry.id}`) return;
+		if (settled()) return;
+		if (conflict || failure) {
+			if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) nav.cancel();
+			return;
+		}
+		nav.cancel();
+		const target = nav.to.url;
+		const steps = nav.type === 'popstate' ? nav.delta : undefined;
+		void settle().then((ok) => {
+			if (!ok) return;
+			if (steps) history.go(steps);
+			else void goto(target);
+		});
+	});
+
+	// Files go through netdeck, so the browser shortcuts of Excalidraw for them do the same.
+	function onKey(event: KeyboardEvent) {
+		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+		const key = event.key.toLowerCase();
+		if (key !== 's' && key !== 'o') return;
+		event.preventDefault();
+		event.stopPropagation();
+		if (key === 's' && event.shiftKey) saveFile();
+		else if (key === 's') void save();
+	}
+</script>
+
+<svelte:window
+	onkeydowncapture={onKey}
+	onbeforeunload={(event: BeforeUnloadEvent) => {
+		if (!settled()) event.preventDefault();
+	}}
+/>
+
+<PageHeader>
+	{#snippet crumbs()}
+		<a href="/m/sketch">Skizzen</a>
+		<span class="sep">›</span>
+		{#if !missing}
+			<input
+				class="title"
+				bind:value={title}
+				oninput={edited}
+				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
+				placeholder="Ohne Titel"
+				aria-label="Titel"
+				maxlength="300"
+				spellcheck="false"
+			/>
+			<input
+				class="customer"
+				bind:value={customer}
+				oninput={edited}
+				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
+				list="sketch-customers"
+				placeholder="Kunde"
+				aria-label="Kunde"
+				maxlength="200"
+				spellcheck="false"
+			/>
+			<datalist id="sketch-customers">
+				{#each customers as name (name)}<option value={name}></option>{/each}
+			</datalist>
+		{/if}
+	{/snippet}
+	{#snippet actions()}
+		{#if !missing}
+			{#if failure}
+				<span class="err" role="alert">{failure}</span>
+				{#if editor}<button type="button" class="btn out" onclick={() => ((failure = ''), void save())}>Nochmals</button>{/if}
+			{/if}
+			{#if entry || status !== 'Gespeichert'}
+				<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			{/if}
+			<button
+				type="button"
+				class="btn"
+				class:sel={versionsOpen}
+				title="Ältere Stände"
+				aria-label="Ältere Stände"
+				aria-pressed={versionsOpen}
+				onclick={() => (versionsOpen = !versionsOpen)}
+			>
+				<Icon name="clock" /><span class="wide">Ältere Stände</span>
+			</button>
+			<Menu
+				title="Exportieren"
+				icon="download"
+				items={[
+					{ label: 'Bild (PNG, SVG) …', icon: 'image', action: () => editor?.exportImage() },
+					{ label: 'Excalidraw-Datei', icon: 'sketch', action: saveFile }
+				]}
+			/>
+			{#if entry}
+				<Menu
+					title="Weitere Aktionen"
+					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
+				/>
+			{/if}
+		{/if}
+	{/snippet}
+</PageHeader>
+
+{#if conflict}
+	<div class="banner" role="alert">
+		{#if conflict === 'changed'}
+			<span>Diese Skizze wurde anderswo geändert. Deine Änderungen sind noch nicht gespeichert.</span>
+			<button type="button" class="btn out" onclick={() => void reload()}>Neue Version laden</button>
+			<button type="button" class="btn pri" onclick={() => void saveAsNew(true)}>Meine als Kopie speichern</button>
+		{:else}
+			<span>Diese Skizze wurde anderswo gelöscht.</span>
+			<button type="button" class="btn out" onclick={() => void discard()}>Verwerfen</button>
+			<button type="button" class="btn pri" onclick={() => void saveAsNew(false)}>Als neue Skizze speichern</button>
+		{/if}
+	</div>
+{/if}
+
+{#if missing}
+	<div class="page">
+		<div class="gone">
+			<h1>Skizze nicht gefunden</h1>
+			<p class="s">Sie wurde gelöscht oder der Link ist falsch.</p>
+			<a class="btn out" href="/m/sketch">Zu den Skizzen</a>
+		</div>
+	</div>
+{:else}
+	<div class="work">
+		<div class="canvas" {@attach mount}></div>
+		{#if versionsOpen}
+			<Versions
+				id={entry?.id ?? null}
+				revision={entry?.revision ?? 0}
+				disabled={Boolean(conflict)}
+				onrestore={(version: number) => void restore(version)}
+				onclose={() => (versionsOpen = false)}
+			/>
+		{/if}
+	</div>
+{/if}
+
+<!-- Keys pressed in the dialog are not for the canvas behind it. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div onkeydown={(event) => event.stopPropagation()}>
+	<Dialog bind:open={confirmDelete} title="Skizze löschen?">
+		<p class="s">
+			«{title.trim() || 'Ohne Titel'}» wird mit allen älteren Ständen endgültig gelöscht. Ältere Sicherungen
+			enthalten sie, bis sie ersetzt werden.
+		</p>
+		{#snippet actions()}
+			<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
+			<button type="button" class="btn danger" onclick={() => void remove()}>Löschen</button>
+		{/snippet}
+	</Dialog>
+</div>
+
+<style>
+	.sep {
+		color: var(--t3);
+	}
+	.title,
+	.customer {
+		field-sizing: content;
+		height: 28px;
+		padding: 0 6px;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		background: none;
+		outline: 0;
+		text-overflow: ellipsis;
+	}
+	.title {
+		min-width: 120px;
+		max-width: 42ch;
+		color: var(--t1);
+		font-weight: 500;
+	}
+	.customer {
+		min-width: 64px;
+		max-width: 24ch;
+		font-weight: 400;
+	}
+	.title:hover,
+	.customer:hover {
+		border-color: var(--line-strong);
+	}
+	.title:focus,
+	.customer:focus {
+		border-color: var(--accent);
+		background: var(--field);
+	}
+	.title::placeholder,
+	.customer::placeholder {
+		color: var(--t3);
+	}
+	.state {
+		color: var(--t3);
+		white-space: nowrap;
+		margin-right: 4px;
+	}
+	.state.dirty {
+		color: var(--t2);
+	}
+	.err {
+		color: var(--down);
+	}
+	.banner {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 20px;
+		background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+		border-bottom: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+	}
+	.banner span {
+		flex: 1;
+		font-weight: 500;
+	}
+	.work {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+	}
+	.canvas {
+		flex: 1;
+		min-width: 0;
+	}
+	.gone {
+		max-width: 520px;
+		margin: 80px auto;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+	.canvas :global(.excalidraw) {
+		--ui-font: 'Inter Variable', system-ui, sans-serif;
+	}
+	/* Parts that would need the internet or that netdeck does not have: online libraries,
+	   publishing, help pages on the web, embedded web pages and Mermaid. */
+	.canvas :global(:is(
+		.library-menu-browse-button,
+		[data-testid='lib-dropdown--remove'],
+		.HelpDialog__header,
+		[data-testid='toolbar-embeddable'],
+		.App-toolbar__extra-tools-dropdown div[style*='font-weight']
+	)) {
+		display: none;
+	}
+	@media (max-width: 1000px) {
+		.wide,
+		.state:not(.dirty) {
+			display: none;
+		}
+	}
+</style>

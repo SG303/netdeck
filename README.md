@@ -18,6 +18,7 @@
 - [MAC comparison](#mac-comparison)
 - [Site assessments](#site-assessments)
 - [Desk notes and tasks](#desk-notes-and-tasks)
+- [Sketches](#sketches)
 - [AI agents](#ai-agents)
 - [Development](#development)
 - [Status](#status)
@@ -53,6 +54,9 @@ offline, listens on localhost only and keeps customer data on the laptop.
   notes and a search that finds IPs, interface names and ticket ids. Checkbox
   lines are tasks; larger ones become task notes with a follow-up date. The dashboard
   brings today’s note, tasks, follow-ups and project progress together.
+- **Sketches** for designs and problems: a bundled
+  [Excalidraw](https://github.com/excalidraw/excalidraw) with network icons,
+  automatic saving, earlier versions and a search for the text in a drawing.
 
 Planned later: professional-services effort estimation and a redundancy risk calculator.
 
@@ -540,12 +544,37 @@ For prepared ZIPs from other tools, **Anleitung kopieren** copies the
 marker to convert wiki links and local images. Reimporting notes without
 IDs can create duplicates. Keep customer data out of cloud AI services.
 
+## Sketches
+
+Open **Skizzen** from the sidebar or press Alt+7. The overview shows every sketch as a
+picture, newest change first. The search finds the title, the customer and the text inside
+a drawing. **Neue Skizze** opens an empty sheet at once; it is stored with the first shape
+and saves itself from then on. Click the title or **Kunde** in the header to change them.
+
+- **Bibliothek** has network icons (router, switch, firewall, server and more). Select
+  shapes and press **+** there to keep your own. They are part of the backup.
+- Paste or drop screenshots up to 10 MB each. They are stored unchanged.
+- **Ältere Stände** lists the last 10 states. netdeck keeps one whenever you go on drawing
+  after reopening a sketch or after a break of 30 minutes. **Wiederherstellen** brings a
+  state back and keeps the replaced one in the list.
+- The export menu saves the drawing as PNG or SVG, on a light background also in the dark
+  theme, or as an `.excalidraw` file. With shapes selected, the picture contains only those.
+  **Importieren** in the overview turns an `.excalidraw` file into a new sketch.
+- A second window follows your changes. If both changed the sketch, choose between the new
+  version and keeping yours as a copy.
+- Deleting asks first and is final, including the earlier states. Backups still contain the
+  sketch until they are replaced.
+
+Excalidraw is adapted for offline use: Mermaid, embedded web pages, online libraries and
+the 13 MB Chinese font are left out.
+
 ## AI agents
 
 AI agents on the same computer can use netdeck through
 [MCP](https://modelcontextprotocol.io/). They read all modules and write in Desk,
 Ping-Monitor and MAC-Abgleich. Site assessments are read only. The bandwidth
-calculator keeps its inputs in the browser, so agents do not see them.
+calculator keeps its inputs in the browser, so agents do not see them. Sketches are not
+available to agents yet.
 
 1. Turn on **Einstellungen → KI-Agenten** and copy the address and the key. The key is
    shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it.
@@ -602,3 +631,7 @@ rely on it. See [LICENSE](LICENSE) for the warranty terms.
 ## License
 
 [MIT](LICENSE)
+
+The network icons in the sketch library are the
+[network topology icons](https://github.com/excalidraw/excalidraw-libraries/tree/main/libraries/dwelle)
+by dwelle (MIT).
