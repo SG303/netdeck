@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-25
+
 ### Changed
 
 - Projects on the Desk dashboard and in Tasks name their own progress **Plan** and also
@@ -257,7 +259,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/SG303/netdeck/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/SG303/netdeck/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/SG303/netdeck/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/SG303/netdeck/compare/v0.11.0...v0.12.0
