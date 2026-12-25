@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows the current state; a click opens the drawing.
 - A sketch lists the notes that show it, and deleting it names them. The Desk export says how
   many sketches are only linked.
+- AI agents can read, draw and change sketches. They describe devices and links, netdeck
+  arranges them and leaves everything you placed where it is. The state before every change by
+  an agent stays under **Ältere Stände**.
 
 ## [0.15.0] - 2026-12-25
 

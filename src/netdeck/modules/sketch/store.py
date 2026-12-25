@@ -230,7 +230,7 @@ def public(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     scene["files"] = {
         file: {"name": name, "type": types[name]} for file, name in scene["files"].items()
     }
-    return brief(row) | {"scene": scene}
+    return brief(row) | {"scene": scene, "preview": row["preview"] is not None}
 
 
 def brief(row: sqlite3.Row) -> dict:
@@ -316,11 +316,12 @@ def save(
     scene: str,
     preview: bytes | None,
     session: str,
+    reason: str = "edit",
 ) -> sqlite3.Row:
     idle = datetime.now(UTC) - datetime.fromisoformat(row["modified"]) > PAUSE
     if scene != row["scene"]:
         if session != row["session"] or idle:
-            keep(conn, row, "edit")
+            keep(conn, row, reason)
     else:
         # A new title is no drawing: the next change still starts the session.
         session = row["session"]
@@ -342,6 +343,12 @@ def save(
     _refer(conn, row["id"], None, scene)
     collect(conn)
     return get_row(conn, row["id"])
+
+
+def add_preview(conn: sqlite3.Connection, sketch: str, revision: int, preview: bytes) -> None:
+    """The picture of a state that was saved without one. It is no change of the sketch."""
+    current_row(conn, sketch, revision)
+    conn.execute("UPDATE sketch_entries SET preview=? WHERE id=?", (preview, sketch))
 
 
 def delete(conn: sqlite3.Connection, sketch: str, revision: int) -> None:

@@ -16,7 +16,7 @@
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
-	import { previewOf } from '#lib/sketches.svelte.ts';
+	import { needPreview, previewOf } from '#lib/sketches.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 
 	let {
@@ -35,6 +35,7 @@
 		try {
 			card = await api.get<SketchCard>(`/api/m/sketch/entries/${id}/card`);
 			failed = false;
+			needPreview(card);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404) card = null;
 			else failed = true;

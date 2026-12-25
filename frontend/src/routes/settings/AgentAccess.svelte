@@ -45,8 +45,8 @@
 		<div>
 			<div class="l">Zugriff für KI-Agenten</div>
 			<div class="d">
-				Agenten auf diesem Gerät lesen alle Module und schreiben in Desk, Ping-Monitor und MAC-Abgleich.
-				Löschen können sie darüber nichts. Was ein Agent liest, geht an den Anbieter seines KI-Modells.
+				Agenten auf diesem Gerät lesen alle Module und schreiben in Desk, Ping-Monitor, MAC-Abgleich und
+				Skizzen. Löschen können sie darüber nichts. Was ein Agent liest, geht an den Anbieter seines KI-Modells.
 			</div>
 		</div>
 		<Switch

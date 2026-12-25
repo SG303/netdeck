@@ -3,6 +3,7 @@
 from netdeck.db import Migration, MigrationSet
 from netdeck.registry import Module
 
+from .agent import register
 from .routes import router
 from .store import SCHEMA
 
@@ -13,5 +14,6 @@ MODULE = Module(
     icon="sketch",
     kind="native",
     router=router,
+    tools=register,
     migrations=MigrationSet("sketch", (Migration(1, SCHEMA),)),
 )

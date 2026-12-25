@@ -147,6 +147,17 @@ async function toDrawing(
 	};
 }
 
+/** The preview of a stored drawing that is not on a canvas. */
+export async function renderScene(scene: Scene): Promise<string | null> {
+	const elements = restoreElements(scene.elements as never, null, { repairBindings: true });
+	const files = await loadImages(scene);
+	return preview(
+		elements.filter((e): e is typeof e & NonDeletedExcalidrawElement => !e.isDeleted),
+		scene.appState,
+		Object.fromEntries(files.map((file) => [file.id, file]))
+	);
+}
+
 /** Reads an .excalidraw file for a new sketch. */
 export async function readFile(file: File): Promise<Drawing> {
 	const { elements, appState, files } = await loadFromBlob(file, null, null);

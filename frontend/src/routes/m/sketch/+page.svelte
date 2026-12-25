@@ -9,7 +9,7 @@
 	import { dayTime, plural } from '#lib/format.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
 	import SketchThumb from '#lib/components/SketchThumb.svelte';
-	import { previewOf, type SketchCard } from '#lib/sketches.svelte.ts';
+	import { needPreview, previewOf, type SketchCard } from '#lib/sketches.svelte.ts';
 	import { loadEditor } from './load';
 	import { CLIENT, newId, type Saved } from './model';
 
@@ -51,6 +51,7 @@
 			]);
 			if (mine !== sequence) return;
 			items = found;
+			found.forEach(needPreview);
 			customers = names;
 			error = '';
 			if (scroll !== null && list) {

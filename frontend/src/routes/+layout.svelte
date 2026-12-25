@@ -13,10 +13,11 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import NewTask from './m/desk/NewTask.svelte';
 	import { deskKeys } from './m/desk/shortcuts.svelte';
+	import { drawPreview } from './m/sketch/previews';
 	import Sketch from './m/sketch/Sketch.svelte';
 	import { connect, connection, subscribe } from '#lib/events.svelte.ts';
 	import { openSessions, startPingState, totalMissing } from '#lib/ping.svelte.ts';
-	import { sketchpad } from '#lib/sketches.svelte.ts';
+	import { drawPreviewsWith, sketchpad } from '#lib/sketches.svelte.ts';
 	import { title } from '#lib/title.svelte.ts';
 	import type { ModuleInfo } from '#lib/types.ts';
 	import {
@@ -99,6 +100,7 @@
 
 	onMount(() => {
 		applyTheme();
+		drawPreviewsWith(drawPreview);
 		connect();
 		void loadShell();
 		const stopPing = startPingState();

@@ -99,9 +99,11 @@ def test_key_survives_a_restart_and_a_restore(cfg, fake_network):
 
 def test_tools_are_described_and_none_deletes(agent):
     listed = {t["name"]: t for t in agent.post("tools/list").json()["result"]["tools"]}
-    assert {n.split("_")[0] for n in listed} == {"desk", "ping", "mac", "survey"}
+    assert {n.split("_")[0] for n in listed} == {"desk", "ping", "mac", "survey", "sketch"}
     assert not [n for n in listed if re.search("delete|remove|discard", n)]
     assert all(t["description"] for t in listed.values())
+    link = listed["sketch_create"]["inputSchema"]["$defs"]["Link"]
+    assert link["required"] == ["from", "to"]
     survey = [t for n, t in listed.items() if n.startswith("survey")]
     assert all(t["annotations"]["readOnlyHint"] for t in survey)
     final = {n for n, t in listed.items() if t["annotations"].get("destructiveHint")}
