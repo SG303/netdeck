@@ -1,0 +1,8 @@
+{
+	"name": "@excalidraw/mermaid-to-excalidraw",
+	"version": "2.2.2",
+	"private": true,
+	"type": "module",
+	"description": "Empty replacement: netdeck does not bundle Mermaid (size and advisories)",
+	"exports": "./index.js"
+}

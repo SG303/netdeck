@@ -4,8 +4,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "node scripts/fetch-calculator.mjs && vite dev",
-		"build": "node scripts/fetch-calculator.mjs && vite build",
+		"dev": "node scripts/copy-excalidraw-fonts.mjs && node scripts/fetch-calculator.mjs && vite dev",
+		"build": "node scripts/copy-excalidraw-fonts.mjs && node scripts/fetch-calculator.mjs && vite build",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
@@ -21,6 +21,8 @@
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.3",
 		"@eslint/js": "^10.0.1",
+		"@excalidraw/excalidraw": "0.18.1",
+		"@excalidraw/mermaid-to-excalidraw": "file:./vendor/no-mermaid",
 		"@fontsource-variable/inter": "^5.3.2",
 		"@lezer/markdown": "1.8.3",
 		"@playwright/test": "^1.66.0",
@@ -29,9 +31,13 @@
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^26",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
 		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.14.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
 		"svelte": "^5.61.0",
 		"svelte-check": "^4.8.0",
 		"typescript": "^6.0.3",
@@ -42,5 +48,11 @@
 	"imports": {
 		"#lib": "./src/lib/index.ts",
 		"#lib/*": "./src/lib/*"
+	},
+	"overrides": {
+		"@excalidraw/excalidraw": {
+			"@excalidraw/mermaid-to-excalidraw": "$@excalidraw/mermaid-to-excalidraw",
+			"nanoid": "3.3.20"
+		}
 	}
 }
