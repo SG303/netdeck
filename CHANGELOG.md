@@ -6,8 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.15.0] - 2026-12-25
-
 ### Added
 
 - **Skizzen**: draw designs and problems with a bundled [Excalidraw](https://github.com/excalidraw/excalidraw),
@@ -18,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Ältere Stände** keeps the last 10 states of a sketch and brings one back; that can be undone.
 - Export a sketch as PNG, SVG or `.excalidraw` and import `.excalidraw` files.
 - If a sketch was changed in another window, unsaved changes are kept as a copy.
+
+## [0.15.0] - 2026-12-25
+
+### Added
+
 - New site assessment questions cover device access for the survey, internet and WAN
   connections, constraints on drilling such as asbestos, fire alarm, emergency call and lift
   systems on the network, naming rules and who runs the network today.
