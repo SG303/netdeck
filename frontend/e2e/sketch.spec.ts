@@ -244,3 +244,35 @@ test('the overview stays fluid with 200 sketches, without loading the editor', a
 	await expect(canvas(page)).toBeVisible();
 	expect(Math.max(...scripts)).toBeGreaterThan(1_000_000);
 });
+
+test('saving and resetting tool defaults affects only new shapes', async ({ page, saves }) => {
+	await openSketch(page);
+	await page.locator('[data-testid="toolbar-rectangle"]').locator('..').click();
+	await page.locator('input[name="sloppiness"]').first().locator('..').click();
+	await page.locator('input[name="strokeStyle"]').nth(1).locator('..').click();
+	await page.keyboard.press('t');
+	await page.getByTestId('fontSize-large').locator('..').click();
+	const action = async (name: string) => {
+		await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click();
+		const result = page.waitForResponse((r) => r.url() === API + '/style' && r.request().method() === 'PUT');
+		await page.getByRole('menuitem', { name }).click();
+		expect((await result).ok()).toBe(true);
+	};
+	await action('Als Standard speichern');
+	expect(saves).toEqual([]);
+	await openSketch(page);
+	await draw(page);
+	await expect(page).toHaveURL(/\/m\/sketch\/[0-9a-f-]{36}$/);
+	await saved(page);
+	expect((await entryOf(page)).scene.elements[0]).toMatchObject({ roughness: 0, strokeStyle: 'dashed' });
+	await write(page, 'Core');
+	await expect.poll(async () => (await entryOf(page)).scene.elements[1]).toMatchObject({ fontSize: 28 });
+	await action('Standard zurücksetzen');
+	await expect(page.getByText('Standard zurückgesetzt', { exact: true })).toBeVisible();
+	await draw(page, 180);
+	await expect.poll(async () => (await entryOf(page)).scene.elements).toMatchObject([
+		{ roughness: 0, strokeStyle: 'dashed' },
+		{ type: 'text', fontSize: 28 },
+		{ roughness: 1, strokeStyle: 'solid' }
+	]);
+});

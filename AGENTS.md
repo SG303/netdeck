@@ -97,6 +97,9 @@ personal data; English for everything in the repo; talk to me in German.
   pages open a sketch through `sketchpad` in `lib/sketches.svelte.ts`: the shell
   renders it on top of the page, which stays mounted below. A new sketch exists,
   and is reported to the page below, only from its first shape.
+  `sketch/style.py` defines the drawing defaults in the `sketch.style` setting.
+  The editor and agent tools read them from `/api/m/sketch/style`. Apply them only
+  to new elements and keep them out of scene data and revision tracking.
   `sketch/drawing.py` is the only translation between Excalidraw elements and what
   agents see (devices, links, texts) and holds the automatic layout. It never
   moves an element without an explicit position. Its text widths are estimates;

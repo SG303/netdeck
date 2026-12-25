@@ -11,6 +11,8 @@ import secrets
 import time
 from collections import Counter
 
+from .style import Style
+
 FONT = 5  # Excalifont, as for text typed by hand
 LINE = 1.25
 SIZE, SMALL = 20, 16
@@ -41,7 +43,7 @@ class DrawingError(ValueError):
 # Geometry ---------------------------------------------------------------------
 
 
-def text_size(text: str, size: int) -> tuple[float, float]:
+def text_size(text: str, size: float) -> tuple[float, float]:
     """An estimate: only the browser has the font. Text is centred, so a little off is fine."""
     width = {**dict.fromkeys("ijlItf.,:;'|!()[]/ ", 0.34), **dict.fromkeys("mwMW@%", 0.86)}
     lines = text.split("\n")
@@ -51,7 +53,7 @@ def text_size(text: str, size: int) -> tuple[float, float]:
     )
 
 
-def wrap(text: str, size: int, limit: float = 240) -> str:
+def wrap(text: str, size: float, limit: float = 240) -> str:
     out = []
     for line in text.split("\n"):
         current = ""
@@ -66,8 +68,8 @@ def wrap(text: str, size: int, limit: float = 240) -> str:
     return "\n".join(out)
 
 
-def box_size(text: str, shape: str) -> tuple[float, float]:
-    width, height = text_size(wrap(text, SIZE), SIZE)
+def box_size(text: str, shape: str, size: float = SIZE) -> tuple[float, float]:
+    width, height = text_size(wrap(text, size), size)
     # Only the middle of an ellipse or a diamond has room for text.
     factor = {"rectangle": 1.0, "ellipse": 1.42, "diamond": 2.0}[shape]
     return (
@@ -292,7 +294,16 @@ class Drawing:
     """The elements of one sketch. IDs of devices and links are Excalidraw IDs; an icon
     from the library is a group and goes by the ID of its group."""
 
-    def __init__(self, elements: list[dict]) -> None:
+    def __init__(self, elements: list[dict], style: Style | None = None) -> None:
+        self.style = style or {}
+        self.size = self.style.get("fontSize", SIZE)
+        self.link_size = self.style.get("fontSize", SMALL)
+        self.stroke = {
+            key: value
+            for key, value in self.style.items()
+            if key
+            in ("strokeColor", "strokeWidth", "strokeStyle", "roughness", "opacity", "fillStyle")
+        }
         self.elements = elements
         self.by_id = {e["id"]: e for e in elements}
         self._read()
@@ -477,7 +488,7 @@ class Drawing:
         self.elements.insert(0 if first else len(self.elements), element)
         self.by_id[element["id"]] = element
 
-    def _label(self, holder: dict, text: str, size: int, at: tuple[float, float]) -> None:
+    def _label(self, holder: dict, text: str, size: float, at: tuple[float, float]) -> None:
         shown = wrap(text, size)
         width, height = text_size(shown, size)
         self._add(
@@ -486,7 +497,8 @@ class Drawing:
                 label := self._new_id(),
                 (at[0] - width / 2, at[1] - height / 2, width, height),
                 fontSize=size,
-                fontFamily=FONT,
+                fontFamily=self.style.get("fontFamily", FONT),
+                **self.stroke,
                 text=shown,
                 originalText=text,
                 textAlign="center",
@@ -508,7 +520,7 @@ class Drawing:
                 raise DrawingError(f"The device ID '{d['id']}' occurs twice.")
             if (d.get("x") is None) != (d.get("y") is None):
                 raise DrawingError(f"Device '{d['id']}': give both x and y or neither.")
-            sizes[d["id"]] = box_size(d["text"], d["shape"])
+            sizes[d["id"]] = box_size(d["text"], d["shape"], self.size)
         for link in links:
             for end in (link["from"], link["to"]):
                 if end not in sizes and end not in self.devices:
@@ -518,7 +530,11 @@ class Drawing:
         named: dict[frozenset[str], float] = {}
         for link in links:
             pair = frozenset((link["from"], link["to"]))
-            width = text_size(wrap(link["text"], SMALL), SMALL)[0] if link["text"] else 0
+            width = (
+                text_size(wrap(link["text"], self.link_size), self.link_size)[0]
+                if link["text"]
+                else 0
+            )
             named[pair] = max(width, named.get(pair, 0))
         at = self._positions(devices, sizes, [(link["from"], link["to"]) for link in links], named)
         for d in devices:
@@ -528,12 +544,17 @@ class Drawing:
                 d["shape"],
                 d["id"],
                 box,
-                backgroundColor=COLORS[d["color"]],
-                roundness=None if d["shape"] == "ellipse" else rounded,
+                **self.stroke,
+                backgroundColor=COLORS[d["color"]]
+                if d.get("color")
+                else self.style.get("backgroundColor", COLORS["none"]),
+                roundness=None
+                if d["shape"] == "ellipse" or self.style.get("roundness") == "sharp"
+                else rounded,
             )
             self._add(element)
             if d["text"].strip():
-                self._label(element, d["text"].strip(), SIZE, center(box))
+                self._label(element, d["text"].strip(), self.size, center(box))
         self._read()
         for link in links:
             self._link(link)
@@ -640,18 +661,25 @@ class Drawing:
     def _link(self, link: dict) -> None:
         # A binding needs a shape; an icon is a group of lines, so its links stay unbound.
         ends = [self._anchor(link["from"]), self._anchor(link["to"])]
+        stroke = self.stroke.copy()
+        if link.get("style"):
+            stroke["strokeStyle"] = link["style"]
+        start, end = self.style.get("startArrowhead"), self.style.get("endArrowhead")
+        if link.get("arrow") is not None:
+            start = "arrow" if link["arrow"] in ("from", "both") else None
+            end = "arrow" if link["arrow"] in ("to", "both") else None
         element = _element(
             "arrow",
             self._new_id(),
             (0, 0, 0, 0),
-            roundness={"type": 2},
-            strokeStyle=link["style"],
+            roundness=None if self.style.get("roundness") == "sharp" else {"type": 2},
+            **stroke,
             points=[],
             lastCommittedPoint=None,
             startBinding=ends[0] and {"elementId": ends[0]["id"], "focus": 0, "gap": 6},
             endBinding=ends[1] and {"elementId": ends[1]["id"], "focus": 0, "gap": 6},
-            startArrowhead="arrow" if link["arrow"] in ("from", "both") else None,
-            endArrowhead="arrow" if link["arrow"] in ("to", "both") else None,
+            startArrowhead=start,
+            endArrowhead=end,
             elbowed=False,
         )
         a, b = link["from"], link["to"]
@@ -664,7 +692,7 @@ class Drawing:
                 end["boundElements"] = [*(end.get("boundElements") or []), bound]
                 _touch(end)
         if link["text"].strip():
-            self._label(element, link["text"].strip(), SMALL, _middle(element))
+            self._label(element, link["text"].strip(), self.link_size, _middle(element))
 
     def _anchor(self, device: str) -> dict | None:
         element = self.by_id.get(device)
@@ -682,8 +710,8 @@ class Drawing:
         line["width"], line["height"] = abs(end[0] - start[0]), abs(end[1] - start[1])
 
     def _text(self, t: dict) -> None:
-        shown = wrap(t["text"].strip(), SIZE, 600)
-        width, height = text_size(shown, SIZE)
+        shown = wrap(t["text"].strip(), self.size, 600)
+        width, height = text_size(shown, self.size)
         x, y = t.get("x"), t.get("y")
         if (x is None) != (y is None):
             raise DrawingError("A text needs both x and y or neither.")
@@ -695,8 +723,9 @@ class Drawing:
                 "text",
                 self._new_id(),
                 (x, y, width, height),
-                fontSize=SIZE,
-                fontFamily=FONT,
+                fontSize=self.size,
+                fontFamily=self.style.get("fontFamily", FONT),
+                **self.stroke,
                 text=shown,
                 originalText=shown,
                 textAlign="left",
@@ -769,13 +798,15 @@ class Drawing:
             if element is None or element["type"] not in (*SHAPES, *LINES):
                 raise DrawingError(f"'{key}' cannot have a text. Add one with add_texts.")
             middle = _middle(line) if line else center(self.box(key))
-            self._label(element, text, SMALL if line else SIZE, middle)
+            self._label(element, text, self.link_size if line else self.size, middle)
             _touch(element)
         else:
             self._rewrite(label, text)
         if line is None and element is not None and element["type"] in SHAPES:
             # The device keeps its corner and only grows if the text needs it.
-            width, height = box_size(text, element["type"])
+            width, height = box_size(
+                text, element["type"], label.get("fontSize", SIZE) if label else self.size
+            )
             if width > element["width"] or height > element["height"]:
                 element["width"] = max(width, element["width"])
                 element["height"] = max(height, element["height"])

@@ -382,3 +382,55 @@ def test_images_of_the_user_survive_an_agent_change(client, agent):
     )
     name = get(client, created)["scene"]["files"]["f1"]["name"]
     assert client.get(f"{API}/images/{name}").content == picture()
+
+
+def test_shared_style_for_new_elements_and_explicit_overrides(client, agent):
+    url = f"{API}/style"
+    assert client.get(url).json() == {}
+    style = {
+        "fontFamily": 6,
+        "fontSize": 36,
+        "strokeWidth": 4,
+        "roughness": 0,
+        "strokeColor": "#123456",
+        "backgroundColor": "#abcdef",
+        "fillStyle": "hachure",
+        "strokeStyle": "dotted",
+        "roundness": "sharp",
+        "opacity": 70,
+        "startArrowhead": None,
+        "endArrowhead": "triangle",
+    }
+    assert client.put(url, json=style).json() == style
+    for invalid in ({"roughness": 3}, {"fontFamily": 100}, {"elements": []}):
+        assert client.put(url, json=invalid).status_code == 422
+    sketch = agent("sketch_create", title="Style", **TOPOLOGY)
+    scene = elements(client, sketch)
+    assert scene["wan"]["backgroundColor"] == "#abcdef"
+    assert scene["fw1"]["backgroundColor"] == "#ffc9c9"
+    assert scene["fw1"]["roundness"] is None
+    for e in scene.values():
+        assert e["roughness"] == 0 and e["strokeColor"] == "#123456"
+        if e["type"] == "text":
+            assert e["fontSize"] == 36 and e["fontFamily"] == 6
+        if e["type"] == "arrow":
+            assert e["endArrowhead"] == "triangle"
+    assert {link["style"] for link in sketch["links"]} == {"dotted", "dashed"}
+    assert client.put(url, json={"fontSize": 16, "roughness": 2}).is_success
+    changed = agent(
+        "sketch_change",
+        sketch_id=sketch["id"],
+        revision=1,
+        update=[{"id": "wan", "text": "WAN"}],
+        add_devices=[{"id": "new", "text": "New"}],
+        add_texts=[{"text": "Note"}],
+        new_style={"fontFamily": 3},
+    )
+    after = elements(client, changed)
+    assert after["new"]["roughness"] == 2 and after["wan"]["roughness"] == 0
+    labels = {e["originalText"]: e for e in after.values() if e["type"] == "text"}
+    assert labels["WAN"]["fontSize"] == 36 and labels["WAN"]["fontFamily"] == 6
+    for name in ("New", "Note"):
+        assert labels[name]["fontFamily"] == 3 and labels[name]["fontSize"] == 16
+    assert client.put(url, json={}).json() == {}
+    assert client.get(url).json() == {}
