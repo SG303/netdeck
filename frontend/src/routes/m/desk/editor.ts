@@ -3,7 +3,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
 import { Decoration, drawSelection, dropCursor, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
-import { changedLines, localTime, stampTime } from './format';
+import { changedLines, checkboxEdit, hasCheckbox, isReference, localTime, stampTime } from './format';
 import { imageUpload } from './images';
 import { noteLinks } from './links';
 import { livePreview } from './preview';
@@ -68,6 +68,47 @@ const timeShortcut = (onerror: (text: string) => void) => Prec.highest(EditorVie
 	}
 }));
 
+/** Alt+A makes the selected lines tasks; if all of them are, it removes their checkboxes.
+ *  References to task notes stay as they are. */
+const taskShortcut = (onerror: (text: string) => void) => Prec.highest(EditorView.domEventHandlers({
+	keydown(event, view) {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key.toLowerCase() !== 'a') {
+			return false;
+		}
+		if (event.repeat) return true;
+		const { doc, selection } = view.state;
+		const { from, to, anchor, head, empty } = selection.main;
+		const first = doc.lineAt(from).number;
+		let last = doc.lineAt(to).number;
+		// A selection that ends at the start of a line does not include that line.
+		if (last > first && doc.line(last).from === to) last--;
+		let lines = Array.from({ length: last - first + 1 }, (_, index) => doc.line(first + index));
+		if (lines.length > 1) lines = lines.filter((line) => line.text.trim());
+		const own = lines.filter((line) => !isReference(line.text));
+		if (!own.length) {
+			if (lines.length) onerror('Verweise auf Task-Notizen bleiben unverändert.');
+			return true;
+		}
+		const add = own.some((line) => !hasCheckbox(line.text));
+		const edits = own
+			.filter((line) => !add || !hasCheckbox(line.text))
+			.map((line) => {
+				const edit = checkboxEdit(line.text, add);
+				return { from: line.from + edit.from, to: line.from + edit.to, insert: edit.insert };
+			});
+		const changes = view.state.changes(edits);
+		view.dispatch({
+			changes,
+			selection: empty
+				? { anchor: Math.max(edits[0].from + edits[0].insert.length, changes.mapPos(head, 1)) }
+				: { anchor: changes.mapPos(anchor, anchor < head ? -1 : 1), head: changes.mapPos(head, anchor < head ? 1 : -1) },
+			scrollIntoView: true,
+			userEvent: 'input'
+		});
+		return true;
+	}
+}));
+
 export function createEditor(options: EditorOptions) {
 	const mode = new Compartment();
 	let wanted: boolean;
@@ -84,6 +125,7 @@ export function createEditor(options: EditorOptions) {
 			doc: options.body,
 			extensions: [
 				timeShortcut(options.onerror),
+				taskShortcut(options.onerror),
 				mode.of(options.vimMode),
 				history(),
 				drawSelection(),

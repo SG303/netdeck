@@ -176,6 +176,75 @@ test('Alt+T works in every Vim mode of the editor', async ({ page }) => {
 	}
 });
 
+test('Alt+A turns lines into tasks and back', async ({ page }) => {
+	const note = await create(page, { title: 'Kürzel', body: '' });
+	await page.goto(`/m/desk/note/${note.id}`);
+	await content(page).focus();
+	const body = () => stored(page, note.id);
+	await page.keyboard.press('Alt+a');
+	await page.keyboard.type('Erster');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('Zweiter');
+	await expect.poll(body).toBe('- [ ] Erster\n- [ ] Zweiter');
+	await page.keyboard.press('Alt+a');
+	await expect.poll(body).toBe('- [ ] Erster\n- Zweiter');
+
+	// A mixed selection becomes tasks, a second press removes all checkboxes, undo restores them.
+	await page.keyboard.press('Control+End');
+	await page.keyboard.insertText('\n\nDritter');
+	await page.keyboard.press('Control+a');
+	await page.keyboard.press('Alt+a');
+	await expect.poll(body).toBe('- [ ] Erster\n- [ ] Zweiter\n\n- [ ] Dritter');
+	await page.keyboard.press('Alt+a');
+	await expect.poll(body).toBe('- Erster\n- Zweiter\n\n- Dritter');
+	await page.keyboard.press('Control+z');
+	await expect.poll(body).toBe('- [ ] Erster\n- [ ] Zweiter\n\n- [ ] Dritter');
+});
+
+test('Alt+A leaves references to task notes unchanged', async ({ page }) => {
+	const task = await create(page, { kind: 'task', title: 'Rückruf' });
+	const link = `- [Rückruf](desk:${task.id})`;
+	const note = await create(page, { title: 'Verweis', body: `${link}\nText` });
+	await page.goto(`/m/desk/note/${note.id}`);
+	await content(page).focus();
+	await page.keyboard.press('Control+Home');
+	await page.keyboard.press('Alt+a');
+	await expect(page.getByText('Verweise auf Task-Notizen bleiben unverändert.')).toBeVisible();
+	await page.keyboard.press('Control+a');
+	await page.keyboard.press('Alt+a');
+	await expect.poll(() => stored(page, note.id)).toBe(`${link}\n- [ ] Text`);
+});
+
+test('Alt+A works in every Vim mode of the editor', async ({ page }) => {
+	await setVim(page, true);
+	try {
+		const note = await create(page, { title: 'Vim', body: 'Eins\nZwei\nDrei' });
+		await page.goto(`/m/desk/note/${note.id}`);
+		await content(page).focus();
+		const body = () => stored(page, note.id);
+		await expect(mode(page)).toContainText('NORMAL');
+		await page.keyboard.press('Alt+a');
+		await expect.poll(body).toBe('- [ ] Eins\nZwei\nDrei');
+		await page.keyboard.press('j');
+		await page.keyboard.press('Shift+V');
+		await page.keyboard.press('j');
+		await expect(mode(page)).toContainText('VISUAL LINE');
+		await page.keyboard.press('Alt+a');
+		await expect.poll(body).toBe('- [ ] Eins\n- [ ] Zwei\n- [ ] Drei');
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Shift+G');
+		await page.keyboard.press('Shift+A');
+		await expect(mode(page)).toContainText('INSERT');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Vier');
+		await expect.poll(body).toMatch(/Drei\n- \[ \] Vier$/);
+		await page.keyboard.press('Alt+a');
+		await expect.poll(body).toMatch(/Drei\n- Vier$/);
+	} finally {
+		await setVim(page, false);
+	}
+});
+
 test('promotion, "+ Task" and opening a task at its line', async ({ page }) => {
 	const body = '# Planung\n- [ ] Portplan\n\n# Umstellung\nText\n\n# Abnahme\n- [ ] Messen ⭐';
 	const note = await create(page, { title: 'Promotion', customer: 'Beispiel AG', ticket: 'CHA-1', body });
