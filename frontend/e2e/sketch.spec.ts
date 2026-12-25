@@ -34,9 +34,10 @@ const test = base.extend<{ saves: string[] }>({
 			context.on('weberror', (error) => problems.push(`page error ${error.error().message}`));
 			// Stands in for the native save dialog and keeps the written bytes.
 			await context.addInitScript(() => {
-				const store = window as unknown as { saved: number[] | null; showSaveFilePicker: unknown };
+				const store = window as unknown as { saved: number[] | null; suggested: string; showSaveFilePicker: unknown };
 				store.saved = null;
-				store.showSaveFilePicker = () => {
+				store.showSaveFilePicker = (options: { suggestedName: string }) => {
+					store.suggested = options.suggestedName;
 					let content = new Blob();
 					const file = {
 						write: async (data: Blob | Promise<Blob>) => void (content = await data),
@@ -178,6 +179,7 @@ test('a drawing with text and a picture survives a reload, is found and exported
 	// Light on paper although the app is dark, and complete.
 	const png = await exportAs(page, 'PNG');
 	expect(await corner(page, png)).toEqual([255, 255, 255, 255]);
+	expect(await page.evaluate(() => (window as unknown as { suggested: string }).suggested)).toBe('Umbau Rechenzentrum.png');
 	const svg = (await exportAs(page, 'SVG')).toString();
 	expect(svg.includes('Zürich Core-Switch')).toBe(true);
 	expect(svg.includes('data:image/png;base64')).toBe(true);

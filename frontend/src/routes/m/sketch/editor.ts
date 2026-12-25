@@ -27,7 +27,8 @@ import networkIcons from './network-icons.json';
 export type Theme = 'light' | 'dark';
 
 export interface Editor {
-	setTheme(theme: Theme): void;
+	/** `name` becomes the file name of exported pictures. */
+	update(theme: Theme, name: string): void;
 	isEmpty(): boolean;
 	/** Changes with every change of the drawing, not with selection, zoom or scrolling. */
 	fingerprint(): string;
@@ -46,6 +47,7 @@ export interface Editor {
 
 interface Options {
 	theme: Theme;
+	name: string;
 	scene: Scene | null;
 	library: unknown[];
 	onchange: () => void;
@@ -184,12 +186,13 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 		scrollToContent: true
 	};
 
-	const render = (theme: Theme) =>
+	const render = (theme: Theme, name: string) =>
 		root.render(
 			createElement(
 				Excalidraw,
 				{
 					theme,
+					name,
 					langCode: 'de-DE',
 					autoFocus: true,
 					// Tool keys also work after a click into the header or a panel. Input fields keep theirs.
@@ -220,7 +223,7 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 			)
 		);
 	const ready = settle();
-	render(options.theme);
+	render(options.theme, options.name);
 	await ready;
 
 	const fit = () => {
@@ -230,7 +233,7 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 	live = true;
 
 	return {
-		setTheme: render,
+		update: render,
 		isEmpty: () => !canvas.getSceneElements().length,
 		fingerprint: () =>
 			JSON.stringify([hashElementsVersion(canvas.getSceneElements()), drawingState(canvas.getAppState())]),

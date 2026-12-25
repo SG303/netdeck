@@ -253,6 +253,7 @@
 			}
 			created = await mountEditor(target, {
 				theme: theme(),
+				name: fileName(loaded?.title ?? title),
 				scene: loaded?.scene ?? null,
 				library,
 				onchange: edited,
@@ -294,7 +295,7 @@
 		};
 	});
 
-	$effect(() => editor?.setTheme(theme()));
+	$effect(() => editor?.update(theme(), fileName(title)));
 	$effect(() => setTitle(`${title.trim() || 'Ohne Titel'} – Skizzen`));
 
 	// Leaving waits for a pending save, so a quick click away loses nothing.
