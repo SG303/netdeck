@@ -16,7 +16,7 @@ interface Read {
 }
 interface Answer {
 	isError?: boolean;
-	content: { type: string; text?: string; mimeType?: string }[];
+	content: { type: string; text?: string; mimeType?: string; data?: string }[];
 }
 
 let key = '';
@@ -70,14 +70,17 @@ async function onScreen(page: Page, sketch: Read, x: number, y: number) {
 
 test('a sketch by an agent gets its picture, opens unchanged and can be drawn on', async ({ page, saves }) => {
 	const sketch = await tool(page, 'sketch_create', { title: 'Vom Agent', ...topology });
-	expect((await raw(page, 'sketch_image', { sketch_id: sketch.id })).isError).toBe(true);
+	const direct = await raw(page, 'sketch_image', { sketch_id: sketch.id });
+	expect(direct.isError, direct.content[0].text).toBeFalsy();
+	expect(direct.content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+	expect(Buffer.from(direct.content[0].data!, 'base64').subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
 
 	await page.goto('/m/sketch');
 	const picture = page.getByRole('link', { name: 'Vom Agent' }).locator('img');
 	await expect(picture).toBeVisible();
 	await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(300);
 	const shown = await raw(page, 'sketch_image', { sketch_id: sketch.id });
-	expect(shown.content[0]).toMatchObject({ type: 'image', mimeType: 'image/webp' });
+	expect(shown.content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
 	expect(saves).toEqual([]);
 
 	// Looking at it changes nothing, and Excalidraw accepts every element as it is.

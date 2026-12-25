@@ -122,14 +122,8 @@ def register(tools: Tools) -> None:
 
     @tools.read
     async def sketch_image(sketch_id: str):
-        """Show a sketch as a picture, including freehand strokes and pasted screenshots."""
-        card = await api("GET", f"{API}/entries/{sketch_id}/card")
-        if not card["preview"]:
-            raise tools.error(
-                "There is no picture of the current state yet. netdeck draws it as soon as the "
-                "user opens the sketch, the overview or a note with it. Use sketch_get."
-            )
-        return await tools.image(f"{API}/entries/{sketch_id}/preview/{card['modified']}")
+        """Show a sketch as a PNG. Use sketch_get if a browser preview is needed."""
+        return await tools.image(f"{API}/entries/{sketch_id}/image")
 
     @tools.write
     async def sketch_create(

@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `sketch_image` supplies valid PNG images to AI agents and can render fresh simple topologies
+  before they have been opened in the browser.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added
