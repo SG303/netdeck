@@ -30,7 +30,7 @@ SOURCE_QUESTIONS = {
     "manual": "lan.ports.manual",
     "used": "lan.ports.used",
     "patched": "passive.copper.patch",
-    "outlets": "passive.copper.all",
+    "outlets": "passive.copper.sockets",
 }
 
 
@@ -151,9 +151,13 @@ def rack_capacity(engine, key, rack, links):
         base = first(
             d.get("demand"),
             answer(SOURCE_QUESTIONS[strategy]),
+            # Assessments pinned before 3.0.0-draft.3 counted outlets.
+            answer("passive.copper.all") if strategy == "outlets" else None,
             installed if strategy == "like" else used if strategy == "used" else None,
         )
     extra = first(d.get("additional"), answer("lan.ports.additional"), 0)
+    if strategy == "used" and "demand" not in d:
+        extra += answer("lan.ports.idle") or 0
     if base is not None:
         base += extra
     evidence = first(d.get("evidence"), answer("lan.ports.evidence"))
@@ -206,7 +210,13 @@ def rack_capacity(engine, key, rack, links):
             source,
             first(d.get("port_margin"), answer("lan.ports.margin"), margins.ports),
         ),
-        row("poe", poe, budget, STRATEGIES[poe_source], first(d.get("poe_margin"), margins.poe)),
+        row(
+            "poe",
+            poe,
+            budget,
+            STRATEGIES[poe_source],
+            first(d.get("poe_margin"), answer("power.poe.margin"), margins.poe),
+        ),
         row(
             "space",
             height,
