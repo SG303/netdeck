@@ -30,10 +30,8 @@ def snapshot(conn: sqlite3.Connection, today: date, summary: bool = False) -> di
     if summary:
         return totals
 
-    view = board.overview(conn)
+    view = board.overview(conn, include_headings=False, raw_lines="focus")
     entries = {e["id"]: e for e in view["entries"]}
-    for e in entries.values():
-        del e["headings"]
     focus = []
     for row in view["rows"]:
         if row["kind"] == "task":

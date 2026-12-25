@@ -22,7 +22,9 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
+from functools import cache
 
 PAYLOAD = b"netdeck-ping-monitor-0123456789"
 
@@ -62,15 +64,22 @@ def _checksum(data: bytes) -> int:
     return ~total & 0xFFFF
 
 
-def _socket_icmp(ip: str, version: int, timeout_s: float) -> float | None:
-    family = socket.AF_INET if version == 4 else socket.AF_INET6
-    proto = socket.IPPROTO_ICMP if version == 4 else socket.IPPROTO_ICMPV6
-    request_type, reply_type = (8, 0) if version == 4 else (128, 129)
+@cache
+def _icmp_packet(version: int) -> bytes:
+    request_type = 8 if version == 4 else 128
     seq = os.getpid() & 0xFFFF
     header = struct.pack("!BBHHH", request_type, 0, 0, 0, seq)
     packet = header + PAYLOAD
     if version == 4:  # the kernel fills in the ICMPv6 checksum itself
-        packet = struct.pack("!BBHHH", request_type, 0, _checksum(packet), 0, seq) + PAYLOAD
+        return struct.pack("!BBHHH", request_type, 0, _checksum(packet), 0, seq) + PAYLOAD
+    return packet
+
+
+def _socket_icmp(ip: str, version: int, timeout_s: float) -> float | None:
+    family = socket.AF_INET if version == 4 else socket.AF_INET6
+    proto = socket.IPPROTO_ICMP if version == 4 else socket.IPPROTO_ICMPV6
+    reply_type = 0 if version == 4 else 129
+    packet = _icmp_packet(version)
     with socket.socket(family, socket.SOCK_DGRAM, proto) as sock:
         start = time.perf_counter()
         deadline = start + timeout_s
@@ -197,22 +206,44 @@ if sys.platform == "win32":  # pragma: no cover - exercised by the Windows CI
     ]
     _iphlpapi.Icmp6SendEcho2.restype = wintypes.DWORD
 
+    class _IcmpHandle:
+        """Per-thread Windows ICMP handle; closes when the worker thread exits."""
+
+        def __init__(self, handle: int, close=_iphlpapi.IcmpCloseHandle) -> None:
+            self.handle = handle
+            self._close = close
+
+        def __del__(self) -> None:
+            if self.handle and self.handle != _INVALID_HANDLE:
+                self._close(self.handle)
+                self.handle = 0
+
+    _thread_handles = threading.local()
+
+    def _win_handle(version: int) -> int | None:
+        attr = "v4" if version == 4 else "v6"
+        holder = getattr(_thread_handles, attr, None)
+        if holder is not None:
+            return holder.handle
+        handle = _iphlpapi.IcmpCreateFile() if version == 4 else _iphlpapi.Icmp6CreateFile()
+        if handle == _INVALID_HANDLE:
+            return None
+        setattr(_thread_handles, attr, _IcmpHandle(handle))
+        return handle
+
     def _win_icmp(ip: str, version: int, timeout_s: float) -> float | None:
         timeout_ms = max(1, int(timeout_s * 1000))
         data = ctypes.create_string_buffer(PAYLOAD, len(PAYLOAD))
+        handle = _win_handle(version)
+        if handle is None:
+            return None
         if version == 4:
             reply_size = ctypes.sizeof(_IcmpEchoReply) + len(PAYLOAD) + 8 + 32
             reply = ctypes.create_string_buffer(reply_size)
-            handle = _iphlpapi.IcmpCreateFile()
-            if handle == _INVALID_HANDLE:
-                return None
-            try:
-                dest = int.from_bytes(socket.inet_aton(ip), sys.byteorder)
-                count = _iphlpapi.IcmpSendEcho(
-                    handle, dest, data, len(PAYLOAD), None, reply, reply_size, timeout_ms
-                )
-            finally:
-                _iphlpapi.IcmpCloseHandle(handle)
+            dest = int.from_bytes(socket.inet_aton(ip), sys.byteorder)
+            count = _iphlpapi.IcmpSendEcho(
+                handle, dest, data, len(PAYLOAD), None, reply, reply_size, timeout_ms
+            )
             if count == 0:
                 return None
             echo = _IcmpEchoReply.from_buffer(reply)
@@ -228,26 +259,20 @@ if sys.platform == "win32":  # pragma: no cover - exercised by the Windows CI
         dest6.sin6_family = socket.AF_INET6
         addr = ipaddress.IPv6Address(ip.split("%")[0])
         ctypes.memmove(dest6.sin6_addr, addr.packed, 16)
-        handle = _iphlpapi.Icmp6CreateFile()
-        if handle == _INVALID_HANDLE:
-            return None
-        try:
-            count = _iphlpapi.Icmp6SendEcho2(
-                handle,
-                None,
-                None,
-                None,
-                ctypes.byref(source),
-                ctypes.byref(dest6),
-                data,
-                len(PAYLOAD),
-                None,
-                reply,
-                reply_size,
-                timeout_ms,
-            )
-        finally:
-            _iphlpapi.IcmpCloseHandle(handle)
+        count = _iphlpapi.Icmp6SendEcho2(
+            handle,
+            None,
+            None,
+            None,
+            ctypes.byref(source),
+            ctypes.byref(dest6),
+            data,
+            len(PAYLOAD),
+            None,
+            reply,
+            reply_size,
+            timeout_ms,
+        )
         if count == 0:
             return None
         echo = _Icmpv6EchoReply.from_buffer(reply)

@@ -15,7 +15,7 @@
 
 	let { mode }: { mode: string } = $props();
 	const quick = $derived(mode === 'quick');
-	let plan = $state<Plan>(emptyPlan());
+	let plan = $state.raw<Plan>(emptyPlan());
 	let report = $state.raw<Report | null>(null);
 	let draft = $state<Plan>(emptyPlan());
 	let revision = $state(0);
@@ -70,9 +70,9 @@
 		async function load() {
 			try {
 				if (quick || mode === 'new') {
-					plan.brand = await api.get<Brand>('/api/brand');
-					if (quick) plan.name = 'Schnellvergleich';
-					else edit();
+					const brand = await api.get<Brand>('/api/brand');
+					plan = { ...plan, brand, ...(quick ? { name: 'Schnellvergleich' } : {}) };
+					if (!quick) edit();
 				} else loaded(await api.get<Saved>(base + '/plans/' + mode));
 			} catch (e) { error = errorText(e); }
 			finally { loading = false; }
@@ -81,8 +81,16 @@
 	});
 
 	function edit() {
-		draft = $state.snapshot(plan);
-		if (quick) draft.name = '';
+		draft = {
+			...emptyPlan(),
+			name: quick ? '' : plan.name,
+			customer: plan.customer,
+			day: plan.day,
+			notes: plan.notes,
+			brand: { ...plan.brand },
+			vlans: { ...plan.vlans },
+			ports: { ...plan.ports }
+		};
 		editing = true;
 	}
 
@@ -231,7 +239,10 @@
 				{/key}
 				<details class="block">
 					<summary>VLAN- und Portzuordnungen</summary>
-					<Mappings bind:ports={plan.ports} bind:vlans={plan.vlans} />
+					<Mappings
+						bind:ports={() => plan.ports, (v) => (plan = { ...plan, ports: v })}
+						bind:vlans={() => plan.vlans, (v) => (plan = { ...plan, vlans: v })}
+					/>
 				</details>
 				<div class="toolbar">
 					<span class="s">Statische Einträge auf Client-Ports zählen mit, auch bei NAC.</span>
@@ -361,9 +372,7 @@
 					<button class="btn out" disabled={busy} onclick={() => exportReport(true)}>PDF drucken</button>
 					<button class="btn pri" disabled={busy} onclick={() => exportReport(false)}>Excel exportieren</button>
 				</div>
-				{#key report}
-					<Results {report} {plan} {closed} {save} />
-				{/key}
+				<Results {report} {plan} {closed} {save} />
 			{/if}
 		{/if}
 	</div>
@@ -386,7 +395,13 @@
 	</div>
 	{#snippet actions()}
 		<button class="btn" onclick={() => editing = false}>Abbrechen</button>
-		<button class="btn pri" disabled={busy || !draft.name.trim() || !draft.day} onclick={() => save(draft, revision ? 'save' : 'create')}>Migration speichern</button>
+		<button class="btn pri" disabled={busy || !draft.name.trim() || !draft.day} onclick={() => save({
+			...plan,
+			...$state.snapshot(draft),
+			switches: plan.switches,
+			active: plan.active,
+			reviews: plan.reviews
+		}, revision ? 'save' : 'create')}>Migration speichern</button>
 	{/snippet}
 </Dialog>
 {#if target && capturing}

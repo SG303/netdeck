@@ -169,3 +169,17 @@ def test_overview_keeps_counts_of_closed_sessions(client, fake_network):
     assert create(client, "192.0.2.10 core", name="Neu") == sid
     client.post(f"/api/m/ping/sessions/{sid}/close", json={})
     assert counts()["Neu"]["targets"] == 1
+
+
+def test_executor_is_allocated_on_demand_and_released_when_idle(client, fake_network):
+    svc = client.app.state.services["ping"]
+    assert svc._executor is None
+    fake_network.add("192.0.2.10")
+    sid = create(client, "192.0.2.10 core", name="Temp")
+    assert svc._executor is not None
+    client.post(f"/api/m/ping/sessions/{sid}/close", json={})
+    assert svc._executor is None
+    sid2 = create(client, "192.0.2.10 core", name="Temp2")
+    assert svc._executor is not None
+    client.request("DELETE", f"/api/m/ping/sessions/{sid2}", json={})
+    assert svc._executor is None

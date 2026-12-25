@@ -3,6 +3,7 @@
 import json
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 
 from netdeck.brand import brand, save_brand
 
@@ -148,7 +149,7 @@ def export(
     else:
         report = checked(plan)
     if print_view:
-        return sections(plan, report, appendix)
+        return JSONResponse(sections(plan, report, appendix))
     return Response(
         workbook(plan, report),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

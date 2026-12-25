@@ -1,9 +1,10 @@
 """Parse pasted forwarding tables without contacting a switch."""
 
+import hashlib
 import re
-from collections import defaultdict
+import threading
+from collections import OrderedDict, defaultdict
 from dataclasses import dataclass, field
-from ipaddress import IPv4Address
 from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field
@@ -35,7 +36,12 @@ KIND = re.compile(
     r"dot1x|mab|securestatic|securedynamic|sticky|cpu|router"
 )
 PORT = re.compile(r"[\w.:/-]{1,100}")
+IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+LLDP_NEIGHBOR = re.compile(r"(?i)\b(?:bridge|switch|router|core|uplink|B|R|BR)\b")
 SEPARATORS = str.maketrans("", "", ":.-")
+_PARSE_CACHE_MAX = 32
+_parse_cache: OrderedDict[tuple, Parsed] = OrderedDict()
+_parse_lock = threading.Lock()
 
 
 class Source(BaseModel):
@@ -173,7 +179,36 @@ def fields(fmt: str, line: str, m: re.Match, columns: tuple[int, int, int]) -> t
     return right[0], right[2], right[1]
 
 
+def _valid_ipv4(text: str) -> bool:
+    if not text.isascii():
+        return False
+    parts = text.split(".")
+    return len(parts) == 4 and all((len(p) == 1 or p[0] != "0") and int(p) <= 255 for p in parts)
+
+
 def parse(source: Source) -> Parsed:
+    key = (
+        source.format,
+        source.columns,
+        source.exclude_static,
+        hashlib.sha256(source.raw.encode()).digest(),
+        hashlib.sha256(source.arp.encode()).digest(),
+    )
+    with _parse_lock:
+        cached = _parse_cache.get(key)
+        if cached is not None:
+            _parse_cache.move_to_end(key)
+            return cached
+    result = _parse_uncached(source)
+    with _parse_lock:
+        _parse_cache[key] = result
+        _parse_cache.move_to_end(key)
+        if len(_parse_cache) > _PARSE_CACHE_MAX:
+            _parse_cache.popitem(last=False)
+    return result
+
+
+def _parse_uncached(source: Source) -> Parsed:
     fmt = source.format if source.format != "auto" else detect(source.raw)
     result = Parsed(fmt)
     seen = set()
@@ -238,16 +273,18 @@ def parse(source: Source) -> Parsed:
     if count is not None and count != parsed:
         result.problems.append(f"Ausgabe unvollständig · {parsed} von {count} Zeilen erkannt")
     for i, line in enumerate(source.arp.splitlines(), 1):
-        if not line.strip() or "address" in line.lower() and not MAC.search(line):
+        if not line.strip():
             continue
         m = MAC.search(line)
-        ip = re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", line)
-        if m and ip:
-            try:
-                result.ips[normalize(m[0])].add(str(IPv4Address(ip[0])))
+        if not m:
+            if "address" in line.lower():
                 continue
-            except ValueError:
-                pass
+            result.warnings.append(f"ARP-Zeile {i} · nicht erkannt")
+            continue
+        ip = IPV4.search(line)
+        if ip and _valid_ipv4(ip[0]):
+            result.ips[normalize(m[0])].add(ip[0])
+            continue
         result.warnings.append(f"ARP-Zeile {i} · nicht erkannt")
     return result
 
@@ -261,7 +298,7 @@ def preview(source: Source, peers: list[Source]) -> dict:
             ports[entry.port].append(entry)
     neighbors = set()
     for line in source.lldp.splitlines():
-        if re.search(r"(?i)\b(?:bridge|switch|router|core|uplink|B|R|BR)\b", line):
+        if LLDP_NEIGHBOR.search(line):
             neighbors.update(line.split())
     hints = []
     for port, entries in ports.items():
@@ -286,8 +323,9 @@ def preview(source: Source, peers: list[Source]) -> dict:
                 suggest=len(reasons) >= 2 or port in neighbors,
             )
         )
+    warnings = list(data.warnings)
     if source.lldp.strip() and not neighbors.intersection(ports):
-        data.warnings.append("LLDP · kein Netzwerkgerät einem lokalen Port zugeordnet")
+        warnings.append("LLDP · kein Netzwerkgerät einem lokalen Port zugeordnet")
     return dict(
         format=data.format,
         status=data.status,
@@ -295,6 +333,6 @@ def preview(source: Source, peers: list[Source]) -> dict:
         duplicates=data.duplicates,
         problems=data.problems,
         skipped=data.skipped,
-        warnings=data.warnings,
+        warnings=warnings,
         ports=sorted(hints, key=lambda h: (h["suggest"], h["macs"]), reverse=True),
     )

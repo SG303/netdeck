@@ -119,38 +119,62 @@ def add_task(
 
 ENTRY_COLUMNS = (
     "id, kind, title, type, customer, ticket, person, status, project, in_project, "
-    "starred, follow_up, date, revision, created, modified, body"
+    "starred, follow_up, date, revision, created, modified"
 )
 
 
-def overview(conn: sqlite3.Connection, closed: bool = False) -> dict:
+def overview(
+    conn: sqlite3.Connection,
+    closed: bool = False,
+    *,
+    include_headings: bool = True,
+    raw_lines: str = "all",
+) -> dict:
     """Entries, task rows in display order and project progress.
 
     A task note appears exactly once: at its first reference (earliest-created
     active or daily note, in line order), otherwise on its own (decision 11a).
     """
+    focus_only = raw_lines == "focus"
+    task_filter = "t.ref IS NULL AND NOT t.done AND t.starred" if focus_only else "t.ref IS NULL"
     entries = {
         r["id"]: dict(r)
         for r in conn.execute(
-            f"""SELECT {ENTRY_COLUMNS} FROM desk_entries
+            f"""SELECT {ENTRY_COLUMNS},
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM desk_tasks t WHERE t.entry = desk_entries.id AND {task_filter}
+                    ) OR (? AND instr(body, '#') > 0)
+                    THEN body ELSE ''
+                END AS body
+                FROM desk_entries
                 WHERE kind IN ('task', 'daily') OR status='active' OR ?
                 ORDER BY created, id""",
-            (int(closed),),
+            (int(include_headings), int(closed)),
         )
     }
-    bodies = {key: entry.pop("body").split("\n") for key, entry in entries.items()}
-    for key, entry in entries.items():
-        # Phases for "+ Task": the heading's line and text are its check (decision 26a).
-        entry["headings"] = [
-            {"line": i, "raw": bodies[key][i], "name": name}
-            for i, name in tasks.headings(bodies[key])
-        ]
-        entry["project"] = bool(entry["project"])
-        entry["starred"] = bool(entry["starred"])
     by_entry: dict[str, list[sqlite3.Row]] = defaultdict(list)
     for r in conn.execute("SELECT * FROM desk_tasks ORDER BY entry, position"):
         if r["entry"] in entries:
             by_entry[r["entry"]].append(r)
+
+    bodies: dict[str, list[str]] = {}
+    for key, entry in entries.items():
+        body = entry.pop("body")
+        has_heading = include_headings and "#" in body
+        needs_lines = has_heading or bool(body)
+        if needs_lines:
+            lines = body.split("\n")
+            bodies[key] = lines
+        if include_headings:
+            # Phases for "+ Task": the heading's line and text are its check (decision 26a).
+            entry["headings"] = (
+                [{"line": i, "raw": lines[i], "name": name} for i, name in tasks.headings(lines)]
+                if has_heading
+                else []
+            )
+        entry["project"] = bool(entry["project"])
+        entry["starred"] = bool(entry["starred"])
 
     def is_task(key: str | None) -> bool:
         return bool(key) and key in entries and entries[key]["kind"] == "task"
@@ -172,13 +196,15 @@ def overview(conn: sqlite3.Connection, closed: bool = False) -> dict:
         if entry["kind"] == "task":
             if key not in placed:
                 rows.append({"kind": "task", "entry": key, "task": key, "phase": "", "line": -1})
-            rows.extend(line_row(key, r, bodies[key]) for r in by_entry[key] if r["ref"] is None)
+            rows.extend(
+                line_row(key, r, bodies.get(key)) for r in by_entry[key] if r["ref"] is None
+            )
             continue
         counted: set[str] = set()
         phases: dict[str, list[int]] = {}
         for r in by_entry[key]:
             if r["ref"] is None:
-                rows.append(line_row(key, r, bodies[key]))
+                rows.append(line_row(key, r, bodies.get(key)))
                 done = bool(r["done"])
             elif is_task(r["ref"]) and r["ref"] not in counted:
                 counted.add(r["ref"])
@@ -207,12 +233,12 @@ def overview(conn: sqlite3.Connection, closed: bool = False) -> dict:
     return {"entries": list(entries.values()), "rows": rows, "progress": progress}
 
 
-def line_row(entry: str, r: sqlite3.Row, lines: list[str]) -> dict:
+def line_row(entry: str, r: sqlite3.Row, lines: list[str] | None) -> dict:
     return {
         "kind": "line",
         "entry": entry,
         "line": r["line"],
-        "raw": lines[r["line"]],
+        "raw": lines[r["line"]] if lines is not None else "",
         "text": r["text"],
         "done": bool(r["done"]),
         "starred": bool(r["starred"]),

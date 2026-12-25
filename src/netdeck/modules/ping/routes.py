@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Annotated, Literal
 
@@ -121,19 +122,23 @@ def _session_row(svc: PingService, session_id: int) -> dict:
 
 
 def _load(svc: PingService, session_id: int):
-    session = _session_row(svc, session_id)
-    targets = [
-        dict(r)
-        for r in svc.core.db.query(
-            "SELECT * FROM ping_targets WHERE session_id = ? ORDER BY position", (session_id,)
-        )
-    ]
-    events = [
-        dict(r)
-        for r in svc.core.db.query(
-            "SELECT * FROM ping_events WHERE session_id = ? ORDER BY ts, id", (session_id,)
-        )
-    ]
+    with svc.core.db.read() as conn:
+        row = conn.execute("SELECT * FROM ping_sessions WHERE id = ?", (session_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Sitzung nicht gefunden.")
+        session = dict(row)
+        targets = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM ping_targets WHERE session_id = ? ORDER BY position", (session_id,)
+            )
+        ]
+        events = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM ping_events WHERE session_id = ? ORDER BY ts, id", (session_id,)
+            )
+        ]
     return session, targets, events, build_report(session, targets, events)
 
 
@@ -372,7 +377,7 @@ async def export(session_id: int, svc: Svc) -> Response:
     from netdeck.modules.ping.export import build_workbook  # loads openpyxl
 
     session, _, events, report = _load(svc, session_id)
-    data = build_workbook(session, report, events)
+    data = await asyncio.to_thread(build_workbook, session, report, events)
     with svc.core.db.write() as conn:
         conn.execute(
             "UPDATE ping_sessions SET exported_at = ? WHERE id = ?", (now_iso(), session_id)

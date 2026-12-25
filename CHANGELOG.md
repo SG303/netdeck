@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Ping Excel exports use streaming mode off the event loop so large sessions export
+  much faster without pausing monitoring; the ping worker pool is released when no
+  sessions are running.
+- Desk dashboard, tasks and note list skip unnecessary body scans and keep large
+  lists lighter in the browser.
+- MAC comparison caches parsed captures, shares Excel cell styles and uses the fast
+  JSON path for print previews.
+
 ## [0.12.0] - 2026-12-24
 
 ### Added

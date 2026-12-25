@@ -102,7 +102,6 @@ class PingService:
     # Lifecycle ------------------------------------------------------------------
 
     async def start(self) -> None:
-        self._executor = ThreadPoolExecutor(ICMP_THREADS, thread_name_prefix="icmp")
         now = now_iso()
         rows = self.core.db.query(
             "SELECT id, heartbeat_at FROM ping_sessions WHERE status != 'closed'"
@@ -123,6 +122,16 @@ class PingService:
         self._last_tick = time.time()
         self._supervisor = asyncio.create_task(self._supervise(), name="ping-supervisor")
 
+    def _ensure_executor(self) -> ThreadPoolExecutor:
+        if self._executor is None:
+            self._executor = ThreadPoolExecutor(ICMP_THREADS, thread_name_prefix="icmp")
+        return self._executor
+
+    def _release_executor(self) -> None:
+        if self._executor is not None:
+            self._executor.shutdown(wait=False, cancel_futures=True)
+            self._executor = None
+
     async def stop(self) -> None:
         if self._supervisor:
             self._supervisor.cancel()
@@ -130,8 +139,7 @@ class PingService:
             await self._cancel(runner)
         self._write_heartbeats()
         self.runners.clear()
-        if self._executor:
-            self._executor.shutdown(wait=False, cancel_futures=True)
+        self._release_executor()
 
     async def _cancel(self, runner: SessionRunner) -> None:
         if runner.task:
@@ -149,6 +157,7 @@ class PingService:
             timeout_s=session["timeout_ms"] / 1000,
             has_baseline=session["baseline_at"] is not None,
         )
+        self._ensure_executor()
         self.runners[session_id] = runner
         self.load_targets(runner)
         runner.task = asyncio.create_task(self._run(runner), name=f"ping-session-{session_id}")
@@ -179,6 +188,8 @@ class PingService:
         runner = self.runners.pop(session_id, None)
         if runner:
             await self._cancel(runner)
+        if not self.runners:
+            self._release_executor()
 
     # Supervisor: heartbeats and gap detection --------------------------------------
 
@@ -266,7 +277,9 @@ class PingService:
         if target.port:
             return await self._tcp_probe(target.ip, target.port, runner.timeout_s)
         loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(self._executor, self._probe, target.ip, runner.timeout_s)
+        return await loop.run_in_executor(
+            self._ensure_executor(), self._probe, target.ip, runner.timeout_s
+        )
 
     async def _resolve(self, runner: SessionRunner, target: TargetRuntime) -> None:
         if target.ip and time.monotonic() - target.resolved_at < RESOLVE_EVERY_S:

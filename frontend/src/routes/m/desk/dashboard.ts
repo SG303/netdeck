@@ -28,7 +28,9 @@ export interface Dashboard {
 export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, receive: (data: T) => void) {
 	onMount(() => {
 		let sequence = 0;
+		let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 		async function load() {
+			clearTimeout(reloadTimer);
 			const mine = ++sequence;
 			try {
 				const data = await api.get<T>(`/api/m/desk/dashboard?summary=${summary}`);
@@ -45,9 +47,13 @@ export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, r
 			midnight = setTimeout(refreshDay, next.getTime() - Date.now());
 		}
 		refreshDay();
-		const off = subscribe(['desk.changed'], () => void load());
+		const off = subscribe(['desk.changed'], () => {
+			clearTimeout(reloadTimer);
+			reloadTimer = setTimeout(() => void load(), 120);
+		});
 		const reconnect = onReconnect(() => void load());
 		return () => {
+			clearTimeout(reloadTimer);
 			off();
 			reconnect();
 			clearTimeout(midnight);
