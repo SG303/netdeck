@@ -344,12 +344,8 @@ def test_dashboard(client, monkeypatch):
     )
     client.put("/api/m/desk/daily/2026-12-03", json={"body": "- [ ] Log ⭐"})
     with client.app.state.core.db.read() as conn:
-        assert not dashboard.snapshot(conn, date(2026, 12, 16))["stale"]
         data = dashboard.snapshot(conn, date(2026, 12, 17))
         assert dashboard.snapshot(conn, date(2026, 12, 17), True) == data["counts"]
     assert data["counts"] == {"pending": 4, "focus": 2, "due": 1}
-    assert {i["text"] for i in data["focus"]} == {"Log", "Due"}
-    assert [i["title"] for i in data["waiting"]] == ["Due", "Later", "Undated"]
     assert data["projects"][0]["phases"] == [{"name": "Test", "done": 1, "total": 2}]
-    assert {i["title"] for i in data["stale"]} == {"Project", "Due", "Undated"}
     assert len(data["recent"]) == 5

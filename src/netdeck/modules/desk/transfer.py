@@ -329,7 +329,7 @@ def commit(core: Core, root: Path) -> int:
                         f"VALUES ({','.join(':' + k for k in COLUMNS)})",
                         entry,
                     )
-                    store.reindex(conn, entry["id"], entry, stamp)
+                    store.reindex(conn, entry["id"], entry, stamp, store.first_day(entry))
                     count += 1
         except BaseException:
             for path in created:

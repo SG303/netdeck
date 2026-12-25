@@ -61,11 +61,18 @@ personal data; English for everything in the repo; talk to me in German.
   the only parser of checkbox lines (the frontend never parses tasks);
   `desk/board.py` holds line patches (checked against the exact line text),
   promotion, "+ Task" and the placement of task notes for the Tasks view.
+  `desk/lines.py` removes, moves and restores a line with its nested lines; the
+  answer carries what the undo needs.
+  `group()` in `desk/board.py` is the only rule for the section of a task (due,
+  focus, planned, stale, open, done); the UI and the agent tools read it from
+  the rows. A line's date is the suffix `⏳ YYYY-MM-DD`; `desk_tasks.since` is the
+  day its text last changed and survives every reindex of the same text.
   Keep date-bound saves and clears in `desk/daily.py` and the dashboard and
   Start counts in `desk/dashboard.py`. The daily editor shares `NoteEditor`
   with ordinary notes. Desk opens the dashboard, with notes at `/m/desk/notes`.
-  `TaskView` is shared by `/m/desk/tasks` and the right dashboard column. There
-  it saves the open daily note before changing one of its lines and hands the
+  `TaskView` is shared by `/m/desk/tasks` and the right dashboard column, whose
+  overview is `TaskSections`. `TaskMenu` is the one menu for tasks. In the dashboard
+  the view saves the open daily note before changing one of its lines and hands the
   stored line to its editor.
   Keep ZIP validation and temporary previews in `desk/transfer.py`, Markdown
   conversion in `desk/markdown.py` and the copyable guide in `docs/desk-format.md`.

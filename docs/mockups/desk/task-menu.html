@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks direkt im Dashboard – Desk · netdeck</title>
+<style>
+:root {
+  color-scheme:dark;
+  --chrome:#101113; --surface:#17181b; --raised:#1d1e22; --hover:#202126;
+  --line:rgb(255 255 255/.075); --edge:rgb(255 255 255/.13);
+  --t1:#e8e9ec; --t2:#a3a6b0; --t3:#868a96; --down:#ef756e;
+  --warn:#e0a643; --accent:#6c8cf5; --on-accent:#fff; --shadow:0 10px 28px rgb(0 0 0/.45);
+}
+@media (prefers-color-scheme:light) {
+  :root:not([data-theme=dark]) {
+    color-scheme:light;
+    --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+    --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+    --t1:#1a1c21; --t2:#5d616b; --t3:#70747f; --down:#c03a35;
+    --warn:#a25805; --accent:#4166e0; --shadow:0 10px 28px rgb(15 20 30/.14);
+  }
+}
+:root[data-theme=light] {
+  color-scheme:light;
+  --chrome:#f4f5f7; --surface:#fff; --raised:#f7f8f9; --hover:#f1f2f4;
+  --line:rgb(15 20 30/.08); --edge:rgb(15 20 30/.14);
+  --t1:#1a1c21; --t2:#5d616b; --t3:#70747f; --down:#c03a35;
+  --warn:#a25805; --accent:#4166e0; --shadow:0 10px 28px rgb(15 20 30/.14);
+}
+* {box-sizing:border-box; margin:0}
+body {height:900px; min-width:1051px; display:grid; grid-template-columns:224px minmax(0,1fr);
+  background:var(--chrome); color:var(--t1); font:400 13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum"; -webkit-font-smoothing:antialiased}
+button,input {font:inherit; color:inherit}
+button {background:none; border:0; padding:0; cursor:pointer; text-align:left}
+:focus-visible {outline:2px solid var(--accent); outline-offset:1px; border-radius:6px}
+.i {width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+
+/* Shell, unchanged */
+aside {padding:10px 8px 12px 10px; display:flex; flex-direction:column; gap:1px}
+aside b {height:36px; padding:8px; font-weight:600; margin-bottom:10px}
+aside span {height:30px; padding:0 8px; display:flex; align-items:center; gap:10px; color:var(--t2); font-weight:500; border-radius:6px}
+aside .on {background:var(--raised); color:var(--t1)}
+main {margin:8px 8px 8px 0; border:1px solid var(--line); border-radius:8px; background:var(--surface);
+  display:flex; flex-direction:column; min-width:0; overflow:hidden}
+header {height:46px; flex:none; display:flex; align-items:center; gap:8px; padding:0 12px 0 20px; border-bottom:1px solid var(--line)}
+nav {display:flex; gap:4px; margin:0 auto 0 14px}
+nav span {height:45px; display:flex; align-items:center; padding:0 8px; color:var(--t2)}
+nav .on {color:var(--t1); box-shadow:inset 0 -2px var(--accent)}
+.btn {height:28px; display:inline-flex; align-items:center; gap:6px; padding:0 10px; border-radius:6px; color:var(--t2);
+  font-weight:500; font-size:12.5px; white-space:nowrap; border:1px solid transparent}
+.btn:hover {background:var(--hover)}
+.btn.out {border-color:var(--edge); color:var(--t1)}
+.btn.sel {background:var(--raised); color:var(--t1)}
+.btn.sq {width:28px; padding:0; justify-content:center; flex:none}
+.btn.active {background:color-mix(in srgb,var(--accent) 12%,transparent); color:var(--accent)}
+.kbd {font-size:11px; font-weight:400; color:var(--t3); border:1px solid var(--edge); border-radius:4px; padding:0 4px; line-height:16px}
+.split {flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+
+/* Daily note */
+.daily {padding:14px 32px; overflow:auto}
+h1 {font-size:22px; font-weight:600; letter-spacing:-.025em; margin-bottom:20px}
+h1 span {font-weight:400; color:var(--t3)}
+.daily h2 {font-size:15px; font-weight:600; margin:20px 0 4px}
+.daily p,.md {font-size:14px; line-height:1.75}
+.md {display:flex; align-items:center; gap:9px}
+.md.done span:first-of-type {color:var(--t3); text-decoration:line-through}
+.stamp {display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--t2); background:var(--raised);
+  border:1px solid var(--line); border-radius:5px; padding:0 6px; line-height:20px; white-space:nowrap}
+.stamp .i {width:12px; height:12px}
+
+/* Right column */
+.rail {position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; border-left:1px solid var(--line);
+  background:color-mix(in srgb,var(--chrome) 30%,var(--surface))}
+.views {display:flex; align-items:center; gap:4px; padding:8px 14px; border-bottom:1px solid var(--line); flex:none}
+.views .gap {margin-left:auto}
+.n {color:var(--t3); font-size:12px; font-weight:400}
+.lists {flex:1; overflow:auto; padding:4px 18px 24px}
+section {border-top:1px solid var(--line); padding-bottom:10px}
+section:first-child {border:0}
+.heading {width:100%; min-height:44px; display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px; padding:0 6px}
+.heading .i {width:14px; height:14px; color:var(--t3)}
+.heading:hover {color:var(--accent)}
+.heading .why {margin-left:auto; font-weight:400; font-size:12px; color:var(--t3)}
+.task {display:grid; grid-template-columns:14px minmax(0,1fr) auto 24px 28px; align-items:center; column-gap:11px;
+  min-height:48px; padding:5px 2px 5px 6px; border-radius:6px}
+.task:hover,.task.open {background:var(--hover)}
+.task.open {box-shadow:inset 0 0 0 1px var(--edge)}
+.task .words {min-width:0}
+.task .text {display:block; width:100%; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.task .text:hover {text-decoration:underline; text-decoration-color:var(--t3); text-underline-offset:3px}
+.task .where {display:flex; align-items:center; gap:5px; margin-top:1px; font-size:12px; color:var(--t3); overflow:hidden; white-space:nowrap}
+.task .where span {overflow:hidden; text-overflow:ellipsis}
+.task .where .i {width:12px; height:12px}
+.task .when {display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--t2); white-space:nowrap}
+.task .when .i {width:13px; height:13px}
+.task .when.due {color:var(--warn)}
+.task .dots {color:var(--t3)}
+.task.done .text {color:var(--t3); text-decoration:line-through}
+.task input[type=text] {width:100%; height:28px; padding:0 8px; margin:0 0 0 -9px; font-size:13.5px; background:var(--surface);
+  border:1px solid var(--accent); border-radius:6px; outline:none}
+.tick {appearance:none; width:14px; height:14px; margin:0; flex:none; display:grid; place-content:center; border:1px solid var(--t3); border-radius:4px; cursor:pointer}
+.tick:hover {border-color:var(--accent)}
+.tick:checked {background:var(--accent); border-color:var(--accent)}
+.tick:checked::before {content:""; width:8px; height:8px; background:var(--on-accent); clip-path:polygon(14% 44%,0 60%,40% 96%,100% 22%,85% 8%,39% 66%)}
+.star {width:24px; font-size:16px; line-height:1; text-align:center; color:var(--t3)}
+.star:hover,.star.on {color:var(--warn)}
+.empty {padding:2px 6px 8px; font-size:12px; color:var(--t2)}
+.hidden-line {width:100%; display:flex; align-items:center; gap:8px; padding:12px 6px; border-top:1px solid var(--line); color:var(--t2); font-size:12.5px}
+.hidden-line:hover {color:var(--accent)}
+.group {padding:14px 6px 4px; font-size:12px; color:var(--t2); font-weight:500}
+
+/* Menu */
+.pop {position:fixed; z-index:20; width:264px; max-height:calc(100% - 16px); overflow:auto; background:var(--raised); border:1px solid var(--edge);
+  border-radius:8px; padding:4px; box-shadow:var(--shadow)}
+.pop button.it {width:100%; min-height:29px; display:flex; align-items:center; gap:9px; padding:0 8px; border-radius:5px; white-space:nowrap}
+.pop button.it:hover,.pop button.it:focus-visible {background:color-mix(in srgb,var(--accent) 14%,transparent); outline:none}
+.pop .it .i {width:15px; height:15px; color:var(--t3)}
+.pop .it.off .i {visibility:hidden}
+.pop .it.on .i {color:var(--accent)}
+.pop .it small {margin-left:auto; font-size:12px; color:var(--t3)}
+.pop .bad,.pop .bad .i {color:var(--down)}
+.pop hr {border:0; border-top:1px solid var(--line); margin:4px -4px}
+.pop .label {padding:5px 8px 3px; font-size:12px; color:var(--t3)}
+.pop .find {width:100%; height:30px; padding:0 8px; margin:2px 0 4px; border:1px solid var(--edge); border-radius:6px; background:var(--surface); outline:none}
+.pop .find:focus {border-color:var(--accent)}
+.month {display:flex; align-items:center; padding:2px 2px 4px 8px; font-weight:600}
+.month .btn:first-of-type {margin-left:auto}
+.days {display:grid; grid-template-columns:repeat(7,1fr); gap:1px; padding:0 2px 4px}
+.days span,.days button {height:30px; display:grid; place-items:center; border-radius:6px; font-size:12.5px}
+.days span {color:var(--t3); font-size:11.5px; height:22px}
+.days button:hover {background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.days button:disabled {color:var(--t3); opacity:.5; cursor:default; background:none}
+.days .weekend {color:var(--t2)}
+.days .today {box-shadow:inset 0 0 0 1px var(--edge)}
+.days .chosen {background:var(--accent); color:var(--on-accent)}
+.toast {position:absolute; z-index:10; left:50%; bottom:18px; transform:translateX(-50%); display:flex; align-items:center; gap:14px; max-width:calc(100% - 28px);
+  padding:9px 14px; border:1px solid var(--edge); border-radius:8px; background:var(--raised); box-shadow:var(--shadow); white-space:nowrap}
+.toast button {color:var(--accent); font-weight:500}
+[hidden] {display:none!important}
+
+/* Narrow: only the part this mockup is about */
+@media (max-width:1050px) {
+  body {display:block; height:auto; min-width:0; background:none}
+  aside {display:none}
+  main {margin:0}
+  header .btn {display:none}
+  .split {display:flex; flex-direction:column}
+  .rail {border-left:0; min-height:660px}
+  .lists {padding-inline:8px; overflow:visible}
+  .daily {order:2; border-top:1px solid var(--line); padding:18px 16px}
+  .toast {bottom:auto; top:56px}
+}
+@media (max-width:480px) {
+  .task {column-gap:8px}
+  .heading .why {display:none}
+}
+</style>
+</head>
+<body>
+<aside><b>netdeck</b><span>Start</span><span class="on">Desk</span><span>Ping-Monitor</span><span>Bandbreitenrechner</span><span>MAC-Abgleich</span><span>Bestandesaufnahme</span></aside>
+<main>
+  <header>
+    <strong>Desk</strong>
+    <nav><span class="on">Dashboard</span><span>Notizen</span><span>Tasks</span></nav>
+    <span class="btn out">Neue Notiz <span class="kbd">Alt+N</span></span>
+    <span class="btn out">Neuer Task <span class="kbd">Alt+T</span></span>
+  </header>
+  <div class="split">
+    <div class="daily" id="daily"></div>
+    <div class="rail">
+      <div class="views">
+        <button class="btn" id="tab-over">Übersicht</button>
+        <button class="btn" id="tab-all">Alle Tasks <span class="n" id="total"></span></button>
+        <button class="btn sq gap" id="show" title="Einblenden" aria-label="Einblenden" aria-haspopup="menu"></button>
+      </div>
+      <div class="lists" id="lists"></div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+  </div>
+</main>
+<div class="pop" id="menu" role="menu" hidden></div>
+
+<script>
+// Interactive mockup with synthetic data. "Today" is fixed; changes are lost on reload.
+const ICON = {
+  check:'<path d="m5 12 5 5 9-10"/>', clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  down:'<path d="m6 9 6 6 6-6"/>', right:'<path d="m9 6 6 6-6 6"/>', left:'<path d="m15 6-6 6 6 6"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  calendar:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>', edit:'<path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/>',
+  move:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h6m-2-2 2 2-2 2"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  open:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  note:'<path d="M5 3h9l5 5v13H5zM14 3v5h5M9 13h6M9 17h4"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  settings:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
+};
+const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = (id) => document.getElementById(id);
+
+const TODAY = new Date(2026, 11, 17);
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parse = (s) => new Date(s + 'T00:00');
+const plus = (n, from = TODAY) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + n);
+const today = iso(TODAY);
+const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const MONTH = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const short = (s) => { const d = parse(s); return `${DAY[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+const days = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+function workdays(n) { let d = TODAY; while (n) { d = plus(1, d); if (d.getDay() % 6) n--; } return d; }
+
+const DAILY = 'Tagesnotiz Do 17.12.';
+let id = 0;
+const T = (text, customer, host, touched, extra = {}) => ({ id: ++id, text, customer, host, touched, date: '', star: false, done: false, note: false, ...extra });
+let tasks = [
+  T('Liefertermin der Switches nachfragen', 'KNT', '', '2026-12-11', { date: '2026-12-16', note: true }),
+  T('Rückmeldung zum Wartungsfenster einholen', 'BLU', 'WLAN Lager', '2026-12-14', { date: today }),
+  T('Uplink auf sw-core-01 umstecken', 'KNT', 'Core-Ablösung · Umbau', '2026-12-15', { star: true }),
+  T('Testplan für VLAN 40 schreiben', 'KNT', 'Core-Ablösung · Abnahme', '2026-12-16', { star: true, date: '2026-12-21' }),
+  T('Alte Patchkabel in Rack 3 entfernen', 'KNT', 'Core-Ablösung · Nacharbeit', '2026-11-17'),
+  T('Lizenzen im Portal prüfen', '', 'Tagesnotiz Di 24.11.', '2026-11-24'),
+  T('Halterungen für die APs bestellen', 'BLU', 'WLAN Lager', '2026-12-01'),
+  T('Messwerte ins Ticket übertragen', '', DAILY, today, { done: true }),
+  T('Fotos vom Gang C ablegen', '', DAILY, today),
+  T('AP-Standort beim Tor mit dem Betrieb klären', '', DAILY, today),
+  T('Portbelegung im Rack 2 dokumentieren', 'KNT', 'Core-Ablösung · Vorbereitung', '2026-12-10'),
+  T('Konfiguration vor dem Umbau sichern', 'KNT', 'Core-Ablösung · Vorbereitung', '2026-12-15'),
+  T('Zugang zum Serverraum anmelden', 'KNT', 'Core-Ablösung · Vorbereitung', '2026-12-14'),
+  T('Kanalplan mit Nachbarnetzen abgleichen', 'BLU', 'WLAN Lager', '2026-12-09'),
+  T('Abnahmeprotokoll vorbereiten', 'BLU', 'WLAN Lager', '2026-12-07', { date: '2027-01-11' }),
+  T('Alten Core-Switch ausbuchen', 'KNT', 'Core-Ablösung · Nacharbeit', '2026-12-08', { date: '2027-01-04' }),
+  T('Offerte für USV nachfassen', 'BLU', '', '2026-12-15', { date: '2026-12-22', note: true })
+];
+const TARGETS = [
+  { name: 'Heutige Tagesnotiz', customer: '', host: DAILY },
+  { name: 'Core-Ablösung', customer: 'KNT', host: 'Core-Ablösung' },
+  { name: 'WLAN Lager', customer: 'BLU', host: 'WLAN Lager' },
+  { name: 'Ersatz der Firewall', customer: 'BLU', host: 'Ersatz der Firewall' },
+  { name: 'Ideen fürs Labor', customer: '', host: 'Ideen fürs Labor' }
+];
+const RECENT = [['Core-Ablösung', 'KNT', '14:12'], ['WLAN Lager', 'BLU', '11:40'], ['Ersatz der Firewall', 'BLU', 'Gestern']];
+
+let view = 'over', planned = false, finished = false, recent = false, editing = 0, menuTask = null;
+const folded = { 'Weitere offene': true };
+
+// The one rule that decides where a task shows up. Each task appears exactly once.
+function place(t) {
+  if (t.done) return 'done';
+  if (t.date && t.date <= today) return 'Fällig';
+  if (t.star) return 'Fokus';
+  if (t.date) return 'Geplant';
+  return days(t.touched, today) >= 14 ? 'Liegengeblieben' : 'Weitere offene';
+}
+
+function row(t) {
+  const p = place(t), age = days(t.touched, today);
+  let when = '';
+  if (p === 'Fällig') {
+    const late = days(t.date, today);
+    when = `<span class="when due">${icon('clock')}${late === 0 ? 'Heute' : late === 1 ? 'Seit gestern' : `Seit ${short(t.date)}`}</span>`;
+  } else if (t.date && !t.done) when = `<span class="when" title="Wieder zeigen">${icon('clock')}${short(t.date)}</span>`;
+  else if (p === 'Liegengeblieben') when = `<span class="when">${age} Tage</span>`;
+  const where = [view === 'over' && t.customer, t.host || (t.note ? 'Task-Notiz' : '')].filter(Boolean).join(' · ');
+  const words = editing === t.id
+    ? `<input type="text" id="edit" value="${esc(t.text)}" aria-label="Text bearbeiten">`
+    : `<button class="text" data-act="open" title="In der Notiz öffnen">${esc(t.text)}</button><div class="where">${t.note ? icon('note') : ''}<span>${esc(where)}</span></div>`;
+  return `<div class="task${t.done ? ' done' : ''}${menuTask === t ? ' open' : ''}" data-id="${t.id}">
+    <input type="checkbox" class="tick" data-act="done" ${t.done ? 'checked' : ''} aria-label="Erledigt: ${esc(t.text)}">
+    <div class="words">${words}</div>${when || '<span></span>'}
+    <button class="star${t.star ? ' on' : ''}" data-act="star" aria-pressed="${t.star}" aria-label="Fokus: ${esc(t.text)}">${t.star ? '★' : '☆'}</button>
+    <button class="btn sq dots" data-act="menu" aria-haspopup="menu" aria-label="Aktionen: ${esc(t.text)}">${icon('more')}</button>
+  </div>`;
+}
+
+function section(name, list, why, empty) {
+  return `<section><button class="heading" data-fold="${name}" aria-expanded="${!folded[name]}">${icon(folded[name] ? 'right' : 'down')}${name} <span class="n">${list.length}</span>${why ? `<span class="why">${why}</span>` : ''}</button>
+    ${folded[name] ? '' : list.map(row).join('') || `<p class="empty">${empty}</p>`}</section>`;
+}
+
+function render() {
+  const at = (name) => tasks.filter((t) => place(t) === name);
+  const byDate = (a, b) => a.date.localeCompare(b.date);
+  const hidden = at('Geplant').sort(byDate);
+  $('tab-over').classList.toggle('sel', view === 'over');
+  $('tab-all').classList.toggle('sel', view === 'all');
+  $('total').textContent = tasks.filter((t) => !t.done).length;
+  $('show').classList.toggle('active', planned || finished || recent);
+  $('show').innerHTML = icon('settings');
+  let html;
+  if (view === 'over') {
+    html = section('Fällig', at('Fällig').sort(byDate), '', 'Heute ist nichts fällig.')
+      + section('Fokus', at('Fokus'), '', 'Mit dem Stern bleibt ein Task immer hier sichtbar.')
+      + (at('Liegengeblieben').length ? section('Liegengeblieben', at('Liegengeblieben').sort((a, b) => a.touched.localeCompare(b.touched)), 'seit 14 Tagen oder länger offen') : '')
+      + section('Weitere offene', at('Weitere offene'), '', 'Keine weiteren offenen Tasks.')
+      + (planned ? section('Geplant', hidden, 'erscheinen am Stichtag von selbst', 'Keine geplanten Tasks.') : '')
+      + (finished ? section('Erledigt', at('done'), '', 'Noch nichts erledigt.') : '')
+      + (recent ? `<section><button class="heading" data-fold="Zuletzt bearbeitet">${icon(folded['Zuletzt bearbeitet'] ? 'right' : 'down')}Zuletzt bearbeitet <span class="n">${RECENT.length}</span></button>${folded['Zuletzt bearbeitet'] ? '' : RECENT.map(([n, c, w]) => `<div class="task"><span class="i">${icon('note')}</span><span class="text">${n} <span class="n">${c}</span></span><span class="when">${w}</span></div>`).join('')}</section>` : '');
+  } else {
+    const list = tasks.filter((t) => (planned || place(t) !== 'Geplant') && (finished || !t.done));
+    const groups = [...new Set(list.map((t) => t.customer))].sort((a, b) => !a - !b || a.localeCompare(b));
+    html = groups.map((c) => `<div class="group">${c || 'Ohne Kunde'}</div>${list.filter((t) => t.customer === c).map(row).join('')}`).join('');
+  }
+  if (!planned && hidden.length) html += `<button class="hidden-line" data-planned>${icon('clock')}${hidden.length} ${hidden.length === 1 ? 'geplanter Task' : 'geplante Tasks'} ausgeblendet, nächster am ${short(hidden[0].date)}</button>`;
+  $('lists').innerHTML = html;
+  $('daily').innerHTML = `<h1>Donnerstag, 17. Dezember <span>2026</span></h1>
+    <h2>08:15 KNT, Übergabe vom Betrieb</h2><p>Beide Uplinks sind seit 06:40 stabil.</p>${md(0)}
+    <h2>10:30 BLU, Rundgang im Lager</h2><p>Ab Regal 12 bricht der Empfang ab.</p>${md(1)}`;
+  const input = $('edit');
+  if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+}
+
+// The daily note shows the same lines, including the date written into them.
+function md(part) {
+  return tasks.filter((t) => t.host === DAILY && (t.id === 8 ? 0 : 1) === part).map((t) =>
+    `<div class="md${t.done ? ' done' : ''}" data-id="${t.id}"><input type="checkbox" class="tick" data-act="done" ${t.done ? 'checked' : ''} aria-label="Erledigt: ${esc(t.text)}"><span>${esc(t.text)}</span>${t.date ? `<span class="stamp" title="Steht in der Notiz als ⏳ ${t.date}">${icon('clock')}${short(t.date)}</span>` : ''}${t.star ? '<span>⭐</span>' : ''}</div>`).join('');
+}
+
+let timer;
+function change(message, action) {
+  const before = tasks.map((t) => ({ ...t }));
+  closeMenu(); action(); render();
+  if (!message) return;
+  clearTimeout(timer);
+  $('toast').innerHTML = `<span>${esc(message)}</span><button>Rückgängig</button>`;
+  $('toast').hidden = false;
+  $('toast').querySelector('button').onclick = () => { tasks = before; $('toast').hidden = true; render(); };
+  timer = setTimeout(() => ($('toast').hidden = true), 7000);
+}
+const find = (t) => tasks.find((x) => x.id === t.id);
+const done = (t) => change(t.done ? 'Wieder offen' : 'Erledigt', () => { find(t).done = !t.done; });
+const star = (t) => change('', () => { find(t).star = !t.star; });
+const setDate = (t, date) => change(
+  !date ? 'Datum entfernt' : date <= today ? 'Heute fällig' : t.star ? `Fällig am ${short(date)}, bleibt im Fokus sichtbar` : `Erscheint wieder am ${short(date)}`,
+  () => { Object.assign(find(t), { date, touched: today }); });
+
+// Menu -------------------------------------------------------------------------
+const item = (ic, label, act, extra = '', cls = '') => `<button class="it ${cls}" role="menuitem" data-do="${act}">${icon(ic)}${label}${extra ? `<small>${extra}</small>` : ''}</button>`;
+let anchor = { x: 0, y: 0 };
+let origin = null;
+
+function put(html) {
+  const m = $('menu');
+  m.innerHTML = html; m.hidden = false;
+  const w = document.documentElement.clientWidth, h = window.innerHeight;
+  m.style.left = Math.max(8, Math.min(anchor.x, w - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(anchor.y, h - m.offsetHeight - 8)) + 'px';
+  (m.querySelector('.find') ?? m.querySelector('.it, .days button:not(:disabled)'))?.focus({ preventScroll: true });
+}
+function closeMenu() {
+  if ($('menu').hidden) return;
+  $('menu').hidden = true;
+  menuTask = null;
+  document.querySelector('.task.open')?.classList.remove('open');
+}
+function openMenu(t, x, y) {
+  closeMenu(); anchor = { x, y }; menuTask = t;
+  origin = t.id;
+  document.querySelector(`#lists [data-id="${t.id}"]`)?.classList.add('open');
+  mainMenu();
+}
+function mainMenu() {
+  const t = menuTask;
+  const monday = plus((8 - TODAY.getDay()) % 7 || 7);
+  const quick = [['Morgen', plus(1)], ['Nächsten Montag', monday], ['In 3 Arbeitstagen', workdays(3)], ['In 2 Wochen', plus(14)]]
+    .sort((a, b) => a[1] - b[1]);
+  put(item('check', t.done ? 'Wieder öffnen' : 'Erledigt', 'done') + item('star', t.star ? 'Aus dem Fokus nehmen' : 'In den Fokus', 'star')
+    + '<hr><div class="label">Wieder zeigen</div>'
+    + quick.map(([label, d]) => item('clock', label, 'date:' + iso(d), short(iso(d)))).join('')
+    + item('calendar', 'Datum wählen …', 'calendar')
+    + (t.date ? item('x', 'Datum entfernen', 'date:', short(t.date)) : '')
+    + '<hr>' + item('edit', 'Text bearbeiten', 'edit')
+    + (t.note ? '' : item('move', 'Verschieben nach …', 'move'))
+    + item('copy', 'Kopieren', 'copy') + item('open', 'In der Notiz öffnen', 'open')
+    + (t.note ? '' : item('note', 'Als Task-Notiz anlegen', 'promote'))
+    + '<hr>' + item('trash', t.note ? 'Task-Notiz löschen …' : 'Löschen', 'delete', '', 'bad'));
+}
+let shown;
+function calendar(offset = 0) {
+  const chosen = menuTask.date;
+  shown = offset ? new Date(shown.getFullYear(), shown.getMonth() + offset, 1) : parse(chosen && chosen > today ? chosen : today);
+  const first = new Date(shown.getFullYear(), shown.getMonth(), 1);
+  const count = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+  let cells = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => `<span>${d}</span>`).join('') + '<i></i>'.repeat((first.getDay() + 6) % 7);
+  for (let n = 1; n <= count; n++) {
+    const d = new Date(first.getFullYear(), first.getMonth(), n), key = iso(d);
+    cells += `<button data-do="date:${key}" ${key < today ? 'disabled' : ''} class="${[d.getDay() % 6 ? '' : 'weekend', key === today && 'today', key === chosen && 'chosen'].filter(Boolean).join(' ')}">${n}</button>`;
+  }
+  put(item('left', 'Zurück', 'back') + `<hr><div class="month">${MONTH[first.getMonth()]} ${first.getFullYear()}<button class="btn sq" data-do="prev" aria-label="Vorheriger Monat">${icon('left')}</button><button class="btn sq" data-do="next" aria-label="Nächster Monat">${icon('right')}</button></div><div class="days">${cells}</div>`);
+}
+const targets = (q = '') => TARGETS.filter((x) => (x.name + x.customer).toLowerCase().includes(q.toLowerCase()) && !menuTask.host.startsWith(x.host))
+  .map((x) => item('note', esc(x.name), 'to:' + TARGETS.indexOf(x), x.customer)).join('') || '<div class="label">Keine Notiz gefunden</div>';
+function showMenu() {
+  put('<div class="label">Einblenden</div>' + [['planned', 'Geplante Tasks', planned], ['finished', 'Erledigte Tasks', finished], ['recent', 'Zuletzt bearbeitet', recent]]
+    .map(([key, label, on]) => `<button class="it ${on ? 'on' : 'off'}" role="menuitemcheckbox" aria-checked="${on}" data-do="show:${key}">${icon('check')}${label}</button>`).join(''));
+}
+
+$('menu').addEventListener('click', (e) => {
+  const [act, value] = (e.target.closest('[data-do]')?.dataset.do ?? '').split(':');
+  const t = menuTask;
+  if (act === 'show') {
+    if (value === 'planned') planned = !planned; else if (value === 'finished') finished = !finished; else recent = !recent;
+    render(); showMenu();
+  } else if (act === 'done') done(t);
+  else if (act === 'star') star(t);
+  else if (act === 'date') setDate(t, value);
+  else if (act === 'calendar') calendar();
+  else if (act === 'prev') calendar(-1);
+  else if (act === 'next') calendar(1);
+  else if (act === 'back') mainMenu();
+  else if (act === 'edit') { closeMenu(); editing = t.id; render(); }
+  else if (act === 'move') put(item('left', 'Zurück', 'back') + `<hr><input class="find" placeholder="Notiz oder Projekt suchen" aria-label="Notiz oder Projekt suchen"><div id="targets">${targets()}</div>`);
+  else if (act === 'to') { const to = TARGETS[value]; change(`Verschoben nach «${to.name}»`, () => Object.assign(find(t), { host: to.host, customer: to.customer, touched: today })); }
+  else if (act === 'copy') { closeMenu(); note('Kopiert'); }
+  else if (act === 'open') { closeMenu(); note('Öffnet die Notiz an dieser Stelle'); }
+  else if (act === 'promote') change('Task-Notiz angelegt', () => Object.assign(find(t), { note: true, host: '' }));
+  else if (act === 'delete' && t.note) put(`<div class="label" style="white-space:normal">Die Task-Notiz mit ihrem ganzen Inhalt löschen?</div>` + item('left', 'Abbrechen', 'back') + item('trash', 'Task-Notiz löschen', 'delete-note', '', 'bad'));
+  else if (act === 'delete' || act === 'delete-note') change('Gelöscht', () => { tasks = tasks.filter((x) => x.id !== t.id); });
+});
+$('menu').addEventListener('input', (e) => { $('targets').innerHTML = targets(e.target.value); });
+function note(text) {
+  clearTimeout(timer);
+  $('toast').innerHTML = `<span>${text}</span>`; $('toast').hidden = false;
+  timer = setTimeout(() => ($('toast').hidden = true), 2500);
+}
+
+// Rows ---------------------------------------------------------------------------
+const taskOf = (el) => tasks.find((t) => t.id === Number(el.closest('[data-id]')?.dataset.id));
+$('lists').addEventListener('contextmenu', (e) => {
+  const t = taskOf(e.target);
+  if (!t || e.target.id === 'edit') return;
+  e.preventDefault();
+  const box = e.target.getBoundingClientRect();
+  openMenu(t, e.clientX || box.left, e.clientY || box.bottom);
+});
+document.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  const t = act && taskOf(e.target);
+  if (t && act === 'done') done(t);
+  else if (t && act === 'star') star(t);
+  else if (t && act === 'open') note('Öffnet die Notiz an dieser Stelle');
+  else if (t && act === 'menu') { const b = e.target.closest('button').getBoundingClientRect(); openMenu(t, b.right - 264, b.bottom + 4); }
+  const fold = e.target.closest('[data-fold]')?.dataset.fold;
+  if (fold) { folded[fold] = !folded[fold]; render(); }
+  if (e.target.closest('[data-planned]')) { planned = true; render(); }
+});
+function finishEdit(save) {
+  const input = $('edit');
+  if (!input || !editing) return;
+  const t = tasks.find((x) => x.id === editing), text = input.value.trim();
+  editing = 0;
+  if (save && text && text !== t.text) change('Text geändert', () => { find(t).text = text; find(t).touched = today; });
+  else render();
+}
+$('lists').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'edit') return;
+  if (e.key === 'Enter') finishEdit(true);
+  if (e.key === 'Escape') finishEdit(false);
+});
+$('lists').addEventListener('focusout', (e) => { if (e.target.id === 'edit') setTimeout(() => finishEdit(true)); });
+$('show').onclick = () => { const b = $('show').getBoundingClientRect(); closeMenu(); anchor = { x: b.right - 264, y: b.bottom + 4 }; showMenu(); };
+$('tab-over').onclick = () => { view = 'over'; render(); };
+$('tab-all').onclick = () => { view = 'all'; render(); };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#menu')) closeMenu(); });
+document.addEventListener('keydown', (e) => {
+  if ($('menu').hidden) return;
+  if (e.key === 'Escape') { closeMenu(); document.querySelector(`#lists [data-id="${origin}"] .dots`)?.focus(); }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const all = [...$('menu').querySelectorAll('.it')], at = all.indexOf(document.activeElement);
+  if (!all.length) return;
+  e.preventDefault();
+  all[(at + (e.key === 'ArrowDown' ? 1 : all.length - (at < 0 ? 0 : 1))) % all.length].focus();
+});
+render();
+// ?menu opens the menu on load (for screenshots).
+if (window.OPEN_MENU || location.search === '?menu') {
+  const r = document.querySelectorAll('#lists .task')[4].getBoundingClientRect();
+  openMenu(tasks[4], r.left + 150, r.top + 20);
+}
+</script>
+</body>
+</html>

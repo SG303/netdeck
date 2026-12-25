@@ -17,6 +17,9 @@ interface UiState {
 	deskRail: number;
 	/** The right column shows all tasks instead of the overview. */
 	deskTasks: boolean;
+	/** Shown on request: tasks with a future date, and the recently edited notes. */
+	deskPlanned: boolean;
+	deskRecent: boolean;
 	theme: Theme;
 }
 
@@ -27,6 +30,8 @@ function load(): UiState {
 		detailsOpen: true,
 		deskRail: DESK_RAIL_DEFAULT,
 		deskTasks: false,
+		deskPlanned: false,
+		deskRecent: false,
 		theme: 'system'
 	};
 	try {

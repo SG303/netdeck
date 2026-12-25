@@ -33,22 +33,54 @@ export function addWorkingDays(from: Date, n: number): string {
 	return isoDay(d);
 }
 
-/** A follow-up is due when it is today or earlier (decision 12). */
-export function isDue(followUp: string | null, now: Date = new Date()): boolean {
-	return Boolean(followUp) && followUp! <= isoDay(now);
+const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+function parseDay(day: string): Date {
+	const [y, m, d] = day.split('-').map(Number);
+	return new Date(y, m - 1, d);
 }
 
-/** "Heute", "Gestern", "Morgen" or "22.12." for follow-up dates. */
-export function followUpLabel(followUp: string, now: Date = new Date()): string {
-	const [y, m, d] = followUp.split('-').map(Number);
-	const days = Math.round(
-		(new Date(y, m - 1, d).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
-			86_400_000
-	);
+/** "Mo 21.12." or "Mo 04.01.2027" for another year. */
+export function dayLabel(day: string, now: Date = new Date()): string {
+	const d = parseDay(day);
+	const year = d.getFullYear() === now.getFullYear() ? '' : d.getFullYear();
+	return `${WEEKDAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${year}`;
+}
+
+/** The date of a task: "Heute", "Seit gestern", "Seit Di 15.12.", "Morgen" or "Mo 21.12.". */
+export function dueLabel(day: string, now: Date = new Date()): string {
+	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const days = Math.round((parseDay(day).getTime() - today.getTime()) / 86_400_000);
 	if (days === 0) return 'Heute';
-	if (days === -1) return 'Gestern';
 	if (days === 1) return 'Morgen';
-	return `${pad(d)}.${pad(m)}.${y === now.getFullYear() ? '' : y}`;
+	if (days === -1) return 'Seit gestern';
+	return days < 0 ? `Seit ${dayLabel(day, now)}` : dayLabel(day, now);
+}
+
+/** Suggestions for the task menu by date; the first label wins when two fall on one day. */
+export function quickDates(now: Date = new Date()): { label: string; day: string }[] {
+	const plus = (n: number) => isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));
+	const all = [
+		{ label: 'Morgen', day: plus(1) },
+		{ label: 'Nächsten Montag', day: plus((8 - now.getDay()) % 7 || 7) },
+		{ label: 'In 3 Arbeitstagen', day: addWorkingDays(now, 3) },
+		{ label: 'In 2 Wochen', day: plus(14) }
+	];
+	return all
+		.filter((choice, index) => all.findIndex((other) => other.day === choice.day) === index)
+		.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The one run of lines that differs between two texts, at a 0-based line of the first. */
+export function changedLines(before: string, after: string): { at: number; removed: string[]; added: string[] } {
+	const a = before.split('\n');
+	const b = after.split('\n');
+	const shorter = Math.min(a.length, b.length);
+	let at = 0;
+	while (at < shorter && a[at] === b[at]) at++;
+	let tail = 0;
+	while (tail < shorter - at && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+	return { at, removed: a.slice(at, a.length - tail), added: b.slice(at, b.length - tail) };
 }
 
 /** Plain text for the copy button: title, "Kunde · Ticket", blank line, Markdown (decision 26). */

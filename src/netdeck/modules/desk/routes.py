@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import tempfile
 from datetime import date
+from datetime import date as DateType
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -15,7 +16,7 @@ from starlette.background import BackgroundTask
 
 from netdeck.core import Core
 
-from . import board, daily, dashboard, images, store, transfer
+from . import board, daily, dashboard, images, lines, store, transfer
 
 router = APIRouter(prefix="/api/m/desk")
 
@@ -58,14 +59,45 @@ class LinePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     line: int = Field(ge=0)
     expected: str = Field(max_length=store.BODY_LIMIT)
-    op: Literal["toggle", "star"]
+    op: Literal["toggle", "star", "date", "text", "line"]
+    date: DateType | None = None
+    text: str = Field(default="", max_length=store.BODY_LIMIT)
+    since: DateType | None = None
     client: Client
 
 
-class Promotion(BaseModel):
+class LineAt(BaseModel):
     model_config = ConfigDict(extra="forbid")
     line: int = Field(ge=0)
     expected: str = Field(max_length=store.BODY_LIMIT)
+    client: Client
+
+
+class Move(LineAt):
+    target: str | None = Field(default=None, max_length=36)
+    day: date | None = None
+
+
+class Undo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line: int = Field(ge=0)
+    before: str | None = Field(max_length=store.BODY_LIMIT)
+    block: str = Field(max_length=store.BODY_LIMIT)
+    since: dict[int, date]
+
+
+class Moved(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entry: str = Field(max_length=36)
+    line: int = Field(ge=0)
+    block: str = Field(max_length=store.BODY_LIMIT)
+
+
+class Restore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    day: date | None = None
+    undo: Undo
+    moved: Moved | None = None
     client: Client
 
 
@@ -74,6 +106,9 @@ class TaskPatch(BaseModel):
     revision: int
     done: bool | None = None
     starred: bool | None = None
+    status: Literal["open", "waiting"] | None = None
+    follow_up: date | None = None
+    title: str | None = Field(default=None, max_length=300)
     client: Client
 
 
@@ -98,6 +133,17 @@ class DeskSettings(BaseModel):
 
 def changed(core: Core, entry_id: str, revision: int, client: str) -> None:
     core.broker.publish("desk.changed", {"id": entry_id, "revision": revision, "client": client})
+
+
+def announce(core: Core, entry_id: str, entry: dict | None, client: str) -> None:
+    """Like `changed`, also for a daily note that a change created or emptied."""
+    if entry is None:
+        data = {"id": entry_id, "deleted": True, "client": client}
+    else:
+        data = {"id": entry["id"], "revision": entry["revision"], "client": client}
+        if entry["date"]:
+            data["day"] = entry["date"]
+    core.broker.publish("desk.changed", data)
 
 
 def fields_of(body: Fields) -> dict:
@@ -160,13 +206,22 @@ async def delete(
 @router.get("/tasks")
 async def task_view(core: Ctx, closed: bool = False) -> dict:
     with core.db.read() as conn:
-        return board.overview(conn, closed)
+        return board.overview(conn, date.today(), closed)
 
 
 @router.post("/entries/{entry_id}/lines")
 async def patch_line(entry_id: str, body: LinePatch, core: Ctx) -> dict:
     with core.db.write() as conn:
-        entry = board.patch_line(conn, entry_id, body.line, body.expected, body.op)
+        entry = board.patch_line(
+            conn,
+            entry_id,
+            body.line,
+            body.expected,
+            body.op,
+            body.date and body.date.isoformat(),
+            body.text,
+            body.since and body.since.isoformat(),
+        )
     changed(core, entry_id, entry["revision"], body.client)
     return entry
 
@@ -179,8 +234,37 @@ async def add_task(entry_id: str, body: NewLine, core: Ctx) -> dict:
     return entry
 
 
+@router.post("/entries/{entry_id}/remove")
+async def remove_line(entry_id: str, body: LineAt, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        entry, undo = lines.remove(conn, entry_id, body.line, body.expected)
+    announce(core, entry_id, entry, body.client)
+    return {"entry": entry, "undo": undo}
+
+
+@router.post("/entries/{entry_id}/move")
+async def move_line(entry_id: str, body: Move, core: Ctx) -> dict:
+    with core.db.write() as conn:
+        done = lines.move(conn, entry_id, body.line, body.expected, body.target, body.day)
+    announce(core, entry_id, done["entry"], body.client)
+    announce(core, done["target"]["id"], done["target"], body.client)
+    return done
+
+
+@router.post("/entries/{entry_id}/restore")
+async def restore_line(entry_id: str, body: Restore, core: Ctx) -> dict:
+    undo = body.undo.model_dump()
+    moved = body.moved and body.moved.model_dump()
+    with core.db.write() as conn:
+        entry, target = lines.restore(conn, entry_id, body.day, undo, moved)
+    announce(core, entry_id, entry, body.client)
+    if moved:
+        announce(core, moved["entry"], target, body.client)
+    return {"entry": entry, "target": target}
+
+
 @router.post("/entries/{entry_id}/promote")
-async def promote(entry_id: str, body: Promotion, core: Ctx) -> dict:
+async def promote(entry_id: str, body: LineAt, core: Ctx) -> dict:
     with core.db.write() as conn:
         task, note = board.promote(conn, entry_id, body.line, body.expected)
     changed(core, task["id"], task["revision"], body.client)
@@ -190,8 +274,14 @@ async def promote(entry_id: str, body: Promotion, core: Ctx) -> dict:
 
 @router.patch("/entries/{entry_id}/task")
 async def patch_task(entry_id: str, body: TaskPatch, core: Ctx) -> dict:
+    waiting = body.status and (
+        body.status == "waiting",
+        body.follow_up and body.follow_up.isoformat(),
+    )
     with core.db.write() as conn:
-        entry = board.patch_task(conn, entry_id, body.revision, body.done, body.starred)
+        entry = board.patch_task(
+            conn, entry_id, body.revision, body.done, body.starred, waiting, body.title
+        )
     changed(core, entry_id, entry["revision"], body.client)
     return entry
 

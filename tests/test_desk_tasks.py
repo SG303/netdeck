@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
-from netdeck.modules.desk import store, tasks
+from netdeck.modules.desk import board, store, tasks
 
 URL = "/api/m/desk/entries"
 
@@ -253,3 +255,237 @@ def test_tasks_view_places_each_task_note_once_and_counts_progress(client):
     client.patch(f"{URL}/{task['id']}/task", json={"revision": task["revision"], "done": True})
     assert view(client)["progress"][project["id"]]["done"] == 2
     assert any(r["entry"] == closed["id"] for r in view(client, closed=True)["rows"])
+
+
+@pytest.mark.parametrize(
+    ("line", "text", "due", "star"),
+    [
+        ("- [ ] Offerte ⏳ 2026-12-29", "Offerte", "2026-12-29", False),
+        ("- [ ] Offerte ⏳ 2026-12-29 ⭐", "Offerte", "2026-12-29", True),
+        ("- [ ] Offerte ⭐ ⏳\ufe0f 2026-12-29  ", "Offerte", "2026-12-29", True),
+        ("- [ ] Offerte ⏳ 2026-02-31", "Offerte ⏳ 2026-02-31", None, False),
+        ("- [ ] Ab ⏳ 2026-12-29 prüfen", "Ab ⏳ 2026-12-29 prüfen", None, False),
+        ("- [ ] ⏳ 2026-12-29", "⏳ 2026-12-29", None, False),
+    ],
+)
+def test_date_suffix(line, text, due, star):
+    parsed = tasks.parse(line)[0]
+    assert (parsed.text, parsed.due, parsed.starred) == (text, due, star)
+    assert tasks.parse(tasks.starred(line))[0].due == due
+    assert tasks.parse(tasks.dated(line, "2027-01-04"))[0].due == "2027-01-04"
+    assert tasks.parse(tasks.dated(line, None))[0].text == text
+
+
+def test_dates_change_one_line_and_keep_the_star(client):
+    note = create(
+        client, title="Datum", customer="Beispiel AG", body="# A\n  - [ ] eins ⭐\n- [ ] zwei"
+    )
+    url = f"{URL}/{note['id']}"
+    patch = {"line": 1, "expected": "  - [ ] eins ⭐", "op": "date", "date": "2026-12-29"}
+    dated = client.post(f"{url}/lines", json=patch).json()
+    assert dated["body"] == "# A\n  - [ ] eins ⏳ 2026-12-29 ⭐\n- [ ] zwei"
+    assert client.post(f"{url}/lines", json=patch).status_code == 409
+    line = {"line": 1, "expected": "  - [ ] eins ⏳ 2026-12-29 ⭐"}
+    assert client.post(f"{url}/lines", json=line | {"op": "date", "date": "x"}).status_code == 422
+    task = client.post(f"{url}/promote", json=line).json()["task"]
+    assert (task["title"], task["status"], task["follow_up"], task["starred"]) == (
+        "eins",
+        "waiting",
+        "2026-12-29",
+        True,
+    )
+    cleared = client.patch(
+        f"{URL}/{task['id']}/task", json={"revision": 1, "status": "open"}
+    ).json()
+    assert (cleared["status"], cleared["follow_up"]) == ("open", None)
+    again = {"revision": 2, "status": "waiting", "follow_up": "2027-01-04"}
+    assert client.patch(f"{URL}/{task['id']}/task", json=again).json()["follow_up"] == "2027-01-04"
+
+
+def test_every_task_has_exactly_one_group(client, monkeypatch):
+    monkeypatch.setattr(store, "now", lambda: "2026-12-03T12:00:00+00:00")
+    lines = [
+        "- [ ] fällig ⏳ 2026-12-17 ⭐",
+        "- [ ] Stern ⏳ 2026-12-18 ⭐",
+        "- [ ] geplant ⏳ 2026-12-18",
+        "- [ ] alt",
+        "- [x] fertig ⏳ 2026-12-01",
+    ]
+    client.put("/api/m/desk/daily/2026-12-03", json={"body": "\n".join(lines)})
+    later = {"status": "waiting", "follow_up": "2026-12-20"}
+    create(client, kind="task", title="Später", body="- [ ] Schritt\n- [ ] dringend ⭐", **later)
+    create(client, kind="task", title="Fertig", status="done", body="- [ ] Rest")
+    monkeypatch.setattr(store, "now", lambda: "2026-12-10T12:00:00+00:00")
+    create(client, kind="task", title="Neu")
+
+    def groups(day):
+        with client.app.state.core.db.read() as conn:
+            data = board.overview(conn, day)
+        titles = {e["id"]: e["title"] for e in data["entries"]}
+        return {r.get("text") or titles[r["task"]]: r["group"] for r in data["rows"]}
+
+    assert groups(date(2026, 12, 17)) == {
+        "fällig": "due",
+        "Stern": "focus",
+        "geplant": "planned",
+        "alt": "stale",
+        "fertig": "done",
+        "Später": "planned",
+        "Schritt": "planned",
+        "dringend": "focus",
+        "Fertig": "done",
+        "Rest": "done",
+        "Neu": "open",
+    }
+    assert groups(date(2026, 12, 16))["alt"] == "open"
+    due = groups(date(2026, 12, 20))
+    assert (due["geplant"], due["Später"], due["Schritt"]) == ("due", "due", "stale")
+
+
+def test_the_age_of_a_task_follows_its_text(client, monkeypatch):
+    def ages():
+        rows = client.app.state.core.db.query("SELECT text, since FROM desk_tasks ORDER BY line")
+        return [tuple(r) for r in rows]
+
+    monkeypatch.setattr(store, "now", lambda: "2026-12-01T12:00:00+00:00")
+    note = create(client, title="Alter", body="- [ ] a\n- [ ] b")
+    monkeypatch.setattr(store, "now", lambda: "2026-12-10T12:00:00+00:00")
+    fields = {k: note[k] for k in store.COLUMNS}
+    body = "- [ ] neu\n- [x] b\n- [ ] a ⏳ 2026-12-20\n- [ ] a"
+    client.put(f"{URL}/{note['id']}", json=fields | {"revision": 1, "body": body})
+    assert ages() == [
+        ("neu", "2026-12-10"),
+        ("b", "2026-12-01"),
+        ("a", "2026-12-01"),
+        ("a", "2026-12-10"),
+    ]
+    # Unknown age after the update to this version: last change, or the daily note's day.
+    client.put("/api/m/desk/daily/2026-11-20", json={"body": "- [ ] Log"})
+    with client.app.state.core.db.write() as conn:
+        store.index_all(conn)
+    assert dict(ages()) == {
+        "Log": "2026-11-20",
+        "neu": "2026-12-10",
+        "a": "2026-12-10",
+        "b": "2026-12-10",
+    }
+
+
+def test_update_from_the_index_without_dates(tmp_path):
+    from netdeck.db import Database, MigrationSet
+    from netdeck.modules.desk import MODULE
+
+    db = Database(tmp_path / "old.db")
+    steps = MODULE.migrations.steps
+    db.migrate([MigrationSet("desk", steps[:1])])
+    with db.write() as conn:
+        conn.execute(
+            """INSERT INTO desk_entries (id, kind, status, body, created, modified)
+               VALUES ('a', 'note', 'active', '- [ ] alt', ?, ?)""",
+            ("2026-01-01T12:00:00+00:00", "2026-02-01T12:00:00+00:00"),
+        )
+    db.migrate([MODULE.migrations])
+    assert tuple(db.query_one("SELECT text, since FROM desk_tasks")) == ("alt", "2026-02-01")
+    db.close()
+
+
+def line_of(client, entry_id, text):
+    row = next(r for r in view(client)["rows"] if r["entry"] == entry_id and r.get("text") == text)
+    return {"line": row["line"], "expected": row["raw"]}
+
+
+def body_of(client, entry_id):
+    return client.get(f"{URL}/{entry_id}").json()["body"]
+
+
+def test_text_changes_keep_date_and_star(client):
+    note = create(client, title="Text", body="1. [ ] alt ⏳ 2026-12-29 ⭐\n- [ ] zwei")
+    url = f"{URL}/{note['id']}/lines"
+    raw = "1. [ ] alt ⏳ 2026-12-29 ⭐"
+    patch = {"line": 0, "expected": raw, "op": "text"}
+    changed = client.post(url, json=patch | {"text": "  neuer\n Text "}).json()
+    assert changed["body"].split("\n")[0] == "1. [ ] neuer Text ⏳ 2026-12-29 ⭐"
+    back = {"line": 0, "expected": changed["body"].split("\n")[0], "op": "line"}
+    assert client.post(url, json=back | {"text": "kein Task"}).status_code == 422
+    assert (
+        client.post(url, json=back | {"text": raw, "since": "2026-01-02"}).json()["body"]
+        == (note["body"])
+    )
+    assert next(r for r in view(client)["rows"])["since"] == "2026-01-02"
+    assert client.post(url, json=patch | {"text": " "}).status_code == 422
+    dated = client.post(url, json=patch | {"text": "x ⏳ 2027-01-04"}).json()
+    assert dated["body"].startswith("1. [ ] x ⏳ 2027-01-04 ⭐\n")
+
+    task = create(client, kind="task", title="Alt", body="Text")
+    url = f"{URL}/{task['id']}/task"
+    assert client.patch(url, json={"revision": 1, "title": "Neu"}).json()["title"] == "Neu"
+    assert client.patch(url, json={"revision": 2, "title": " "}).status_code == 422
+    found = client.get(URL, params={"q": "Neu"}).json()["items"]
+    assert [i["id"] for i in found] == [task["id"]]
+
+
+BLOCK = "- [ ] eins\n  - [ ] unter\n\n    Text\n- [ ] zwei\n"
+
+
+def test_removing_a_task_takes_its_nested_lines_and_can_be_undone(client):
+    note = create(client, title="Weg", body="# A\n" + BLOCK)
+    url = f"{URL}/{note['id']}"
+    with client.app.state.core.db.write() as conn:
+        conn.execute("UPDATE desk_tasks SET since='2026-01-02' WHERE text='unter'")
+    result = client.post(f"{url}/remove", json=line_of(client, note["id"], "eins")).json()
+    assert result["entry"]["body"] == "# A\n- [ ] zwei\n"
+    restored = client.post(f"{url}/restore", json={"undo": result["undo"]}).json()
+    assert restored["entry"]["body"] == note["body"]
+    assert next(r for r in view(client)["rows"] if r["text"] == "unter")["since"] == "2026-01-02"
+
+    # The place is gone: the task goes to the end instead of the wrong spot.
+    result = client.post(f"{url}/remove", json=line_of(client, note["id"], "zwei")).json()
+    fields = {k: note[k] for k in store.COLUMNS} | {"body": "Neu\n", "revision": 4}
+    assert client.put(url, json=fields).status_code == 200
+    restored = client.post(f"{url}/restore", json={"undo": result["undo"]}).json()
+    assert restored["entry"]["body"] == "Neu\n- [ ] zwei\n"
+    stale = client.post(f"{url}/remove", json={"line": 0, "expected": "- [ ] zwei"})
+    assert stale.status_code == 409
+
+
+def test_moving_a_task_and_back(client):
+    source = create(
+        client, title="Von", body="- Punkt\n  2. [x] eins ⭐\n     - [ ] unter\n  - Rest"
+    )
+    target = create(client, title="Nach", body="Intro\n\n## A\n- [ ] x")
+    url = f"{URL}/{source['id']}"
+    at = line_of(client, source["id"], "eins")
+    moved = client.post(f"{url}/move", json=at | {"target": target["id"]}).json()
+    assert moved["entry"]["body"] == "- Punkt\n  - Rest"
+    assert moved["target"]["body"] == "Intro\n- [x] eins ⭐\n   - [ ] unter\n\n## A\n- [ ] x"
+    back = {"undo": moved["undo"], "moved": moved["moved"]}
+    client.post(f"{url}/restore", json=back)
+    assert body_of(client, source["id"]) == source["body"]
+    assert body_of(client, target["id"]) == target["body"]
+    assert client.post(f"{url}/restore", json=back).status_code == 409
+    assert body_of(client, source["id"]) == source["body"]
+
+    closed = create(client, title="Zu", status="closed")
+    task = create(client, kind="task", title="Task")
+    fence = create(client, title="Code", body="```\noffen")
+    for wrong in (source, closed, task, fence):
+        response = client.post(f"{url}/move", json=at | {"target": wrong["id"]})
+        assert response.status_code == 422, wrong["title"]
+    assert client.post(f"{url}/move", json=at).status_code == 422
+    assert body_of(client, source["id"]) == source["body"]
+
+
+def test_moving_creates_and_clears_daily_notes(client):
+    first, second = "2026-12-03", "2026-12-04"
+    day = "/api/m/desk/daily/"
+    entry = client.put(day + first, json={"body": "- [ ] Anruf"}).json()
+    url = f"{URL}/{entry['id']}"
+    moved = client.post(
+        f"{url}/move", json={"line": 0, "expected": "- [ ] Anruf", "day": second}
+    ).json()
+    assert moved["entry"] is None and client.get(day + first).json() is None
+    assert client.get(day + second).json()["body"] == "- [ ] Anruf"
+    back = {"undo": moved["undo"], "moved": moved["moved"], "day": first}
+    assert client.post(f"{url}/restore", json=back).json()["target"] is None
+    assert client.get(day + first).json()["body"] == "- [ ] Anruf"
+    assert client.get(day + second).json() is None

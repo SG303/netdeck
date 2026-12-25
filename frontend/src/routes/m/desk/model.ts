@@ -111,9 +111,19 @@ export interface BoardEntry {
 }
 
 /** A checkbox line, or a task note at its place (decision 11a). */
-export type Row =
-	| { kind: 'line'; entry: string; line: number; raw: string; text: string; done: boolean; starred: boolean; phase: string }
-	| { kind: 'task'; entry: string; task: string; phase: string; line: number };
+export type Row = {
+	entry: string;
+	line: number;
+	phase: string;
+	/** From this day on the task is due; until then it stays hidden unless starred. */
+	date: string | null;
+	/** Days since the task last changed. */
+	days: number;
+	group: 'due' | 'focus' | 'stale' | 'open' | 'planned' | 'done';
+} & (
+	| { kind: 'line'; raw: string; text: string; done: boolean; starred: boolean; /** Day of the last text change. */ since: string }
+	| { kind: 'task'; task: string }
+);
 
 export interface Progress {
 	phases: { name: string; done: number; total: number }[];

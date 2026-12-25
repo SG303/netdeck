@@ -1,11 +1,19 @@
 <script lang="ts">
-	import { toasts } from '../toast.svelte';
+	import { dismiss, toasts } from '../toast.svelte';
 </script>
 
 <div class="toasts" role="status" aria-live="polite">
 	{#each toasts as t (t.id)}
 		<div class="toast">
-			{t.text}{#if t.link}<span class="sep">·</span><a href={t.link.href}>{t.link.label}</a>{/if}
+			{t.text}{#if t.link}<span class="sep">·</span>{#if 'href' in t.link}<a href={t.link.href}>{t.link.label}</a>{:else}
+				{@const { label, action } = t.link}
+				<button
+					type="button"
+					onclick={() => {
+						dismiss(t.id);
+						action();
+					}}>{label}</button
+				>{/if}{/if}
 		</div>
 	{/each}
 </div>
@@ -31,11 +39,11 @@
 		color: var(--t3);
 		margin: 0 6px;
 	}
-	.toast a {
+	.toast :is(a, button) {
 		color: var(--accent);
 		font-weight: 500;
 	}
-	.toast a:hover {
+	.toast :is(a, button):hover {
 		text-decoration: underline;
 	}
 </style>

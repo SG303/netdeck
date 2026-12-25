@@ -433,14 +433,28 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
 ## Desk notes and tasks
 
 Open **Desk** from the sidebar or press Alt+2. The dashboard shows today’s
-note and active projects with progress by phase. **Fokus** lists starred
-open tasks. **Nachfassen** highlights follow-ups due today or earlier.
-**Liegengeblieben** lists unfinished work untouched for at least 14 days,
-excluding future follow-ups and daily notes. **Zuletzt bearbeitet** lists
-the ten most recently edited notes and task notes. Each section remembers
-whether you collapsed it. Start shows the open, focused and due counts.
+note, active projects with progress by phase and the **Übersicht** of your
+tasks. Every open task is in exactly one section:
 
-The right column switches between **Übersicht** with these lists and
+- **Fällig**: its date is today or earlier.
+- **Fokus**: it has a star. Starred tasks always stay visible.
+- **Liegengeblieben**: no date and unchanged for at least 14 days, oldest first.
+- **Weitere offene**: everything else, folded at first.
+
+Tasks with a future date are hidden until that day; a line at the end says how
+many. **Einblenden** (slider icon) shows them, done tasks and the ten most recently
+edited notes. Each section remembers whether you collapsed it. Start shows the
+open, focused and due counts.
+
+Right-click a task, or press ⋯, to complete or star it, set its date, edit its text,
+move, copy or delete it, open its note or turn it into a task note. The date can be
+tomorrow, next Monday, in 3 working days, in 2 weeks or any day from the calendar.
+**Verschieben nach** offers today’s daily note (the task goes to its end) and all
+active notes (it goes before the first heading). Lines nested under a task move and
+disappear with it. **Rückgängig** in the message at the bottom takes the change back.
+Deleting a task note asks first and cannot be undone; links to it in other notes stay.
+
+The right column switches between **Übersicht** and
 **Alle Tasks** with the same tasks and filters as **Alle** in the Tasks view.
 Drag the line between the columns to resize them; netdeck remembers the width
 and the selected tab. A double click resets the width.
@@ -484,10 +498,11 @@ removed after 24 hours; backups keep them until they rotate out.
 ### Tasks
 
 Every checkbox line `- [ ] Text` in a note is a task; the heading above it is
-its phase. A trailing ⭐ puts it into **Fokus**. **Alle** shows compact rows, with
+its phase. A trailing ⭐ puts it into **Fokus**, and `⏳ 2026-12-29` before the star is its
+date; the task menu writes both for you. **Alle** shows compact rows, with
 project tasks grouped under collapsible project headings. Select a note for its tasks
 by phase. The **Auswahl** panel on the right (Ctrl+Alt+B, ↑/↓) switches
-between all tasks, Fokus, Nachfassen, the project overview and single notes.
+between all tasks, Fokus, Mit Datum, the project overview and single notes.
 Checkbox and star change exactly that line in the note; if the note changed
 meanwhile, the change is refused and the list reloads. **+ Task** at the end of
 a phase writes a new checkbox line there. Clicking a task opens its note at
@@ -496,9 +511,9 @@ that line.
 Alt+T opens **Neuer Task** from anywhere, also inside the editor: title and
 customer, Enter saves and you stay on the page. Such a task note has its own
 text, a star and the status Offen, Wartend or Erledigt; Wartend suggests a
-follow-up three working days ahead and lists the task under **Nachfassen**, due
-ones first. The arrow button on a checkbox line turns it into a task note and
-leaves a link in its place, for example to wait for an answer. In
+follow-up three working days ahead and lists the task under **Mit Datum**, due
+ones first. **Als Task-Notiz anlegen** in the task menu turns a checkbox line into a
+task note and leaves a link in its place, for example to collect details. In
 **Projekte**, every active project shows its progress per phase.
 
 ### Import and export

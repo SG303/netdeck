@@ -11,18 +11,27 @@ export interface Counts {
 }
 
 type Source = Omit<BoardEntry, 'headings'>;
-export type Focus = { entry: Source; text: string } & (
-	| { line: null }
-	| { line: number; raw: string; toggle: string; star: string; phase: string }
-);
+export type Recent = Pick<Source, 'id' | 'customer' | 'title' | 'modified'>;
+
+/** Calls back at every local midnight; returns the function that stops it. */
+export function onMidnight(callback: () => void): () => void {
+	let timer: ReturnType<typeof setTimeout>;
+	const wait = () => {
+		const next = new Date();
+		next.setHours(24, 0, 0, 0);
+		timer = setTimeout(() => {
+			callback();
+			wait();
+		}, next.getTime() - Date.now());
+	};
+	wait();
+	return () => clearTimeout(timer);
+}
 
 export interface Dashboard {
 	counts: Counts;
-	focus: Focus[];
-	waiting: Source[];
 	projects: (Progress & { entry: Source })[];
-	stale: (Source & { days: number })[];
-	recent: Pick<Source, 'id' | 'customer' | 'title' | 'modified'>[];
+	recent: Recent[];
 }
 
 export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, receive: (data: T) => void) {
@@ -39,14 +48,8 @@ export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, r
 				toast(error instanceof ApiError ? error.message : 'Desk konnte nicht geladen werden.');
 			}
 		}
-		let midnight: ReturnType<typeof setTimeout>;
-		function refreshDay() {
-			void load();
-			const next = new Date();
-			next.setHours(24, 0, 0, 0);
-			midnight = setTimeout(refreshDay, next.getTime() - Date.now());
-		}
-		refreshDay();
+		void load();
+		const midnight = onMidnight(() => void load());
 		const off = subscribe(['desk.changed'], () => {
 			clearTimeout(reloadTimer);
 			reloadTimer = setTimeout(() => void load(), 120);
@@ -56,7 +59,7 @@ export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, r
 			clearTimeout(reloadTimer);
 			off();
 			reconnect();
-			clearTimeout(midnight);
+			midnight();
 		};
 	});
 }

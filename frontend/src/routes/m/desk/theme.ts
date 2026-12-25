@@ -41,6 +41,14 @@ export const theme = EditorView.theme({
 		verticalAlign: '-2px'
 	},
 	'.cm-done, .cm-done *': { color: 'var(--t3)', textDecoration: 'line-through' },
+	'.cm-stamp': {
+		fontSize: '12px',
+		color: 'var(--t2)',
+		background: 'color-mix(in srgb, var(--t1) 6%, transparent)',
+		borderRadius: '5px',
+		padding: '2px 6px',
+		whiteSpace: 'nowrap'
+	},
 	'.cm-strong': { fontWeight: '650' },
 	'.cm-em': { fontStyle: 'italic' },
 	'.cm-strike': { textDecoration: 'line-through', color: 'var(--t2)' },

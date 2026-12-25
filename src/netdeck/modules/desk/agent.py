@@ -104,17 +104,7 @@ def register(tools: Tools) -> None:
         entry = await api("GET", f"{API}/daily/{day}")
         return entry or {"date": day.isoformat(), "exists": False}
 
-    @tools.read
-    async def desk_tasks(
-        customer: str = "",
-        include_done: Annotated[
-            bool, Field(description="Also done tasks and tasks in closed notes")
-        ] = False,
-    ) -> dict:
-        """List tasks. kind=line is a checkbox line in a note, kind=task a task note.
-
-        Change a line with desk_check_line, a task note with desk_update.
-        """
+    async def task_list(include_done: bool) -> list[dict]:
         view = await api("GET", f"{API}/tasks", closed=include_done)
         entries = {e["id"]: e for e in view["entries"]}
         out: list[dict] = []
@@ -130,6 +120,7 @@ def register(tools: Tools) -> None:
                     "expected": row["raw"],
                     "text": row["text"],
                     "done": done,
+                    "date": row["date"],
                     "starred": row["starred"],
                 }
             else:
@@ -144,19 +135,48 @@ def register(tools: Tools) -> None:
                     "follow_up": owner["follow_up"],
                     "starred": owner["starred"],
                 }
-            name = owner["customer"] or host["customer"]
-            if (done and not include_done) or (
-                customer and name.casefold() != customer.strip().casefold()
-            ):
+            if done and not include_done:
                 continue
-            task |= {"customer": name, "note": host["title"], "phase": row["phase"]}
-            out.append(task)
+            out.append(
+                task
+                | {
+                    "group": row["group"],
+                    "days": row["days"],
+                    "customer": owner["customer"] or host["customer"],
+                    "note": host["title"],
+                    "phase": row["phase"],
+                }
+            )
+        return out
+
+    @tools.read
+    async def desk_tasks(
+        customer: str = "",
+        include_done: Annotated[
+            bool, Field(description="Also done tasks and tasks in closed notes")
+        ] = False,
+    ) -> dict:
+        """List tasks. kind=line is a checkbox line in a note, kind=task a task note.
+
+        group: due (date reached), focus (starred), planned (hidden from the user until its
+        date), stale (unchanged for 14+ days, see days), open or done. A line gets a date
+        with ' ⏳ YYYY-MM-DD' at its end (desk_edit_text), a task note with follow_up.
+        Change a line with desk_check_line, a task note with desk_update.
+        """
+        name = customer.strip().casefold()
+        out = [
+            t for t in await task_list(include_done) if not name or t["customer"].casefold() == name
+        ]
         return {"total": len(out), "tasks": out}
 
     @tools.read
     async def desk_dashboard() -> dict:
-        """Today's overview: starred tasks, due follow-ups, project progress, stale work."""
-        return await api("GET", f"{API}/dashboard")
+        """Today's overview: due, focus and stale tasks, project progress, recent notes."""
+        out = await api("GET", f"{API}/dashboard")
+        listed = await task_list(False)
+        return out | {
+            group: [t for t in listed if t["group"] == group] for group in ("due", "focus", "stale")
+        }
 
     @tools.read
     async def desk_choices() -> dict:

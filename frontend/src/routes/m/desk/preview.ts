@@ -11,7 +11,7 @@ import {
 	type ViewUpdate
 } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import { leadingTime } from './format';
+import { dayLabel, leadingTime } from './format';
 import { imageSource, linkTarget } from './policy';
 
 /** Width of one list level in pixels; the text of an item always starts at level * INDENT. */
@@ -35,6 +35,25 @@ class Prefix extends WidgetType {
 		return span;
 	}
 }
+
+/** The date of a task line ("⏳ 2026-12-29") in readable form. */
+class Stamp extends WidgetType {
+	constructor(readonly label: string) {
+		super();
+	}
+	override eq(other: Stamp) {
+		return other.label === this.label;
+	}
+	toDOM() {
+		const span = document.createElement('span');
+		span.className = 'cm-stamp';
+		span.textContent = `⏳ ${this.label}`;
+		return span;
+	}
+}
+
+// Display only: tasks.py decides what counts as a date.
+const taskDate = /⏳\ufe0f? ?(\d{4}-\d\d-\d\d)(?= *(?:⭐\ufe0f?)? *$)/;
 
 class Checkbox extends WidgetType {
 	constructor(readonly checked: boolean) {
@@ -278,6 +297,12 @@ function decorate(view: EditorView, active: Set<number>, daily: boolean): Decora
 					const gap = doc.sliceString(to, to + 1) === ' ' ? 1 : 0;
 					add(Decoration.replace({ widget: new Checkbox(checked) }), from, to + gap);
 					if (checked) add(done, to + gap, ref.node.parent!.to);
+					const line = doc.lineAt(from);
+					const date = taskDate.exec(line.text);
+					if (date && !isActive(from)) {
+						const at = line.from + date.index;
+						add(Decoration.replace({ widget: new Stamp(dayLabel(date[1])) }), at, at + date[0].length);
+					}
 					return;
 				}
 				case 'Paragraph':

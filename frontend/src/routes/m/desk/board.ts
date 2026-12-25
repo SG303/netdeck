@@ -1,6 +1,6 @@
 // Arranges the server's task rows for the Tasks view (issue #25, decisions 26 and 3a).
 // The server finds and places the tasks; this only groups, filters and counts rows.
-import { isDue } from './format';
+import { isoDay } from './format';
 import type { Board, BoardEntry, Row } from './model';
 
 export interface Filters {
@@ -9,6 +9,7 @@ export interface Filters {
 	kind: string;
 	focus: boolean;
 	done: boolean;
+	planned: boolean;
 }
 
 /** A row ready to show: task rows carry their task note, line rows their host. */
@@ -48,6 +49,21 @@ export function entryTitle(entry: BoardEntry): string {
 	return `Tagesnotiz ${d}.${m}.${y}`;
 }
 
+/** Where a task can move: a note, or the daily note of a day (which may not exist yet). */
+export interface Target {
+	id: string | null;
+	day: string | null;
+	title: string;
+	customer: string;
+	project: boolean;
+}
+
+/** The same row, also after the list was loaded again. */
+export function sameTask(a: Item, b: Item | null): boolean {
+	if (!b || a.row.entry !== b.row.entry || a.row.line !== b.row.line) return false;
+	return a.row.kind === 'line' ? b.row.kind === 'line' && a.row.raw === b.row.raw : a.task?.id === b.task?.id;
+}
+
 const customerOf = (item: Item) => (item.task ?? item.host).customer || NO_CUSTOMER;
 
 /** Projects whose grouping is shown: active notes with the project switch on (decision 3a). */
@@ -61,6 +77,8 @@ export class Arrangement {
 	readonly items: Item[];
 	/** Customers to choose from: the other filters apply, the chosen customer stays listed. */
 	readonly customers: string[];
+	/** Open tasks with a date, earliest first, planned ones included. */
+	readonly dated: Item[];
 	private readonly byHost = new Map<string, Item[]>();
 	private panelRows?: ReturnType<Arrangement['arrangePanel']>;
 
@@ -71,11 +89,13 @@ export class Arrangement {
 		this.entries = new Map(board.entries.map((e) => [e.id, e]));
 		const own = new Map<string, Item[]>();
 		const top: Item[] = [];
+		const dated: Item[] = [];
 		const customers = new Set(filters.customer ? [filters.customer] : []);
 		for (const row of board.rows) {
 			const item = this.item(row);
 			if (!item) continue;
 			if (this.matches(item)) customers.add(customerOf(item));
+			if (row.date && !item.done && this.selected(item) && this.inCustomer(item)) dated.push(item);
 			const parent = this.entries.get(row.entry);
 			if (row.kind === 'line' && parent?.kind === 'task') {
 				own.set(row.entry, [...(own.get(row.entry) ?? []), item]);
@@ -83,6 +103,7 @@ export class Arrangement {
 		}
 		this.customers = [...customers].sort(byCustomer);
 		for (const item of top) if (item.task) item.children = (own.get(item.task.id) ?? []).filter((c) => this.visible(c));
+		this.dated = dated.sort((a, b) => a.row.date!.localeCompare(b.row.date!));
 		this.items = top.filter((item) => this.visible(item) || item.children.length > 0);
 		for (const item of this.items) {
 			const list = this.byHost.get(item.host.id);
@@ -103,13 +124,23 @@ export class Arrangement {
 	}
 
 	private visible(item: Item): boolean {
-		return this.matches(item) && (!this.filters.customer || customerOf(item) === this.filters.customer);
+		return this.matches(item) && this.inCustomer(item);
+	}
+
+	private inCustomer(item: Item): boolean {
+		return !this.filters.customer || customerOf(item) === this.filters.customer;
 	}
 
 	/** All filters except the customer. */
 	private matches(item: Item): boolean {
 		const f = this.filters;
 		if (item.done && !f.done) return false;
+		if (item.row.group === 'planned' && !f.planned) return false;
+		return this.selected(item);
+	}
+
+	private selected(item: Item): boolean {
+		const f = this.filters;
 		if (f.focus && !item.starred) return false;
 		if (f.type && item.host.type !== f.type) return false;
 		if (f.kind && (item.task ? 'task' : item.host.kind) !== f.kind) return false;
@@ -193,13 +224,16 @@ export class Arrangement {
 		return out;
 	}
 
-	/** Waiting task notes: due follow-ups first, then by date, undated last (decision 29). */
-	followUps(now: Date = new Date()): Item[] {
-		const waiting = this.items.filter((i) => i.task?.status === 'waiting');
-		const rank = (i: Item) => (isDue(i.task!.follow_up, now) ? 0 : i.task!.follow_up ? 1 : 2);
-		return waiting.sort(
-			(a, b) => rank(a) - rank(b) || (a.task!.follow_up ?? '').localeCompare(b.task!.follow_up ?? '')
-		);
+	/** Today's daily note, then active notes: same customer first, projects first, newest first. */
+	targets(item: Item, today = isoDay(new Date())): Target[] {
+		const customer = customerOf(item);
+		const rank = (e: BoardEntry) => (e.customer === customer ? 0 : 2) + (e.project ? 0 : 1);
+		const notes = this.board.entries
+			.filter((e) => e.kind === 'note' && e.status === 'active' && e.id !== item.host.id)
+			.sort((a, b) => rank(a) - rank(b) || b.modified.localeCompare(a.modified))
+			.map(({ id, title, customer, project }) => ({ id, day: null, title, customer, project }));
+		const daily = { id: null, day: today, title: 'Heutige Tagesnotiz', customer: '', project: false };
+		return item.host.date === today ? notes : [daily, ...notes];
 	}
 
 	projects(): BoardEntry[] {

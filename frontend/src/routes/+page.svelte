@@ -65,7 +65,7 @@
 					<a class="lrow desk" href="/m/desk">
 						<span>{desk.pending} offene Tasks</span>
 						<span>{desk.focus} im Fokus</span>
-						<span class:warnc={desk.due > 0}>Nachfassen · {desk.due} fällig</span>
+						<span class:warnc={desk.due > 0}>{desk.due} fällig</span>
 						<span class="tr"><span class="kbd">Alt+Q</span> Tagesnotiz</span>
 					</a>
 				</div>
