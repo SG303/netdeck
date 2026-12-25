@@ -79,6 +79,7 @@ def export_zip(core: Core, root: Path) -> dict:
     warnings = []
     names = set()
     refs = set()
+    sketches = set()
     count = 0
     with core.db.read() as conn, zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as archive:
         conn.execute("BEGIN")
@@ -99,6 +100,7 @@ def export_zip(core: Core, root: Path) -> dict:
                 warnings.append(f"{name}: Markdown-Datei über 1 MB.")
             archive.writestr(name, content)
             refs.update(store.IMAGE_REF.findall(entry["body"]))
+            sketches.update(ref for _, ref in store.SKETCH_REF.findall(entry["body"]))
             count += 1
         with core.db.file_swap:
             if generation != core.db.generation:
@@ -121,6 +123,8 @@ def export_zip(core: Core, root: Path) -> dict:
     return {
         "entries": count,
         "images": len(archive.filelist) - count - 1,
+        # Only linked: the sketches themselves are not part of the archive.
+        "sketches": len(sketches),
         "size": dest.stat().st_size,
         "warnings": warnings,
     }

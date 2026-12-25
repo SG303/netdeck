@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Previews are light like paper. In the dark theme they turn dark the way Excalidraw
 	// does it, unless the sketch contains pictures, which would show in false colours.
-	import { theme } from './theme.svelte';
+	import { theme } from '../theme.svelte';
 
 	let { src, images, eager = false }: { src: string | null; images: boolean; eager?: boolean } = $props();
 </script>

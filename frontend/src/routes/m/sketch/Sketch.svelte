@@ -8,21 +8,39 @@
 	import Menu from '#lib/components/Menu.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
+	import { plural } from '#lib/format.ts';
+	import { sketchpad, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import type { Editor } from './editor';
 	import { loadEditor } from './load';
 	import { CLIENT, defaultTitle, fileName, newId, newSession, type Entry, type Saved } from './model';
-	import { theme } from './theme.svelte';
+	import { theme } from '#lib/theme.svelte.ts';
 	import Versions from './Versions.svelte';
 
-	let { id, oncreated }: { id: string; oncreated: (id: string) => void } = $props();
+	let {
+		id,
+		oncreated,
+		pad
+	}: {
+		id: string;
+		oncreated?: (sketch: { id: string; title: string }) => void;
+		/** Set when the sketch lies on top of another page. */
+		pad?: SketchRequest;
+	} = $props();
+
+	interface Note {
+		id: string;
+		kind: string;
+		title: string;
+		date: string | null;
+	}
 
 	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
 
 	let entry = $state.raw<Omit<Saved, 'files'> | null>(null);
 	let title = $state(defaultTitle());
-	let customer = $state('');
+	let customer = $state(untrack(() => pad?.customer ?? ''));
 	let customers = $state.raw<string[]>([]);
 	let editor = $state.raw<Editor>();
 	let status = $state<SaveState>('Gespeichert');
@@ -31,16 +49,22 @@
 	let missing = $state(false);
 	let versionsOpen = $state(false);
 	let confirmDelete = $state(false);
+	let notes = $state.raw<Note[]>([]);
 	let leaving = false;
+	// A new sketch has its ID from the start, but exists only from the first save.
+	let own = untrack(() => (id === 'new' ? newId() : id));
 
 	const session = newSession();
 	// Images netdeck has for the stored state; all others are sent with the next save.
 	let known: Record<string, string> = {};
 	let stored = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let notesTimer: ReturnType<typeof setTimeout> | undefined;
 	let dirtySince = 0;
 	let saving: Promise<void> | null = null;
 	let reloads = 0;
+	// False once: a copy made on top of a note does not go into the note.
+	let announce = true;
 
 	const current = () => JSON.stringify([title.trim(), customer.trim(), editor?.fingerprint()]);
 	const settled = () => status === 'Gespeichert' && !saving;
@@ -79,9 +103,11 @@
 				status = 'Gespeichert';
 				return;
 			} else {
-				adopt(await api.post<Saved>('/api/m/sketch/entries', { ...body, id: newId() }));
-				oncreated(entry!.id);
-				if (!leaving) await goto(`/m/sketch/${entry!.id}`, { replace: true, reset: false });
+				adopt(await api.post<Saved>('/api/m/sketch/entries', { ...body, id: own }));
+				const made = { id: own, title };
+				if (announce) (pad?.oncreated ?? oncreated)?.(made);
+				announce = true;
+				if (!pad && editor) await goto(`/m/sketch/${entry!.id}`, { replace: true, reset: false });
 			}
 			stored = sent;
 			failure = '';
@@ -112,9 +138,9 @@
 		return settled();
 	}
 
-	async function fetchEntry(sketch = entry?.id ?? id): Promise<Entry | null> {
+	async function fetchEntry(): Promise<Entry | null> {
 		try {
-			return await api.get<Entry>(`/api/m/sketch/entries/${sketch}`);
+			return await api.get<Entry>(`/api/m/sketch/entries/${own}`);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404) return null;
 			throw e;
@@ -156,20 +182,55 @@
 		}
 	}
 
-	/** Keeps this drawing as a new sketch; the stored one stays as the others changed it. */
+	/** Stores this drawing as a copy, or again under its own ID after it was deleted elsewhere,
+	 *  so the notes that show it find it again. */
 	async function saveAsNew(copy: boolean) {
 		entry = null;
 		known = {};
 		conflict = '';
-		if (copy) title = `${title.trim() || 'Ohne Titel'} (Kopie)`;
+		if (copy) {
+			own = newId();
+			title = `${title.trim() || 'Ohne Titel'} (Kopie)`;
+		}
+		if (pad) announce = false;
 		status = 'Nicht gespeichert';
 		await save();
-		if (settled()) toast(copy ? 'Als Kopie gespeichert' : 'Als neue Skizze gespeichert');
+		if (settled()) toast(copy ? 'Als Kopie gespeichert' : 'Skizze behalten');
 	}
 
 	async function discard() {
 		leaving = true;
-		await goto('/m/sketch');
+		if (pad) sketchpad.close(pad);
+		else await goto('/m/sketch');
+	}
+
+	/** Back to the page below. */
+	async function close() {
+		if (!conflict && !failure) await settle();
+		if (!settled() && !window.confirm('Ungespeicherte Änderungen verwerfen?')) return;
+		await discard();
+	}
+
+	/** Saves what is pending when the page goes away without asking, for example because netdeck stopped. */
+	function flush() {
+		if (!editor || leaving || conflict || status !== 'Nicht gespeichert') return;
+		// The canvas is about to go: take the drawing now, with all its images.
+		const drawing = editor.drawing({});
+		const running = saving;
+		const fields = { title, customer, session, client: CLIENT };
+		void (async () => {
+			await running;
+			const body = { ...fields, ...(await drawing) };
+			if (entry) await api.put(`/api/m/sketch/entries/${own}`, { ...body, revision: entry.revision });
+			else if (body.elements.length) {
+				await api.post('/api/m/sketch/entries', { ...body, id: own });
+				(pad?.oncreated ?? oncreated)?.({ id: own, title });
+			}
+		})().catch(() => toast(`«${fields.title}» konnte nicht gespeichert werden`));
+	}
+
+	async function loadNotes() {
+		notes = await api.get<Note[]>(`/api/m/desk/sketches/${own}/notes`).catch(() => []);
 	}
 
 	async function restore(version: number) {
@@ -242,7 +303,7 @@
 		let created: Editor | undefined;
 		const open = async () => {
 			const [loaded, library, { mount: mountEditor }] = await Promise.all([
-				id === 'new' ? null : fetchEntry(id),
+				id === 'new' ? null : fetchEntry(),
 				loadLibrary(),
 				loadEditor()
 			]);
@@ -272,10 +333,13 @@
 		};
 		untrack(() => {
 			void loadCustomers().catch(() => {});
+			void loadNotes();
 			open().catch((e: unknown) => (failure = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'));
 		});
 		return () => {
 			gone = true;
+			flush();
+			editor = undefined;
 			created?.destroy();
 		};
 	}
@@ -287,24 +351,42 @@
 				if ((data as { client: string }).client === CLIENT) return;
 				void loadLibrary().then((items) => editor?.setLibrary(items));
 			}),
+			subscribe(['desk.changed'], () => {
+				clearTimeout(notesTimer);
+				notesTimer = setTimeout(() => void loadNotes(), 300);
+			}),
 			onReconnect(onReconnected)
 		];
 		return () => {
 			clearTimeout(timer);
+			clearTimeout(notesTimer);
 			offs.forEach((off) => off());
 		};
 	});
 
 	$effect(() => editor?.update(theme(), fileName(title)));
-	$effect(() => setTitle(`${title.trim() || 'Ohne Titel'} – Skizzen`));
+	$effect(() => {
+		if (!pad) setTitle(`${title.trim() || 'Ohne Titel'} – Skizzen`);
+	});
 
 	// Leaving waits for a pending save, so a quick click away loses nothing.
 	beforeNavigate((nav) => {
 		if (nav.type === 'leave' || leaving || !nav.to) return;
+		if (pad) {
+			// Back leads to the page below, not away from it.
+			if (nav.type === 'popstate') {
+				nav.cancel();
+				void close();
+				return;
+			}
+			// The page below is new and gets its address with the first save: not a way out.
+			if (nav.type === 'goto' && nav.from?.url.pathname.endsWith('/new')) return;
+		}
 		if (entry && nav.to.url.pathname === `/m/sketch/${entry.id}`) return;
 		if (settled()) return;
 		if (conflict || failure) {
-			if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) nav.cancel();
+			if (window.confirm('Ungespeicherte Änderungen verwerfen?')) leaving = true;
+			else nav.cancel();
 			return;
 		}
 		nav.cancel();
@@ -338,7 +420,11 @@
 
 <PageHeader>
 	{#snippet crumbs()}
-		<a href="/m/sketch">Skizzen</a>
+		{#if pad}
+			<button type="button" class="back" onclick={() => void close()}>{pad.back}</button>
+		{:else}
+			<a href="/m/sketch">Skizzen</a>
+		{/if}
 		<span class="sep">›</span>
 		{#if !missing}
 			<input
@@ -376,6 +462,18 @@
 			{#if entry || status !== 'Gespeichert'}
 				<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
 			{/if}
+			{#if !pad && entry && notes.length}
+				<Menu
+					title="Notizen mit dieser Skizze"
+					icon="note"
+					label={plural(notes.length, 'Notiz', 'Notizen')}
+					items={notes.map((note) => ({
+						label: note.title,
+						icon: note.kind === 'task' ? 'check' : note.date ? 'calendar' : 'note',
+						action: () => void goto(note.date ? `/m/desk?day=${note.date}` : `/m/desk/note/${note.id}`)
+					}))}
+				/>
+			{/if}
 			<button
 				type="button"
 				class="btn"
@@ -398,7 +496,7 @@
 			{#if entry}
 				<Menu
 					title="Weitere Aktionen"
-					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
+					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => void loadNotes().then(() => (confirmDelete = true)) }]}
 				/>
 			{/if}
 		{/if}
@@ -414,7 +512,7 @@
 		{:else}
 			<span>Diese Skizze wurde anderswo gelöscht.</span>
 			<button type="button" class="btn out" onclick={() => void discard()}>Verwerfen</button>
-			<button type="button" class="btn pri" onclick={() => void saveAsNew(false)}>Als neue Skizze speichern</button>
+			<button type="button" class="btn pri" onclick={() => void saveAsNew(false)}>Skizze behalten</button>
 		{/if}
 	</div>
 {/if}
@@ -450,6 +548,12 @@
 			«{title.trim() || 'Ohne Titel'}» wird mit allen älteren Ständen endgültig gelöscht. Ältere Sicherungen
 			enthalten sie, bis sie ersetzt werden.
 		</p>
+		{#if notes.length}
+			<p class="s used">In {notes.length === 1 ? 'dieser Notiz' : 'diesen Notizen'} steht danach «Skizze gelöscht»:</p>
+			<ul class="s">
+				{#each notes as note (note.id)}<li>{note.title}</li>{/each}
+			</ul>
+		{/if}
 		{#snippet actions()}
 			<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
 			<button type="button" class="btn danger" onclick={() => void remove()}>Löschen</button>
@@ -460,6 +564,21 @@
 <style>
 	.sep {
 		color: var(--t3);
+	}
+	.back {
+		color: var(--t2);
+		font-weight: 500;
+	}
+	.back:hover {
+		color: var(--t1);
+	}
+	.used {
+		margin-top: 12px;
+	}
+	ul {
+		max-height: 30vh;
+		overflow: auto;
+		padding-left: 18px;
 	}
 	.title,
 	.customer {

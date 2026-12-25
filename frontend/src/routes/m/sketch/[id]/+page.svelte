@@ -7,7 +7,7 @@
 	// that change and is recreated for any other sketch. Not reactive on purpose.
 	const shown = { id: untrack(() => page.params.id ?? 'new') };
 	let generation = $state(0);
-	const created = (id: string) => {
+	const created = ({ id }: { id: string }) => {
 		shown.id = id;
 	};
 	$effect(() => {

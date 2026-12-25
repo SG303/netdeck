@@ -119,6 +119,9 @@ export function createEditor(options: EditorOptions) {
 		if (wanted === on) view.dispatch({ effects: mode.reconfigure(extension) });
 	};
 
+	// A note opens for reading, with the cursor at the start. Before the first click that is
+	// no place somebody chose.
+	let placed = false;
 	const view = new EditorView({
 		parent: options.parent,
 		state: EditorState.create({
@@ -145,6 +148,7 @@ export function createEditor(options: EditorOptions) {
 				flashed,
 				theme,
 				EditorView.updateListener.of((update) => {
+					if (update.focusChanged && update.view.hasFocus) placed = true;
 					if (update.docChanged && !update.transactions.some((tr) => tr.annotation(external))) {
 						options.onchange();
 					}
@@ -157,6 +161,24 @@ export function createEditor(options: EditorOptions) {
 		text: () => view.state.doc.toString(),
 		focus: () => view.focus(),
 		setVim,
+		/** Inserts a block on lines of its own: at the cursor, or at the end of an untouched note. */
+		insertBlock(text: string) {
+			const { doc, selection } = view.state;
+			const line = doc.lineAt(placed ? selection.main.head : doc.length);
+			const blank = !line.text.trim();
+			// An empty line above and below keeps it out of the paragraphs around it.
+			const above = blank ? (line.number > 1 && doc.line(line.number - 1).text.trim() ? '\n' : '') : '\n\n';
+			const below = line.number < doc.lines && !doc.line(line.number + 1).text.trim() ? '' : '\n';
+			const from = blank ? line.from : line.to;
+			const insert = above + text + below;
+			view.dispatch({
+				changes: { from, to: line.to, insert },
+				selection: { anchor: from + insert.length + (below ? 0 : 1) },
+				scrollIntoView: true,
+				userEvent: 'input'
+			});
+			placed = true;
+		},
 		/** Repeats a change of the stored text here and keeps what was typed since; false if
 		 *  the lines it touches are no longer the same. */
 		repeat(before: string, after: string) {

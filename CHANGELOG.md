@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Ältere Stände** keeps the last 10 states of a sketch and brings one back; that can be undone.
 - Export a sketch as PNG, SVG or `.excalidraw` and import `.excalidraw` files.
 - If a sketch was changed in another window, unsaved changes are kept as a copy.
+- Sketches in Desk notes, task notes and daily notes: **Skizze** in the header draws a new one on
+  top of the note or inserts an existing one, and `[[` suggests sketches too. The note always
+  shows the current state; a click opens the drawing.
+- A sketch lists the notes that show it, and deleting it names them. The Desk export says how
+  many sketches are only linked.
 
 ## [0.15.0] - 2026-12-25
 

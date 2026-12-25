@@ -1,4 +1,4 @@
-// [[ opens a list of notes; the choice becomes a regular Markdown link (decision 14b).
+// [[ opens a list of notes and sketches; the choice becomes a regular Markdown link (decision 14b).
 import {
 	acceptCompletion,
 	autocompletion,
@@ -8,16 +8,20 @@ import {
 import { Prec, type Extension } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { api } from '#lib/api.ts';
-import { KIND, linkMarkdown, type LinkChoice } from './model';
+import type { SketchCard } from '#lib/sketches.svelte.ts';
+import { KIND, linkMarkdown, sketchMarkdown, type LinkChoice } from './model';
 
 async function suggest(context: CompletionContext): Promise<CompletionResult | null> {
 	const typed = context.matchBefore(/\[\[[^[\]\n]*$/);
 	if (!typed) return null;
+	const q = encodeURIComponent(typed.text.slice(2));
 	let choices: LinkChoice[];
+	let sketches: SketchCard[];
 	try {
-		choices = await api.get<LinkChoice[]>(
-			`/api/m/desk/links?q=${encodeURIComponent(typed.text.slice(2))}`
-		);
+		[choices, sketches] = await Promise.all([
+			api.get<LinkChoice[]>(`/api/m/desk/links?q=${q}`),
+			api.get<SketchCard[]>(`/api/m/sketch/entries?q=${q}&limit=5`).catch(() => [])
+		]);
 	} catch {
 		return null;
 	}
@@ -25,11 +29,18 @@ async function suggest(context: CompletionContext): Promise<CompletionResult | n
 	return {
 		from: typed.from,
 		filter: false,
-		options: choices.map((choice) => ({
-			label: choice.title,
-			detail: [choice.customer, KIND[choice.kind]].filter(Boolean).join('  '),
-			apply: linkMarkdown(choice)
-		}))
+		options: [
+			...choices.map((choice) => ({
+				label: choice.title,
+				detail: [choice.customer, KIND[choice.kind]].filter(Boolean).join('  '),
+				apply: linkMarkdown(choice)
+			})),
+			...sketches.map((sketch) => ({
+				label: sketch.title || 'Ohne Titel',
+				detail: [sketch.customer, 'Skizze'].filter(Boolean).join('  '),
+				apply: sketchMarkdown(sketch)
+			}))
+		]
 	};
 }
 

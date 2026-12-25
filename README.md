@@ -560,10 +560,19 @@ and saves itself from then on. Click the title or **Kunde** in the header to cha
 - The export menu saves the drawing as PNG or SVG, on a light background also in the dark
   theme, or as an `.excalidraw` file. With shapes selected, the picture contains only those.
   **Importieren** in the overview turns an `.excalidraw` file into a new sketch.
+- **Notizen** in the header lists the Desk notes that show the sketch.
 - A second window follows your changes. If both changed the sketch, choose between the new
   version and keeping yours as a copy.
-- Deleting asks first and is final, including the earlier states. Backups still contain the
-  sketch until they are replaced.
+- Deleting asks first, names the notes that show the sketch and is final, including the
+  earlier states. The notes then say **Skizze gelöscht**. Backups still contain the sketch
+  until they are replaced.
+
+In a Desk note, task note or daily note, **Skizze → Neu zeichnen** opens an empty sheet on top
+of the note and takes over its customer. With the first shape the note gets the sketch at the
+cursor, or at its end if you have not clicked into the text yet. **Zurück zur Notiz** or the
+back button of the browser closes the sheet. **Bestehende wählen** and `[[` insert a sketch you
+already have. The note stores only a reference and always shows the current state. To keep a
+state, export a PNG and paste it as an image.
 
 Excalidraw is adapted for offline use: Mermaid, embedded web pages, online libraries and
 the 13 MB Chinese font are left out.

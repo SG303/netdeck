@@ -23,6 +23,7 @@
 		id: string;
 		entries: number;
 		images: number;
+		sketches: number;
 		size: number;
 		warnings: string[];
 	}
@@ -171,6 +172,12 @@
 		<div class="issues">
 			{#each snapshot.warnings as warning, i (i)}<p class="warnc">{warning}</p>{/each}
 		</div>
+		{#if snapshot.sketches}
+			<p class="warnc">
+				{snapshot.sketches === 1 ? '1 Skizze ist' : `${snapshot.sketches} Skizzen sind`} nicht enthalten. Im ZIP
+				bleiben nur die Links dazu.
+			</p>
+		{/if}
 		<dl>
 			<dt>Einträge</dt><dd>{snapshot.entries}</dd>
 			<dt>Bilder</dt><dd>{snapshot.images}</dd>

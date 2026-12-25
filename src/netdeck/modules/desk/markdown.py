@@ -169,6 +169,8 @@ def convert(
                 alt = "!["
             else:
                 alt, target = token[:-1].split("](", 1)
+                if target.startswith("sketch:"):
+                    return token
             filename = target.removeprefix("../").removeprefix("./")
             candidates = pictures.get(filename) or pictures.get(filename.rsplit("/", 1)[-1], set())
             if len(candidates) == 1 and ":" not in target:

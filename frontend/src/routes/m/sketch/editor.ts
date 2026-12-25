@@ -63,7 +63,8 @@ const exportToCanvas = exportToCanvasUntyped as (options: {
 	getDimensions: (width: number, height: number) => { width: number; height: number; scale: number };
 }) => Promise<HTMLCanvasElement>;
 
-const PREVIEW = 640;
+// Readable in a note at its full width.
+const PREVIEW = 1280;
 const builtin = restoreLibraryItems(networkIcons.libraryItems as never, 'published');
 const builtinIds = new Set(builtin.map((item) => item.id));
 

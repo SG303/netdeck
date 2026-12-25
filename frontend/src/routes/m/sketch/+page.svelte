@@ -8,13 +8,14 @@
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { dayTime, plural } from '#lib/format.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
+	import SketchThumb from '#lib/components/SketchThumb.svelte';
+	import { previewOf, type SketchCard } from '#lib/sketches.svelte.ts';
 	import { loadEditor } from './load';
-	import { CLIENT, newId, previewOf, type ListItem, type Saved } from './model';
-	import Thumb from './Thumb.svelte';
+	import { CLIENT, newId, type Saved } from './model';
 
 	const IMPORT_LIMIT = 50 * 1024 * 1024;
 
-	let items = $state.raw<ListItem[]>([]);
+	let items = $state.raw<SketchCard[]>([]);
 	let customers = $state.raw<string[]>([]);
 	let q = $state('');
 	let customer = $state('');
@@ -45,7 +46,7 @@
 		const mine = ++sequence;
 		try {
 			const [found, names] = await Promise.all([
-				api.get<ListItem[]>(`/api/m/sketch/entries?${new URLSearchParams({ q, customer })}`),
+				api.get<SketchCard[]>(`/api/m/sketch/entries?${new URLSearchParams({ q, customer })}`),
 				api.get<string[]>('/api/m/sketch/customers')
 			]);
 			if (mine !== sequence) return;
@@ -173,7 +174,7 @@
 				{#each items as item, i (item.id)}
 					<li>
 						<a href="/m/sketch/{item.id}">
-							<Thumb src={previewOf(item)} images={item.images} eager={i < 12} />
+							<SketchThumb src={previewOf(item)} images={item.images} eager={i < 12} />
 							<span class="title">{item.title || 'Ohne Titel'}</span>
 							<span class="meta">
 								<span>{dayTime(item.modified)}</span>

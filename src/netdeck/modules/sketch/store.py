@@ -243,7 +243,24 @@ def brief(row: sqlite3.Row) -> dict:
 # Entries ----------------------------------------------------------------------
 
 
-def listing(conn: sqlite3.Connection, query: str, customer: str) -> list[dict]:
+CARD = """id, title, customer, revision, modified, preview IS NOT NULL AS preview,
+    EXISTS (SELECT 1 FROM sketch_image_refs r
+            WHERE r.sketch = e.id AND r.version IS NULL) AS images"""
+
+
+def card(row: sqlite3.Row) -> dict:
+    """What a list or a note shows of a sketch."""
+    return dict(row) | {"preview": bool(row["preview"]), "images": bool(row["images"])}
+
+
+def get_card(conn: sqlite3.Connection, sketch: str) -> dict:
+    row = conn.execute(f"SELECT {CARD} FROM sketch_entries e WHERE id=?", (sketch,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Skizze nicht gefunden.")
+    return card(row)
+
+
+def listing(conn: sqlite3.Connection, query: str, customer: str, limit: int) -> list[dict]:
     where, params = ["1"], []
     for word in query.casefold().split():
         where.append("instr(search, ?)")
@@ -252,16 +269,11 @@ def listing(conn: sqlite3.Connection, query: str, customer: str) -> list[dict]:
         where.append("customer = ?")
         params.append(customer)
     rows = conn.execute(
-        f"""SELECT id, title, customer, revision, modified, preview IS NOT NULL AS preview,
-                   EXISTS (SELECT 1 FROM sketch_image_refs r
-                           WHERE r.sketch = e.id AND r.version IS NULL) AS images
-            FROM sketch_entries e WHERE {" AND ".join(where)}
-            ORDER BY modified DESC, id""",
-        params,
+        f"SELECT {CARD} FROM sketch_entries e WHERE {' AND '.join(where)} "
+        "ORDER BY modified DESC, id LIMIT ?",
+        [*params, limit],
     ).fetchall()
-    return [
-        dict(row) | {"preview": bool(row["preview"]), "images": bool(row["images"])} for row in rows
-    ]
+    return [card(row) for row in rows]
 
 
 def create(

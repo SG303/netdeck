@@ -72,9 +72,10 @@ async def entries(
     core: Ctx,
     q: Annotated[str, Query(max_length=300)] = "",
     customer: Annotated[str, Query(max_length=200)] = "",
+    limit: Annotated[int, Query(ge=1)] = 10_000,
 ) -> list[dict]:
     with core.db.read() as conn:
-        return store.listing(conn, q, customer)
+        return store.listing(conn, q, customer, limit)
 
 
 @router.get("/customers")
@@ -99,6 +100,12 @@ async def entry(sketch: str, core: Ctx) -> dict:
         # One snapshot for the scene and the types of its images.
         conn.execute("BEGIN")
         return store.public(conn, store.get_row(conn, sketch))
+
+
+@router.get("/entries/{sketch}/card")
+async def card(sketch: str, core: Ctx) -> dict:
+    with core.db.read() as conn:
+        return store.get_card(conn, sketch)
 
 
 @router.put("/entries/{sketch}")

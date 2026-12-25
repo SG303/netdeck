@@ -10,7 +10,12 @@
 		action: () => void;
 	}
 
-	let { items, title, icon = 'more' }: { items: Item[]; title: string; icon?: string } = $props();
+	let {
+		items,
+		title,
+		icon = 'more',
+		label = ''
+	}: { items: Item[]; title: string; icon?: string; label?: string } = $props();
 	const active = $derived(items.some((item) => item.checked));
 	let open = $state(false);
 	let root = $state<HTMLDivElement>();
@@ -33,13 +38,15 @@
 <div class="menu" bind:this={root}>
 	<button
 		type="button"
-		class="btn sq"
+		class="btn"
+		class:sq={!label}
+		class:out={label}
 		class:active
 		{title}
 		aria-label={title}
 		aria-haspopup="menu"
 		aria-expanded={open}
-		onclick={() => (open = !open)}><Icon name={icon} /></button
+		onclick={() => (open = !open)}><Icon name={icon} />{#if label}<span class="lbl">{label}</span>{/if}</button
 	>
 	{#if open}
 		<div class="pop" role="menu">

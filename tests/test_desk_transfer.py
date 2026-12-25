@@ -164,3 +164,18 @@ def test_invalid_fields_and_duplicate_days_block_confirmation(client):
         ),
     ).json()
     assert len(plan["errors"]) == 3 and "id" not in plan
+
+
+def test_sketches_stay_links_and_the_export_says_so(client):
+    sketch = "0b9f2a1c-1111-4222-8333-444455556666"
+    body = f"![Plan](sketch:{sketch})\n\n[nochmals](sketch:{sketch})"
+    note = create(client, title="Umbau", body=body)
+    plan = client.post(API + "/export", json={}).json()
+    assert plan["sketches"] == 1 and not plan["warnings"]
+    data = client.get(API + "/export/" + plan["id"]).content
+    remove(client, note["id"], revision=1)
+    assert confirm(client, preview(client, data).json()).json() == {"imported": 1}
+    assert client.get(f"{API}/entries/{note['id']}").json()["body"] == body
+    # A converted archive keeps the link too, without calling it a missing image.
+    check = preview(client, archive({"a.md": f"![Plan](sketch:{sketch})"})).json()
+    assert not [w for w in check["warnings"] if "Bild" in w]

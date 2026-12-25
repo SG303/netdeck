@@ -1,156 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { BASE, Server } from './server';
-
-const API = `${BASE}/api/m/sketch`;
-const HEADERS = { Origin: BASE };
-
-interface Entry {
-	id: string;
-	title: string;
-	revision: number;
-	scene: { elements: { type: string; text?: string; x: number }[]; files: Record<string, { name: string; type: string }> };
-}
+import { API, canvas, corner, draw, entryOf, exportAs, list, openSketch, pastePicture, saved, seed, shape, test, type Entry, write } from './sketch';
 
 const server = new Server();
-base.beforeAll(() => server.start());
-base.afterAll(() => server.stop());
-
-// Every test fails on a request to another origin, a CSP violation or a page error.
-const test = base.extend<{ saves: string[] }>({
-	saves: [
-		async ({ context }, use) => {
-			const problems: string[] = [];
-			const saves: string[] = [];
-			context.on('request', (request) => {
-				const url = request.url();
-				if (!url.startsWith(BASE) && !/^(data|blob):/.test(url)) problems.push(`request ${url}`);
-				if (['PUT', 'POST'].includes(request.method()) && url.startsWith(`${API}/entries`)) saves.push(url);
-			});
-			context.on('console', (message) => {
-				if (message.text().includes('Content Security Policy')) problems.push(message.text());
-			});
-			context.on('weberror', (error) => problems.push(`page error ${error.error().message}`));
-			// Stands in for the native save dialog and keeps the written bytes.
-			await context.addInitScript(() => {
-				const store = window as unknown as { saved: number[] | null; suggested: string; showSaveFilePicker: unknown };
-				store.saved = null;
-				store.showSaveFilePicker = (options: { suggestedName: string }) => {
-					store.suggested = options.suggestedName;
-					let content = new Blob();
-					const file = {
-						write: async (data: Blob | Promise<Blob>) => void (content = await data),
-						close: async () => void (store.saved = Array.from(new Uint8Array(await content.arrayBuffer())))
-					};
-					return Promise.resolve({ createWritable: () => Promise.resolve(file) });
-				};
-			});
-			await use(saves);
-			expect(problems).toEqual([]);
-		},
-		{ auto: true }
-	]
-});
-
-const canvas = (page: Page) => page.locator('canvas.interactive');
-const state = (page: Page) => page.getByRole('status').filter({ hasText: /^(Gespeichert|Speichert …|Nicht gespeichert)$/ });
-const saved = (page: Page) => expect(state(page)).toHaveText('Gespeichert');
-const idOf = (page: Page) => page.url().split('/').pop()!;
-
-async function entryOf(page: Page, id = idOf(page)): Promise<Entry> {
-	return (await (await page.request.get(`${API}/entries/${id}`)).json()) as Entry;
-}
-
-const list = async (page: Page, q = '') =>
-	(await (await page.request.get(`${API}/entries?q=${encodeURIComponent(q)}`)).json()) as Entry[];
-
-async function open(page: Page, id = 'new') {
-	await page.goto(`/m/sketch/${id}`);
-	await expect(canvas(page)).toBeVisible();
-}
-
-/** Draws a rectangle relative to the middle of the canvas. */
-async function draw(page: Page, x = 0, y = 0) {
-	const box = (await canvas(page).boundingBox())!;
-	const from = { x: box.x + box.width / 2 + x, y: box.y + box.height / 2 + y };
-	await page.locator('[data-testid="toolbar-rectangle"]').locator('..').click();
-	await page.mouse.move(from.x, from.y);
-	await page.mouse.down();
-	await page.mouse.move(from.x + 90, from.y + 50, { steps: 4 });
-	await page.mouse.up();
-}
-
-async function write(page: Page, text: string, x = -150, y = 120) {
-	const box = (await canvas(page).boundingBox())!;
-	await page.keyboard.press('t');
-	await page.mouse.click(box.x + box.width / 2 + x, box.y + box.height / 2 + y);
-	await page.keyboard.type(text);
-	await page.keyboard.press('Escape');
-	await page.keyboard.press('Escape');
-}
-
-/** Pastes a picture of the given size and returns its bytes. */
-async function pastePicture(page: Page, width: number, height: number) {
-	const box = (await canvas(page).boundingBox())!;
-	await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2);
-	await page.evaluate(
-		async ([w, h]) => {
-			const picture = new OffscreenCanvas(w, h);
-			const context = picture.getContext('2d')!;
-			context.fillStyle = '#d1403a';
-			context.fillRect(0, 0, w, h);
-			const file = new File([await picture.convertToBlob()], 'shot.png', { type: 'image/png' });
-			const data = new DataTransfer();
-			data.items.add(file);
-			document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
-		},
-		[width, height]
-	);
-}
-
-async function seed(page: Page, title: string, more: Record<string, unknown> = {}): Promise<Entry> {
-	const id = `00000000-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`;
-	const response = await page.request.post(`${API}/entries`, {
-		headers: HEADERS,
-		data: { id, title, session: 'seed', elements: [shape('a', 0)], ...more }
-	});
-	expect(response.status()).toBe(201);
-	return (await response.json()) as Entry;
-}
-
-const shape = (id: string, x: number) => ({
-	id, x, y: 0, width: 120, height: 60, type: 'rectangle', angle: 0, strokeColor: '#1e1e1e',
-	backgroundColor: '#a5d8ff', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1,
-	opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: x + 1,
-	isDeleted: false, boundElements: null, updated: 1, link: null, locked: false, index: 'a0'
-});
-
-async function exportAs(page: Page, format: 'PNG' | 'SVG'): Promise<Buffer> {
-	await page.getByRole('button', { name: 'Exportieren', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'Bild (PNG, SVG)' }).click();
-	const button = page.getByRole('button', { name: `Als ${format} exportieren` });
-	await button.click();
-	// evaluate() instead of waitForFunction(), which the CSP blocks.
-	const read = () => page.evaluate(() => (window as unknown as { saved: number[] | null }).saved);
-	await expect.poll(read, { timeout: 10_000 }).not.toBeNull();
-	const file = Buffer.from((await read())!);
-	await page.evaluate(() => ((window as unknown as { saved: number[] | null }).saved = null));
-	await page.locator('.Modal__background').click({ position: { x: 5, y: 5 } });
-	await expect(button).toBeHidden();
-	return file;
-}
-
-/** Color of the first pixel of an image. */
-const corner = (page: Page, png: Buffer) =>
-	page.evaluate(async (url) => {
-		const image = new Image();
-		image.src = url;
-		await image.decode();
-		const context = new OffscreenCanvas(1, 1).getContext('2d')!;
-		context.drawImage(image, 0, 0);
-		return Array.from(context.getImageData(0, 0, 1, 1).data);
-	}, `data:image/png;base64,${png.toString('base64')}`);
+test.beforeAll(() => server.start());
+test.afterAll(() => server.stop());
 
 test('a drawing with text and a picture survives a reload, is found and exported in full', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'dark' });
@@ -219,14 +75,14 @@ test('unreadable files are refused in place', async ({ page }) => {
 
 test('looking stores nothing, leaving right after a change stores it', async ({ page, saves }) => {
 	const before = (await list(page)).length;
-	await open(page);
+	await openSketch(page);
 	await page.getByLabel('Titel').fill('Nur ein Titel');
 	await page.waitForTimeout(1500);
 	await page.getByRole('link', { name: 'Skizzen', exact: true }).first().click();
 	await expect(page).toHaveURL(/\/m\/sketch$/);
 
 	const sketch = await seed(page, 'Bestand');
-	await open(page, sketch.id);
+	await openSketch(page, sketch.id);
 	const box = (await canvas(page).boundingBox())!;
 	await page.mouse.move(box.x + 200, box.y + 200);
 	await page.mouse.wheel(0, 200);
@@ -239,7 +95,7 @@ test('looking stores nothing, leaving right after a change stores it', async ({ 
 	await expect(page).toHaveURL(`${BASE}/`);
 	expect((await entryOf(page, sketch.id)).scene.elements).toHaveLength(2);
 
-	await open(page);
+	await openSketch(page);
 	await draw(page);
 	await page.getByRole('link', { name: 'Start', exact: true }).click();
 	await expect(page).toHaveURL(`${BASE}/`);
@@ -248,7 +104,7 @@ test('looking stores nothing, leaving right after a change stores it', async ({ 
 
 test('an earlier state comes back, and so does the one it replaced', async ({ page }) => {
 	const sketch = await seed(page, 'Stände');
-	await open(page, sketch.id);
+	await openSketch(page, sketch.id);
 	await page.getByRole('button', { name: 'Ältere Stände' }).click();
 	const panel = page.getByRole('complementary', { name: 'Ältere Stände' });
 	await expect(panel.getByText('Noch keine.')).toBeVisible();
@@ -267,9 +123,9 @@ test('an earlier state comes back, and so does the one it replaced', async ({ pa
 
 test('a clean tab follows, unsaved changes are kept as a copy', async ({ page, context }) => {
 	const sketch = await seed(page, 'Zwei Fenster');
-	await open(page, sketch.id);
+	await openSketch(page, sketch.id);
 	const other = await context.newPage();
-	await open(other, sketch.id);
+	await openSketch(other, sketch.id);
 	await draw(page, 60, 80);
 	await expect.poll(async () => (await entryOf(page)).scene.elements.length).toBe(2);
 	await saved(page);
@@ -303,7 +159,7 @@ test('a clean tab follows, unsaved changes are kept as a copy', async ({ page, c
 
 test('own shapes stay in the library next to the network icons', async ({ page }) => {
 	const sketch = await seed(page, 'Bibliothek');
-	await open(page, sketch.id);
+	await openSketch(page, sketch.id);
 	await canvas(page).click({ position: { x: 5, y: 300 } });
 	await page.keyboard.press('Control+a');
 	await page.locator('.sidebar-trigger').click();
@@ -324,9 +180,9 @@ test('own shapes stay in the library next to the network icons', async ({ page }
 
 test('deleting asks first; an open tab offers to keep the drawing', async ({ page, context }) => {
 	const sketch = await seed(page, 'Weg damit');
-	await open(page, sketch.id);
+	await openSketch(page, sketch.id);
 	const other = await context.newPage();
-	await open(other, sketch.id);
+	await openSketch(other, sketch.id);
 	await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
 	await page.getByRole('menuitem', { name: 'Löschen' }).click();
 	// The canvas behind the question does not react to keys.
@@ -336,10 +192,10 @@ test('deleting asks first; an open tab offers to keep the drawing', async ({ pag
 	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
 	await expect(page).toHaveURL(/\/m\/sketch$/);
 	expect(await list(page, 'Weg damit')).toEqual([]);
-	await other.getByRole('button', { name: 'Als neue Skizze speichern' }).click();
-	await expect(other).not.toHaveURL(new RegExp(sketch.id));
-	expect(await list(page, 'Weg damit')).toHaveLength(1);
-	await page.goto(`/m/sketch/${sketch.id}`);
+	await other.getByRole('button', { name: 'Skizze behalten' }).click();
+	// It keeps its ID, so notes that show it find it again.
+	await expect.poll(async () => (await list(page, 'Weg damit')).map((e) => e.id)).toEqual([sketch.id]);
+	await page.goto('/m/sketch/0b9f2a1c-1111-4222-8333-444455556666');
 	await expect(page.getByRole('heading', { name: 'Skizze nicht gefunden' })).toBeVisible();
 });
 

@@ -11,8 +11,10 @@ import {
 	type ViewUpdate
 } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { mount, unmount } from 'svelte';
 import { dayLabel, leadingTime } from './format';
-import { imageSource, linkTarget } from './policy';
+import { imageSource, linkTarget, sketchId } from './policy';
+import SketchEmbed from './SketchEmbed.svelte';
 
 /** Width of one list level in pixels; the text of an item always starts at level * INDENT. */
 const INDENT = 26;
@@ -130,6 +132,40 @@ class Picture extends WidgetType {
 	}
 }
 
+const embeds = new WeakMap<HTMLElement, ReturnType<typeof mount>>();
+
+class Sketch extends WidgetType {
+	constructor(
+		readonly id: string,
+		readonly label: string,
+		readonly open: (target: string) => void
+	) {
+		super();
+	}
+	override eq(other: Sketch) {
+		return other.id === this.id && other.label === this.label;
+	}
+	toDOM(view: EditorView) {
+		const dom = document.createElement('span');
+		dom.className = 'cm-sketch';
+		const props = {
+			id: this.id,
+			label: this.label,
+			onopen: () => this.open(`sketch:${this.id}`),
+			onresize: () => view.requestMeasure()
+		};
+		embeds.set(dom, mount(SketchEmbed, { target: dom, props }));
+		return dom;
+	}
+	override destroy(dom: HTMLElement) {
+		const embed = embeds.get(dom);
+		if (embed) void unmount(embed);
+	}
+	override ignoreEvent() {
+		return true;
+	}
+}
+
 const hidden = Decoration.replace({});
 const hash = Decoration.mark({ class: 'cm-hash cm-dim' });
 const dim = Decoration.mark({ class: 'cm-dim' });
@@ -159,7 +195,12 @@ function listLevel(node: SyntaxNode): number {
 	return level;
 }
 
-function decorate(view: EditorView, active: Set<number>, daily: boolean): DecorationSet {
+function decorate(
+	view: EditorView,
+	active: Set<number>,
+	daily: boolean,
+	open: (target: string) => void
+): DecorationSet {
 	const { doc } = view.state;
 	const { from: start, to: end } = view.viewport;
 	const out: Range<Decoration>[] = [];
@@ -322,10 +363,15 @@ function decorate(view: EditorView, active: Set<number>, daily: boolean): Decora
 				}
 				case 'Image': {
 					const url = ref.node.getChild('URL');
-					const src = url && imageSource(doc.sliceString(url.from, url.to));
-					if (src && doc.lineAt(from).to >= to) {
+					const target = url ? doc.sliceString(url.from, url.to) : '';
+					const src = imageSource(target);
+					const sketch = sketchId(target);
+					if ((src || sketch) && doc.lineAt(from).to >= to) {
 						const marks = ref.node.getChildren('LinkMark');
-						const widget = new Picture(src, doc.sliceString(marks[0].to, marks[1].from));
+						const label = doc.sliceString(marks[0].to, marks[1].from);
+						const widget = sketch
+							? new Sketch(sketch, label.replace(/\\([\\[\]])/g, '$1'), open)
+							: new Picture(src!, label);
 						if (isActive(from)) {
 							add(dim, from, to);
 							out.push(Decoration.widget({ widget, side: 1 }).range(to));
@@ -382,7 +428,7 @@ export function livePreview(openLink: (target: string) => void, daily = false): 
 
 			constructor(readonly view: EditorView) {
 				this.active = activeLines(view);
-				this.decorations = decorate(view, this.active, daily);
+				this.decorations = decorate(view, this.active, daily, openLink);
 				window.addEventListener('mouseup', this.release);
 				window.addEventListener('dragend', this.release);
 			}
@@ -405,7 +451,7 @@ export function livePreview(openLink: (target: string) => void, daily = false): 
 					return;
 				}
 				if (!this.pressed || update.docChanged) this.active = activeLines(update.view);
-				this.decorations = decorate(update.view, this.active, daily);
+				this.decorations = decorate(update.view, this.active, daily, openLink);
 			}
 			destroy() {
 				window.removeEventListener('mouseup', this.release);

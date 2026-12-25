@@ -3,9 +3,9 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import SketchThumb from '#lib/components/SketchThumb.svelte';
 	import { dayTime } from '#lib/format.ts';
 	import { versionPreview, type Version } from './model';
-	import Thumb from './Thumb.svelte';
 
 	let {
 		id,
@@ -69,7 +69,7 @@
 	<ol>
 		{#each versions as version (version.id)}
 			<li>
-				<Thumb src={versionPreview(version)} images={version.images} />
+				<SketchThumb src={versionPreview(version)} images={version.images} />
 				<div class="line">
 					<span class="when">{dayTime(version.saved)}</span>
 					<button type="button" class="btn out" {disabled} onclick={() => onrestore(version.id)}>Wiederherstellen</button>
