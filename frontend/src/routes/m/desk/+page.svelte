@@ -8,8 +8,9 @@
 	import DeskHeader from './DeskHeader.svelte';
 	import NoteEditor from './NoteEditor.svelte';
 	import TaskView from './TaskView.svelte';
+	import { backLabel, goBack, openedFrom } from './back';
 	import { watchDashboard, type Dashboard } from './dashboard';
-	import { isoDay } from './format';
+	import { isoDay, relatedLabel } from './format';
 	import type { Entry } from './model';
 	import { deskKeys } from './shortcuts.svelte';
 
@@ -25,6 +26,7 @@
 		if (requested && !requested.startsWith('0000') && /^\d{4}-\d\d-\d\d$/.test(requested) && isoDay(new Date(requested + 'T12:00')) === requested) return requested;
 		return isoDay(new Date());
 	});
+	const from = $derived(openedFrom(page.url));
 	const date = $derived(new Date(day + 'T12:00'));
 	const dailyLink = $derived(page.url.searchParams.has('focus') || page.url.searchParams.has('day'));
 	const key = 'netdeck.desk.dashboard.';
@@ -140,8 +142,8 @@
 	<div class="column">
 		<div class="bar">
 			{@render heading('Tagesnotiz')}
-			{#if page.url.searchParams.get('from') === 'tasks'}
-				<button class="btn" onclick={() => history.back()}>Zurück zu Tasks</button>
+			{#if from}
+				<button class="btn" onclick={() => goBack(from)}>{backLabel(from)}</button>
 			{/if}
 		</div>
 		<div class="daily" class:closed={!(opened.Tagesnotiz ?? expanded('Tagesnotiz'))}>
@@ -162,7 +164,7 @@
 					{#each data.projects as project (project.entry.id)}
 						<a class="project" href="/m/desk/note/{project.entry.id}">
 							<div class="row"><Icon name="folder" /><b>{project.entry.title || 'Ohne Titel'}</b>
-								<small>{project.entry.customer}</small><strong>{project.done} / {project.total}</strong></div>
+								<small>{project.entry.customer}</small><strong>{project.total ? `Plan ${project.done} / ${project.total}` : ''}</strong></div>
 							<div class="phases">
 								{#each project.phases as phase, i (i)}
 									<div><small>{phase.name} <span>{phase.done} / {phase.total}</span></small>
@@ -170,6 +172,9 @@
 								{/each}
 							</div>
 						</a>
+						{#if project.related}
+							<a class="related" href="/m/desk/tasks?sel=entry:{project.entry.id}">{relatedLabel(project.related)}</a>
+						{/if}
 					{:else}<p>Keine aktiven Projekte</p>{/each}
 				{/if}
 			</section>
@@ -234,6 +239,8 @@
 	.row small { max-width: 40%; overflow: hidden; white-space: nowrap; }
 	a:hover, .heading:hover { color: var(--accent); }
 	.project { display: block; padding-bottom: 10px; }
+	.related { display: inline-block; margin: -4px 0 10px; color: var(--warn); font-size: 12px; }
+	.related:hover { text-decoration: underline; }
 	.project b { font-weight: 550; }
 	.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
 	.phases small { justify-content: space-between; }

@@ -251,10 +251,34 @@ def test_tasks_view_places_each_task_note_once_and_counts_progress(client):
         ],
         "done": 1,
         "total": 3,
+        "related": 0,
     }
     client.patch(f"{URL}/{task['id']}/task", json={"revision": task["revision"], "done": True})
     assert view(client)["progress"][project["id"]]["done"] == 2
     assert any(r["entry"] == closed["id"] for r in view(client, closed=True)["rows"])
+
+
+def test_progress_counts_open_tasks_outside_the_project_note(client):
+    project = create(client, title="Wechsel", project=True, body="- [x] a")
+    pid = project["id"]
+    create(client, title="Abnahme", in_project=pid, body="- [ ] messen\n- [x] fertig")
+    create(client, title="Zu", in_project=pid, status="closed", body="- [ ] versteckt")
+    # A task note with an open step, placed in a note outside of the project.
+    task = create(client, kind="task", title="Freigabe", in_project=pid, body="- [ ] Schritt")
+    create(client, title="Anruf", body=f"- [Freigabe](desk:{task['id']})\n- [ ] fremd")
+    # The project's own references belong to the plan.
+    own = create(client, kind="task", title="Eigene", in_project=pid)
+    body = f"- [x] a\n- [Eigene](desk:{own['id']})"
+    data = {"title": "Wechsel", "status": "active", "project": True, "body": body, "revision": 1}
+    assert client.put(f"{URL}/{pid}", json=data).status_code == 200
+
+    progress = view(client)["progress"][pid]
+    assert (progress["done"], progress["total"], progress["related"]) == (1, 2, 3)
+    dashboard = client.get("/api/m/desk/dashboard").json()["projects"][0]
+    assert dashboard["related"] == 3
+    done = {"revision": task["revision"], "done": True}
+    client.patch(f"{URL}/{task['id']}/task", json=done)
+    assert view(client)["progress"][pid]["related"] == 2
 
 
 @pytest.mark.parametrize(

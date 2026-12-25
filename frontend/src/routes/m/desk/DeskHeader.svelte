@@ -13,6 +13,7 @@
 	let { trail, tools, details = false }: { trail?: Snippet; tools?: Snippet; details?: boolean } = $props();
 </script>
 
+<div class="desk" class:trail>
 <PageHeader {details}>
 	{#snippet crumbs()}
 		<a class="mod" href="/m/desk">Desk</a>
@@ -26,12 +27,13 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if tools}{@render tools()}{/if}
-		<a class="btn out" href="/m/desk/note/new"><Icon name="note" />Neue Notiz <span class="kbd">Alt+N</span></a>
-		<button type="button" class="btn out" onclick={() => (deskKeys.newTask = true)}>
-			<Icon name="plus" />Neuer Task <span class="kbd">Alt+T</span>
+		<a class="btn out" href="/m/desk/note/new" title="Neue Notiz  Alt+N"><Icon name="note" /><span class="lbl">Neue Notiz</span> <span class="kbd">Alt+N</span></a>
+		<button type="button" class="btn out" title="Neuer Task  Alt+T" onclick={() => (deskKeys.newTask = true)}>
+			<Icon name="plus" /><span class="lbl">Neuer Task</span> <span class="kbd">Alt+T</span>
 		</button>
 	{/snippet}
 </PageHeader>
+</div>
 
 <style>
 	.mod {
@@ -57,5 +59,28 @@
 	}
 	.tabs a:hover {
 		color: var(--t1);
+	}
+	/* The width depends on the sidebar too, so measure the header, not the window.
+	   The navigation keeps its place; first the shortcuts go, then the button texts. */
+	.desk {
+		flex: none;
+		container: desk-header / inline-size;
+		/* Its menus open over the content below. */
+		position: relative;
+		z-index: 5;
+	}
+	@container desk-header (max-width: 760px) {
+		.kbd,
+		.trail .lbl {
+			display: none;
+		}
+	}
+	@container desk-header (max-width: 600px) {
+		.lbl {
+			display: none;
+		}
+		.tabs {
+			margin-left: 4px;
+		}
 	}
 </style>

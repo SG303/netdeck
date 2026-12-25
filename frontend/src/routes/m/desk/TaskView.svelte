@@ -3,8 +3,8 @@
 	// the selection panel on the right like the other details panels. Embedded in
 	// the dashboard's right column it shows the overview or "Alle" with the filters,
 	// without the panel.
-	import { onMount, tick, type Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -12,9 +12,9 @@
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { saveUi, ui } from '#lib/ui.svelte.ts';
-	import { Arrangement, entryTitle, type Filters, type Group, type Item, type Phase, type Target } from './board';
+	import { Arrangement, entryTitle, rowKey, type Filters, type Group, type Item, type Phase, type Target } from './board';
 	import { onMidnight, type Recent } from './dashboard';
-	import { copyText, dayLabel, isoDay } from './format';
+	import { copyText, dayLabel, isoDay, relatedLabel } from './format';
 	import { CLIENT, KIND, KINDS, type Board, type DeskSettings, type Entry } from './model';
 	import Pick from './Pick.svelte';
 	import TaskMenu from './TaskMenu.svelte';
@@ -43,7 +43,6 @@
 		openDaily?: (date: string, line: number) => void;
 	} = $props();
 
-	const SCROLL = $derived(embedded ? 'netdeck.desk.dashboard.scroll' : 'netdeck.desk.tasks.scroll');
 	const FOLDED = 'netdeck.desk.tasks.folded';
 
 	let board = $state.raw<Board | null>(null);
@@ -72,7 +71,9 @@
 		ui.deskPlanned || !view
 			? []
 			: view.dated.filter(
-					(item) => item.row.group === 'planned' && (!selectedEntry || item.host.id === selectedEntry.id)
+					({ row, host, task }) =>
+						row.group === 'planned' &&
+						(!selectedEntry || [host.id, host.in_project, task?.in_project].includes(selectedEntry.id))
 				)
 	);
 	let menu = $state.raw<{ item: Item; x: number; y: number } | null>(null);
@@ -102,14 +103,42 @@
 		}
 	}
 
+	let sequence = 0;
 	async function load() {
 		// Covers the reload that this tab's own change event has scheduled.
 		clearTimeout(timer);
+		const mine = ++sequence;
 		try {
-			board = await api.get<Board>(`/api/m/desk/tasks?closed=${closed}`);
+			const loaded = await api.get<Board>(`/api/m/desk/tasks?closed=${closed}`);
+			if (mine !== sequence) return;
+			board = loaded;
+			await returnTo();
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Laden fehlgeschlagen');
+			if (mine === sequence) toast(e instanceof ApiError ? e.message : 'Laden fehlgeschlagen');
 		}
+	}
+
+	// The way back shows the list as it was left: filters, position and the opened task.
+	let opened = '';
+	let position: { scroll: number; opened: string } | null = null;
+	snapshot({
+		id: untrack(() => (embedded ? 'desk.dashboard.tasks' : 'desk.tasks')),
+		capture: () => ({ filters: $state.snapshot(filters), closed, scroll: list?.scrollTop ?? 0, opened }),
+		restore(left) {
+			filters = left.filters;
+			closed = left.closed;
+			position = { scroll: left.scroll, opened: left.opened };
+			void load();
+		}
+	});
+
+	async function returnTo() {
+		if (!position || !list) return;
+		const { scroll, opened: key } = position;
+		position = null;
+		await tick();
+		list.scrollTop = scroll;
+		if (key) list.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 	}
 
 	function select(key: string) {
@@ -122,12 +151,7 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	onMount(() => {
 		void api.get<DeskSettings>('/api/m/desk/settings').then((s) => (types = s.types));
-		void load().then(async () => {
-			await tick();
-			const top = Number(sessionStorage.getItem(SCROLL) ?? 0);
-			if (list && top) list.scrollTop = top;
-			sessionStorage.removeItem(SCROLL);
-		});
+		void load();
 		const off = subscribe(['desk.changed'], () => {
 			clearTimeout(timer);
 			timer = setTimeout(() => void load(), 120);
@@ -340,11 +364,11 @@
 	}
 
 	function open(item: Item) {
+		opened = rowKey(item);
 		if (openDaily && !item.task && item.host.date) {
 			openDaily(item.host.date, item.row.line);
 			return;
 		}
-		if (list) sessionStorage.setItem(SCROLL, String(list.scrollTop));
 		if (!item.task && item.host.date) {
 			void goto(`/m/desk?day=${item.host.date}&line=${item.row.line}&from=tasks`);
 			return;
@@ -529,6 +553,16 @@
 	{/each}
 {/snippet}
 
+{#snippet linked(projectId: string)}
+	{@const items = view?.linked(projectId) ?? []}
+	{#if items.length}
+		<div class="phase"><span>In anderen Notizen</span><span class="q">{view?.count(items)}</span></div>
+		{#each items as item (rowKey(item))}
+			{@render taskRows(item, false, true)}
+		{/each}
+	{/if}
+{/snippet}
+
 {#snippet groupHeader(group: Group, member = false)}
 	<div class="ghead" class:member>
 		{#if member}<Icon name={group.entry.kind === 'task' ? 'check' : 'note'} />{/if}
@@ -538,21 +572,24 @@
 		{#if group.entry.ticket && !member}<span class="q">{group.entry.ticket}</span>{/if}
 		{#if !member && view?.board.progress[group.entry.id]}
 			{@const p = view.board.progress[group.entry.id]}
-			<span class="total">{p.done} / {p.total}</span>
+			<span class="total">{p.total ? `Plan ${p.done} / ${p.total}` : ''}</span>
+			{#if p.related}<span class="related">{relatedLabel(p.related)}</span>{/if}
 		{/if}
-		<span class="spacer"></span>
-		{#if !member}
-			<button type="button" class="btn out" onclick={() => void copyEntry(group.entry.id)}>
-				<Icon name="copy" />Notiz kopieren
-			</button>
-		{/if}
-		<a class="btn" href={group.entry.date ? `/m/desk?day=${group.entry.date}&from=tasks` : `/m/desk/note/${group.entry.id}?from=tasks`}><Icon name="external" />Zur Notiz</a>
+		<span class="actions">
+			{#if !member}
+				<button type="button" class="btn out" onclick={() => void copyEntry(group.entry.id)}>
+					<Icon name="copy" />Notiz kopieren
+				</button>
+			{/if}
+			<a class="btn" href={group.entry.date ? `/m/desk?day=${group.entry.date}&from=tasks` : `/m/desk/note/${group.entry.id}?from=tasks`}><Icon name="external" />Zur Notiz</a>
+		</span>
 	</div>
 {/snippet}
 
 {#if tabs}
 	<div class="views">{@render tabs()}<span class="spacer"></span>{@render show()}</div>
 {/if}
+<div class="frame">
 <div class="layout">
 	<div class="main" class:embedded bind:this={list}>
 		{#if !embedded}
@@ -621,6 +658,7 @@
 						{@render groupHeader(member, true)}
 						{@render phases(member, true)}
 					{/each}
+					{@render linked(selectedEntry.id)}
 				{:else if selection === 'projects' || selection === 'all'}
 					{@const compact = selection === 'all'}
 					{#if compact}
@@ -683,6 +721,7 @@
 										{@render phases(member, true)}
 									{/if}
 								{/each}
+								{#if !compact}{@render linked(project.id)}{/if}
 							{/if}
 						</section>
 					{:else}
@@ -754,6 +793,7 @@
 		</aside>
 	{/if}
 </div>
+</div>
 
 {#if menu}
 	{#key menu}
@@ -782,30 +822,36 @@
 		padding: 8px 14px;
 		border-bottom: 1px solid var(--line);
 	}
-	.layout {
+	.frame {
 		flex: 1;
 		min-height: 0;
+		container: task-layout / inline-size;
+	}
+	.layout {
+		height: 100%;
 		display: flex;
 	}
+	/* TaskRow, the filters and the headings adapt to the width left for the list. */
 	.main {
 		flex: 1;
 		min-width: 0;
 		overflow: auto;
 		padding: 26px 28px 80px;
+		container: tasks / inline-size;
 	}
-	/* TaskRow and the filters adapt to the resizable column. Their own 6px inset
-	   lines the text up with the tabs above. */
+	/* The rows' own 6px inset lines the text up with the tabs above. */
 	.main.embedded {
 		padding: 0 18px 40px;
-		container: tasks / inline-size;
 	}
 	.top {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 10px;
+		gap: 6px 10px;
 	}
 	.count {
 		color: var(--t3);
+		white-space: nowrap;
 	}
 	.filters {
 		display: flex;
@@ -888,9 +934,15 @@
 	}
 	.ghead {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 10px;
+		gap: 6px 10px;
 		padding: 18px 6px 8px;
+	}
+	.actions {
+		display: flex;
+		gap: 10px;
+		margin-left: auto;
 	}
 	.ghead b {
 		font-size: 16px;
@@ -914,6 +966,10 @@
 	.total {
 		font-weight: 600;
 		margin-left: 4px;
+	}
+	.related {
+		color: var(--warn);
+		font-size: 12.5px;
 	}
 	.phase {
 		display: flex;
@@ -1118,5 +1174,37 @@
 	}
 	code {
 		font-size: 12px;
+	}
+	@container tasks (max-width: 640px) {
+		.add .hint {
+			display: none;
+		}
+	}
+	/* Next to a narrow list the selection takes less room, then moves above it. */
+	@container task-layout (max-width: 720px) {
+		.main:not(.embedded) {
+			padding: 20px 18px 60px;
+		}
+		.panel {
+			width: 220px;
+		}
+	}
+	@container task-layout (max-width: 520px) {
+		.layout {
+			flex-direction: column;
+		}
+		.main:not(.embedded) {
+			flex: 1 1 60%;
+		}
+		.panel {
+			order: -1;
+			flex: 0 1 40%;
+			width: auto;
+			border-left: 0;
+			border-bottom: 1px solid var(--line);
+		}
+		.keys {
+			display: none;
+		}
 	}
 </style>

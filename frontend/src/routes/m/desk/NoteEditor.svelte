@@ -11,6 +11,7 @@
 	import { setTitle } from '#lib/title.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
+	import { backLabel, goBack, openedFrom } from './back';
 	import DeskHeader from './DeskHeader.svelte';
 	import type { Editor } from './editor';
 	import { CLIENT, fieldsOf, type DeskSettings, type Entry, type Fields, type Project } from './model';
@@ -46,7 +47,7 @@
 	let confirmDelete = $state(false);
 	let titleInput = $state<HTMLInputElement>();
 	let leaving = false;
-	const fromTasks = page.url.searchParams.get('from') === 'tasks';
+	const from = openedFrom(page.url);
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let dirtySince = 0;
@@ -377,8 +378,12 @@
 		}
 		nav.cancel();
 		const target = nav.to.url;
+		// Back and forward stay a step in the history, so the list there restores its state.
+		const steps = nav.type === 'popstate' ? nav.delta : undefined;
 		void save().then(() => {
-			if (status === 'Gespeichert') void goto(target);
+			if (status !== 'Gespeichert') return;
+			if (steps) history.go(steps);
+			else void goto(target);
 		});
 	});
 </script>
@@ -398,8 +403,8 @@
 	<DeskHeader details>
 		{#snippet trail()}
 			<span class="sep">›</span>
-			{#if fromTasks}
-				<button type="button" class="back" onclick={() => history.back()}>Zurück zu Tasks</button>
+			{#if from}
+				<button type="button" class="back" onclick={() => goBack(from)}>{backLabel(from)}</button>
 			{:else}
 				<a href="/m/desk/notes">Notizen</a>
 			{/if}

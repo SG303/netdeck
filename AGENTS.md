@@ -73,7 +73,8 @@ personal data; English for everything in the repo; talk to me in German.
   `TaskView` is shared by `/m/desk/tasks` and the right dashboard column, whose
   overview is `TaskSections`. `TaskMenu` is the one menu for tasks. In the dashboard
   the view saves the open daily note before changing one of its lines and hands the
-  stored line to its editor.
+  stored line to its editor. Lists restore their state on the way back with
+  SvelteKit's `snapshot` (per history entry); `back.ts` holds the `?from=` links.
   Keep ZIP validation and temporary previews in `desk/transfer.py`, Markdown
   conversion in `desk/markdown.py` and the copyable guide in `docs/desk-format.md`.
   Test native round trips, converted ZIPs, conflicts and rollback after image

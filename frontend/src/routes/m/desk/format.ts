@@ -4,6 +4,22 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 export const leadingTime = /^(?:[01]\d|2[0-3]):[0-5]\d(?=\s|$)/;
 
+/** The list marker and checkbox in front of an item's text. */
+const itemStart = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\](?:[ \t]+|$))?/;
+const reference = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[(?:\\.|[^\]\\])*\]\(desk:[0-9a-f-]{36}\)[ \t]*$/;
+
+/** The change that puts a time in front of a line's text or updates the one there. It goes
+ *  after a list marker and checkbox: before them, the line would no longer be a task.
+ *  Null for a reference to a task note, which has to stay alone on its line. */
+export function stampTime(line: string, time: string): { from: number; to: number; insert: string } | null {
+	if (reference.test(line)) return null;
+	const from = itemStart.exec(line)?.[0].length ?? 0;
+	const rest = line.slice(from);
+	const old = leadingTime.exec(rest)?.[0] ?? '';
+	const gap = /\]$/.test(line.slice(0, from)) ? ' ' : '';
+	return { from, to: from + old.length, insert: gap + time + (old && rest.length > old.length ? '' : ' ') };
+}
+
 export function localTime(d: Date): string {
 	return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -70,6 +86,9 @@ export function quickDates(now: Date = new Date()): { label: string; day: string
 		.filter((choice, index) => all.findIndex((other) => other.day === choice.day) === index)
 		.sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/** Open tasks of a project that its own plan does not count. */
+export const relatedLabel = (n: number) => `${n} offen in ${n === 1 ? 'einer zugehörigen Notiz' : 'zugehörigen Notizen'}`;
 
 /** The one run of lines that differs between two texts, at a 0-based line of the first. */
 export function changedLines(before: string, after: string): { at: number; removed: string[]; added: string[] } {

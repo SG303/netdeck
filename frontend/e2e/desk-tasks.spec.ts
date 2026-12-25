@@ -50,7 +50,7 @@ test('a project note shows its tasks per phase; check-off and star change one li
 
 	await panel(page).getByRole('button', { name: /Projekte/ }).click();
 	const project = page.locator('.project', { hasText: 'Lifecycle Testkunde' });
-	await expect(project.locator('.total')).toHaveText('1 / 4');
+	await expect(project.locator('.total')).toHaveText('Plan 1 / 4');
 	await project.getByRole('button', { name: 'Lifecycle Testkunde einklappen' }).click();
 	await expect(project.locator('.task')).toHaveCount(0);
 	await expect(project.locator('.bar')).toHaveCount(2);
@@ -218,4 +218,67 @@ test('promotion, "+ Task" and opening a task at its line', async ({ page }) => {
 	await expect(task(page, 'Ports prüfen')).toBeVisible();
 	await task(page, 'Messen').getByRole('button', { name: 'Messen', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/m/desk/note/${id}\\?from=tasks$`));
+});
+
+test('the way back restores filters, the opened task and notes with unsaved text', async ({ page }) => {
+	const body = Array.from({ length: 40 }, (_, i) => `- [ ] Schritt ${i + 1} ⭐`).join('\n');
+	const note = await create(page, { title: 'Lange Liste', customer: 'Rückweg AG', body: `${body}\n- [ ] Ohne Stern` });
+	await tasks(page);
+	await page.getByRole('button', { name: 'Nur Fokus' }).click();
+	await page.getByLabel('Kunde', { exact: true }).selectOption('Rückweg AG');
+	await expect(page.locator('.body .task')).toHaveCount(40);
+	const target = page.getByRole('button', { name: 'Schritt 35', exact: true });
+	await target.click();
+	await expect(content(page)).toBeFocused();
+	// Leaving with unsaved text saves first and still goes back in the history.
+	await page.keyboard.insertText('\nMessung geprüft');
+	await page.getByRole('button', { name: 'Zurück zu Tasks' }).click();
+	await expect(page.locator('.body .task')).toHaveCount(40);
+	await expect(page.getByRole('button', { name: 'Nur Fokus' })).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(() => page.locator('.main').evaluate((e) => e.scrollTop)).toBeGreaterThan(200);
+	await expect(page.locator('.text:focus')).toContainText('Schritt 35');
+	expect(await stored(page, note.id)).toContain('Schritt 35 ⭐\nMessung geprüft\n');
+	await page.goForward();
+	await expect(page).toHaveURL(new RegExp(note.id));
+});
+
+test('undo after ticking a waiting task note restores its follow-up date', async ({ page }) => {
+	const entry = await create(page, { kind: 'task', title: 'Liefertermin', status: 'waiting', follow_up: day(3) });
+	const state = async () => {
+		const { status, follow_up } = await load(page, entry.id);
+		return [status, follow_up];
+	};
+	await tasks(page, 'follow');
+	await task(page, 'Liefertermin').getByRole('checkbox').click();
+	await expect.poll(state).toEqual(['done', null]);
+	await expect(task(page, 'Liefertermin')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(state).toEqual(['waiting', day(3)]);
+	await expect(task(page, 'Liefertermin')).toBeVisible();
+});
+
+test('every task keeps a readable title and the header its buttons in narrow windows', async ({ page }) => {
+	const text = 'Zertifikat für das Portal erneuern und dem Kunden bestätigen';
+	const project = await create(page, { title: 'Schmales Projekt', customer: 'Beispiel AG', ticket: 'CHA-7', project: true, body: `# Planung\n- [ ] ${text} ⏳ ${day(-1)} ⭐` });
+	for (const width of [700, 860, 960, 1024]) {
+		await page.setViewportSize({ width, height: 800 });
+		for (const selection of ['all', 'projects', `entry:${project.id}`]) {
+			await tasks(page, selection);
+			await expect(task(page, text)).toBeVisible();
+			const layout = await page.evaluate(() => {
+				const box = (selector: string) =>
+					[...document.querySelectorAll(selector)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+				const main = document.querySelector('.main')!;
+				return {
+					title: Math.min(...box('.task .text').map((r) => r.width)),
+					overflow: main.scrollWidth - main.clientWidth,
+					tabs: Math.max(...box('.tabs a').map((r) => r.right)),
+					actions: Math.min(...box('.hdr > .btn.out').map((r) => r.left))
+				};
+			});
+			expect(layout.title, `${selection} at ${width}`).toBeGreaterThan(160);
+			expect(layout.overflow).toBe(0);
+			expect(layout.tabs).toBeLessThanOrEqual(layout.actions);
+		}
+	}
 });
