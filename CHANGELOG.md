@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Skizzen**: save or reset the drawing style for new elements in the editor and in sketches
+  created or extended by agents.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added

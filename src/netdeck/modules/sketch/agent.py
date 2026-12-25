@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from netdeck.agent import Tools
 
 from .drawing import Drawing, DrawingError
+from .style import Style
 
 API = "/api/m/sketch"
 MANY = 200
@@ -37,9 +38,7 @@ class Device(Strict):
         Literal["rectangle", "ellipse", "diamond"],
         Field(description="ellipse for clouds and networks"),
     ] = "rectangle"
-    color: Annotated[Color, Field(description="One color per role, e.g. red for firewalls")] = (
-        "none"
-    )
+    color: Annotated[Color | None, Field(description="Override the default fill color")] = None
     level: Annotated[
         int | None,
         Field(
@@ -59,11 +58,12 @@ class Link(Strict):
     to: Annotated[str, Field(description="Device ID")]
     text: Annotated[str, Field(max_length=200, description="Short, e.g. LACP or Gi1/0/1")] = ""
     arrow: Annotated[
-        Literal["", "to", "from", "both"], Field(description="Arrowheads, for traffic flows")
-    ] = ""
+        Literal["", "to", "from", "both"] | None, Field(description="Override default arrowheads")
+    ] = None
     style: Annotated[
-        Literal["solid", "dashed", "dotted"], Field(description="dashed for planned or backup")
-    ] = "solid"
+        Literal["solid", "dashed", "dotted"] | None,
+        Field(description="dashed for planned or backup"),
+    ] = None
 
 
 class Text(Strict):
@@ -138,16 +138,18 @@ def register(tools: Tools) -> None:
         links: Links = [],  # noqa: B006 -- a default for the tool schema, never changed
         texts: Texts = [],  # noqa: B006
         customer: str = "",
+        new_style: Style | None = None,
     ) -> dict:
         """Draw a new sketch from devices and links.
 
+        Use new_style only for explicit overrides of the saved style for new elements.
         netdeck arranges it from top to bottom, for example internet, firewall, core, access.
         Leave out positions unless the user wants a certain arrangement. Keep a sketch below
         about 25 devices; draw an overview and details instead of one large sketch.
         """
         if not devices and not texts:
             raise tools.error("A sketch needs at least one device or text.")
-        drawing = Drawing([])
+        drawing = Drawing([], await api("GET", f"{API}/style") | (new_style or {}))
         try:
             drawing.add(plain(devices), plain(links), plain(texts))
         except DrawingError as exc:
@@ -186,9 +188,11 @@ def register(tools: Tools) -> None:
         ] = [],  # noqa: B006
         title: str | None = None,
         customer: str | None = None,
+        new_style: Style | None = None,
     ) -> dict:
         """Change a sketch. What you do not name stays exactly where it is.
 
+        Use new_style only for explicit overrides of the saved style for new elements.
         New devices go to a free place next to what they are linked to. Move existing devices
         only if the user asks for it. add_links can use existing and new device IDs. netdeck
         keeps the state before the change; the user can bring it back under Ältere Stände.
@@ -200,7 +204,7 @@ def register(tools: Tools) -> None:
                 "Read it again with sketch_get."
             )
         scene = entry["scene"]
-        drawing = Drawing(scene["elements"])
+        drawing = Drawing(scene["elements"], await api("GET", f"{API}/style") | (new_style or {}))
         try:
             if remove:
                 drawing.remove(remove)

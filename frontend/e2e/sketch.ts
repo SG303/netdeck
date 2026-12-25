@@ -83,6 +83,8 @@ export async function write(page: Page, text: string, x = -150, y = 120) {
 	const box = (await canvas(page).boundingBox())!;
 	await page.keyboard.press('t');
 	await page.mouse.click(box.x + box.width / 2 + x, box.y + box.height / 2 + y);
+	// Excalidraw focuses the text editor asynchronously after the canvas click.
+	await expect(page.locator('textarea[data-type="wysiwyg"]')).toBeFocused();
 	await page.keyboard.type(text);
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('Escape');

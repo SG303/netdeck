@@ -7,6 +7,7 @@ import {
 	exportToCanvas as exportToCanvasUntyped,
 	hashElementsVersion,
 	loadFromBlob,
+	restoreAppState,
 	restoreElements,
 	restoreLibraryItems,
 	serializeAsJSON
@@ -37,6 +38,8 @@ export interface Editor {
 	/** Replaces the drawing with the stored one; undo does not go back behind it. `still` is
 	 *  asked right before that. False: it said no, and nothing has changed. */
 	show(scene: Scene, still: () => boolean): Promise<boolean>;
+	style(): Style;
+	resetStyle(): void;
 	setLibrary(own: unknown[]): void;
 	exportImage(): void;
 	/** The content of an .excalidraw file. */
@@ -50,6 +53,7 @@ interface Options {
 	name: string;
 	scene: Scene | null;
 	library: unknown[];
+	style: Style;
 	onchange: () => void;
 	onlibrary: (own: unknown[]) => void;
 }
@@ -72,6 +76,33 @@ const withIcons = (own: unknown[]): LibraryItems => [
 	...restoreLibraryItems(own as never, 'unpublished'),
 	...builtin
 ];
+
+// Keep tool preferences out of the drawing and its undo history.
+const styleFields = {
+	strokeColor: 'currentItemStrokeColor',
+	backgroundColor: 'currentItemBackgroundColor',
+	fillStyle: 'currentItemFillStyle',
+	strokeWidth: 'currentItemStrokeWidth',
+	strokeStyle: 'currentItemStrokeStyle',
+	roughness: 'currentItemRoughness',
+	opacity: 'currentItemOpacity',
+	fontFamily: 'currentItemFontFamily',
+	fontSize: 'currentItemFontSize',
+	roundness: 'currentItemRoundness',
+	startArrowhead: 'currentItemStartArrowhead',
+	endArrowhead: 'currentItemEndArrowhead'
+} as const satisfies Record<string, keyof AppState>;
+
+type ToolState = Pick<AppState, (typeof styleFields)[keyof typeof styleFields]>;
+export type Style = { [K in keyof typeof styleFields]?: AppState[(typeof styleFields)[K]] };
+
+function toolState(style: Style): Partial<AppState> {
+	return Object.fromEntries(
+		Object.entries(styleFields)
+			.filter(([key]) => key in style)
+			.map(([key, field]) => [field, style[key as keyof Style]])
+	);
+}
 
 const drawingState = ({ viewBackgroundColor, gridModeEnabled, gridSize, gridStep }: Partial<AppState>) => ({
 	viewBackgroundColor,
@@ -192,7 +223,7 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 	);
 	const initialData = {
 		elements: (options.scene?.elements ?? []) as never,
-		appState: options.scene?.appState,
+		appState: { ...options.scene?.appState, ...toolState(options.style) },
 		files: Object.fromEntries(files.map((file) => [file.id, file])),
 		libraryItems: withIcons(options.library),
 		scrollToContent: true
@@ -265,6 +296,19 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 			history.clear();
 			await shown;
 			return true;
+		},
+		style() {
+			const state = canvas.getAppState();
+			return Object.fromEntries(Object.entries(styleFields).map(([key, field]) => [key, state[field]]));
+		},
+		resetStyle() {
+			const defaults = restoreAppState({}, null);
+			canvas.updateScene({
+				appState: Object.fromEntries(
+					Object.values(styleFields).map((field) => [field, defaults[field]])
+				) as ToolState,
+				captureUpdate: CaptureUpdateAction.NEVER
+			});
 		},
 		setLibrary(own) {
 			library = JSON.stringify(own);
