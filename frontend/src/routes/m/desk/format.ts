@@ -20,6 +20,20 @@ export function stampTime(line: string, time: string): { from: number; to: numbe
 	return { from, to: from + old.length, insert: gap + time + (old && rest.length > old.length ? '' : ' ') };
 }
 
+// Indentation, list marker and checkbox at the start of a line, all optional.
+const linePrefix = /^([ \t]*)(?:([-*+]|\d{1,9}[.)])(?:[ \t]+|$)(\[[ xX]\](?:[ \t]+|$))?)?/;
+
+export const isReference = (line: string) => reference.test(line);
+export const hasCheckbox = (line: string) => Boolean(linePrefix.exec(line)![3]);
+
+/** The change within a line that adds an open checkbox (and a list marker if it has none) or
+ *  removes the checkbox and keeps the list item. */
+export function checkboxEdit(line: string, add: boolean): { from: number; to: number; insert: string } {
+	const [prefix, indent, marker = ''] = linePrefix.exec(line)!;
+	const insert = add ? (marker ? ' [ ] ' : '- [ ] ') : ' ';
+	return { from: indent.length + marker.length, to: prefix.length, insert };
+}
+
 export function localTime(d: Date): string {
 	return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

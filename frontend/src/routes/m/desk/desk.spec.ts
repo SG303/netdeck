@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, changedAt, changedLines, copyText, dayLabel, dueLabel, quickDates, stampTime } from './format';
+import {
+	addWorkingDays,
+	changedAt,
+	changedLines,
+	checkboxEdit,
+	copyText,
+	dayLabel,
+	dueLabel,
+	hasCheckbox,
+	quickDates,
+	stampTime
+} from './format';
 import { linkMarkdown } from './model';
 
 describe('linkMarkdown', () => {
@@ -88,5 +99,32 @@ describe('changedLines', () => {
 		expect(changedLines('a\nc', 'a\nb\nb\nc')).toEqual({ at: 1, removed: [], added: ['b', 'b'] });
 		expect(changedLines('a\na', 'a')).toEqual({ at: 1, removed: ['a'], added: [] });
 		expect(changedLines('a', 'a')).toEqual({ at: 1, removed: [], added: [] });
+	});
+});
+
+describe('checkboxes', () => {
+	const edited = (line: string, add: boolean) => {
+		const { from, to, insert } = checkboxEdit(line, add);
+		return line.slice(0, from) + insert + line.slice(to);
+	};
+	it('adds one to any line and keeps indentation and list marker', () => {
+		expect(edited('', true)).toBe('- [ ] ');
+		expect(edited('Text', true)).toBe('- [ ] Text');
+		expect(edited('\t**Fett**', true)).toBe('\t- [ ] **Fett**');
+		expect(edited('-', true)).toBe('- [ ] ');
+		expect(edited('  * Text', true)).toBe('  * [ ] Text');
+		expect(edited('2. Text', true)).toBe('2. [ ] Text');
+		expect(edited('- [x](https://example.com)', true)).toBe('- [ ] [x](https://example.com)');
+	});
+	it('removes it and keeps the list item', () => {
+		expect(edited('- [ ] Text', false)).toBe('- Text');
+		expect(edited('  1) [x] Text', false)).toBe('  1) Text');
+	});
+	it('recognises checkboxes only behind a list marker', () => {
+		expect(hasCheckbox('  - [x] Text')).toBe(true);
+		expect(hasCheckbox('- [ ]')).toBe(true);
+		for (const line of ['', 'Text', '- Text', '[ ] Text', '- [x](https://example.com)']) {
+			expect(hasCheckbox(line)).toBe(false);
+		}
 	});
 });

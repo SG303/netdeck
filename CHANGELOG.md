@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Alt+A in a Desk note turns the current line or all selected lines into tasks, so
+  `- [ ]` no longer has to be typed. Pressed on tasks, it removes the checkboxes.
+
 ## [0.13.1] - 2026-12-25
 
 ### Changed

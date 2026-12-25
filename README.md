@@ -481,7 +481,9 @@ note; it is stored with the first change and then saves itself while you type
 Markdown: headings, lists, checkboxes, code, tables and links render on all
 lines except the one you are editing. Paste or drop PNG, JPEG, WebP or GIF
 screenshots up to 10 MB; they are stored unchanged next to the database.
-Type `[[` and part of a title to link another note.
+Type `[[` and part of a title to link another note. Alt+A turns the current line
+or all selected lines into tasks (`- [ ] `); if they already are, it removes the
+checkboxes.
 
 The **Eigenschaften** panel (Ctrl+Alt+B) holds type, customer, ticket, person
 and status. Switch on **Ist Projekt** for a project note; other notes can then
