@@ -641,6 +641,10 @@ npm run check && npm run lint && npm test
 npm run build && npx playwright install chromium && npm run test:e2e
 ```
 
+CI also builds the wheel and smoke-tests it on Windows. Merging a new version in
+`pyproject.toml` to `main` publishes that wheel as a GitHub release, with its section
+of [CHANGELOG.md](CHANGELOG.md) as release notes.
+
 ## Status
 
 Personal project, built with AI coding agents under my supervision. There is
