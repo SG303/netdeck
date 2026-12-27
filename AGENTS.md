@@ -142,13 +142,20 @@ On the Linux dev host, port 47800 is in the ephemeral range; use `--dev
 
 ## Release
 
-Bump `version` in `pyproject.toml` in a PR and move `## [Unreleased]` in
-CHANGELOG.md to the new version; after the merge, tag the merge commit on
-`main` with `v<version>` and push the tag. `.github/workflows/release.yml`
-checks that the tag matches the version, builds the wheel (including the
-built UI), installs it on a clean Windows runner, checks `/api/health` and
-pings `127.0.0.1` through the Windows ICMP API, then publishes the GitHub
-release with `SHA256SUMS`. Never move or reuse a tag.
+Merging a new version to `main` publishes it. In a PR, bump `version` in
+`pyproject.toml` (`uv version <X.Y.Z>` also updates `uv.lock`), move
+`## [Unreleased]` in CHANGELOG.md to `## [X.Y.Z] - <date>` and update the
+compare links at the end of the file. Do not push tags by hand.
+
+After the merge, `.github/workflows/ci.yml` runs all tests, builds the wheel
+(including the built UI) and smoke-tests that file on a clean Windows runner
+(install, `/api/health`, ping to `127.0.0.1` through the Windows ICMP API).
+If `v<version>` does not exist yet, the `release` job then creates the tag and
+the GitHub release with the wheel, `SHA256SUMS` and the CHANGELOG.md section as
+notes; a missing section stops it. If the tag exists, nothing is published. If
+a run fails, re-run it. Never move or reuse a tag. `netdeck update` relies on
+the tag format, the wheel name and `SHA256SUMS`. Pull requests also build and
+smoke-test the wheel, but never publish.
 
 ## Conventions
 
