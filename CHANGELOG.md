@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Uvicorn 0.58.0, Svelte 5.63.0 and SvelteKit 3.5.3.
 - GitHub releases show the notes from this changelog instead of a list of pull requests.
 
+### Fixed
+
+- **Skizzen**: restoring an earlier state locks the canvas, title and customer until that state
+  is shown. Input made in that moment was overwritten without notice.
+
 ## [0.17.0] - 2026-12-25
 
 ### Added
