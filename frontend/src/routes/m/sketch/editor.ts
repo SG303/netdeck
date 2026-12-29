@@ -22,6 +22,7 @@ import type {
 } from '@excalidraw/excalidraw/types';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import type { Drawing, Scene } from './model';
 import networkIcons from './network-icons.json';
 
@@ -30,6 +31,9 @@ export type Theme = 'light' | 'dark';
 export interface Editor {
 	/** `name` becomes the file name of exported pictures. */
 	update(theme: Theme, name: string): void;
+	/** While locked nothing changes the drawing: no tool keys, editing keys or paste. Pointer
+	 *  input has to be kept off the canvas as well. */
+	lock(on: boolean): void;
 	isEmpty(): boolean;
 	/** Changes with every change of the drawing, not with selection, zoom or scrolling. */
 	fingerprint(): string;
@@ -229,13 +233,18 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 		scrollToContent: true
 	};
 
-	const render = (theme: Theme, name: string) =>
+	let locked = false;
+	let look = { theme: options.theme, name: options.name };
+	const render = (theme: Theme, name: string) => {
+		look = { theme, name };
 		root.render(
 			createElement(
 				Excalidraw,
 				{
 					theme,
 					name,
+					// Unset when unlocked, so the view mode of Excalidraw stays the user's own.
+					viewModeEnabled: locked || undefined,
 					langCode: 'de-DE',
 					autoFocus: true,
 					// Tool keys also work after a click into the header or a panel. Input fields keep theirs.
@@ -265,6 +274,7 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 				menu
 			)
 		);
+	};
 	const ready = settle();
 	render(options.theme, options.name);
 	await ready;
@@ -277,6 +287,11 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 
 	return {
 		update: render,
+		lock(on) {
+			locked = on;
+			// At once: the next key press must already find the canvas locked.
+			flushSync(() => render(look.theme, look.name));
+		},
 		isEmpty: () => !canvas.getSceneElements().length,
 		fingerprint: () =>
 			JSON.stringify([hashElementsVersion(canvas.getSceneElements()), drawingState(canvas.getAppState())]),

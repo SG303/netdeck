@@ -48,6 +48,8 @@
 	let failure = $state('');
 	let missing = $state(false);
 	let versionsOpen = $state(false);
+	// An earlier state is on its way and replaces the drawing: anything added now would be lost.
+	let restoring = $state(false);
 	let confirmDelete = $state(false);
 	let notes = $state.raw<Note[]>([]);
 	let leaving = false;
@@ -235,14 +237,21 @@
 	}
 
 	async function restore(version: number) {
-		if (!(await settle()) || !entry) return;
+		if (restoring) return;
+		// Locked before the pending changes are saved, so nothing slips in between.
+		restoring = true;
+		editor?.lock(true);
 		try {
+			if (!(await settle()) || !entry) return;
 			const body = { version, revision: entry.revision, client: CLIENT };
 			await show(await api.post<Entry>(`/api/m/sketch/entries/${entry.id}/restore`, body));
 			toast('Stand wiederhergestellt');
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 			else toast(e instanceof ApiError ? e.message : 'Wiederherstellen fehlgeschlagen');
+		} finally {
+			restoring = false;
+			editor?.lock(false);
 		}
 	}
 
@@ -450,6 +459,7 @@
 				class="title"
 				bind:value={title}
 				oninput={edited}
+				readonly={restoring}
 				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
 				placeholder="Ohne Titel"
 				aria-label="Titel"
@@ -460,6 +470,7 @@
 				class="customer"
 				bind:value={customer}
 				oninput={edited}
+				readonly={restoring}
 				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
 				list="sketch-customers"
 				placeholder="Kunde"
@@ -548,12 +559,12 @@
 	</div>
 {:else}
 	<div class="work">
-		<div class="canvas" {@attach mount}></div>
+		<div class="canvas" inert={restoring} {@attach mount}></div>
 		{#if versionsOpen}
 			<Versions
 				id={entry?.id ?? null}
 				revision={entry?.revision ?? 0}
-				disabled={Boolean(conflict)}
+				disabled={Boolean(conflict) || restoring}
 				onrestore={(version: number) => void restore(version)}
 				onclose={() => (versionsOpen = false)}
 			/>
