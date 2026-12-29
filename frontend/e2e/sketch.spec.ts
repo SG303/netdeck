@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { BASE, Server } from './server';
 import { API, canvas, corner, draw, entryOf, exportAs, list, openSketch, pastePicture, saved, seed, shape, test, type Entry, write } from './sketch';
@@ -116,7 +116,102 @@ test('an earlier state comes back, and so does the one it replaced', async ({ pa
 	expect((await entryOf(page)).scene.elements).toHaveLength(1);
 	await panel.getByRole('button', { name: 'Wiederherstellen' }).first().click();
 	await expect.poll(async () => (await entryOf(page)).scene.elements.length).toBe(2);
+	// netdeck has restored before the page shows it; until then the canvas is locked.
+	await expect(panel.getByRole('button', { name: 'Wiederherstellen' }).first()).toBeEnabled();
 	// Drawing goes on from the restored state, with the tool keys although a button has the focus.
+	await write(page, 'weiter', -100, -160);
+	await expect.poll(async () => (await entryOf(page)).scene.elements.length).toBe(3);
+});
+
+/** Restoring is under way: netdeck has done it, the page has no answer yet. Call the result to send one. */
+async function restoreSlowly(page: Page, answer: 'ok' | 'fails') {
+	const sketch = await seed(page, 'Langsam');
+	await openSketch(page, sketch.id);
+	await page.getByRole('button', { name: 'Ältere Stände' }).click();
+	const panel = page.getByRole('complementary', { name: 'Ältere Stände' });
+	// Drawing only once the panel has taken its room.
+	await expect(panel.getByText('Noch keine.')).toBeVisible();
+	await draw(page, 60, 80);
+	await expect(panel.getByRole('listitem')).toHaveCount(1);
+	await saved(page);
+
+	let send!: () => void;
+	const gate = new Promise<void>((ok) => (send = ok));
+	let asked = false;
+	await page.route('**/restore', async (route) => {
+		const response = answer === 'ok' ? await route.fetch() : null;
+		asked = true;
+		await gate;
+		if (response) await route.fulfill({ response });
+		else await route.fulfill({ status: 500, json: { detail: 'Wiederherstellen ging schief.' } });
+	});
+	await panel.getByRole('button', { name: 'Wiederherstellen' }).click();
+	await expect.poll(() => asked).toBe(true);
+	return { panel, send };
+}
+
+/** The drawing area around the middle, without toolbar and panels. */
+async function sheet(page: Page) {
+	const box = (await canvas(page).boundingBox())!;
+	const clip = { x: box.x + box.width / 2 - 100, y: box.y + box.height / 2 - 180, width: 250, height: 350 };
+	return page.screenshot({ clip });
+}
+
+/** Everything that changes a drawing: mouse, tool keys, text, editing keys, paste. */
+async function meddle(page: Page) {
+	const box = (await canvas(page).boundingBox())!;
+	const x = box.x + box.width / 2;
+	const y = box.y + box.height / 2;
+	const drag = async () => {
+		await page.mouse.move(x - 80, y - 150);
+		await page.mouse.down();
+		await page.mouse.move(x + 20, y - 100, { steps: 4 });
+		await page.mouse.up();
+	};
+	await page.keyboard.press('r');
+	await drag();
+	await page.keyboard.press('t');
+	await page.mouse.click(x - 50, y - 130);
+	await page.keyboard.type('weiter');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Control+a');
+	await page.keyboard.press('Shift+ArrowLeft');
+	await page.keyboard.press('Delete');
+	await page.keyboard.press('Control+z');
+	await page.mouse.move(x, y - 120);
+	await page.evaluate(() => {
+		const data = new DataTransfer();
+		data.setData('text/plain', 'eingefügt');
+		(document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+	});
+	await pastePicture(page, 60, 60);
+}
+
+test('nothing is taken in while an earlier state is on its way, so nothing gets lost', async ({ page }) => {
+	const { panel, send } = await restoreSlowly(page, 'ok');
+	const before = await sheet(page);
+	await meddle(page);
+	await page.waitForTimeout(500);
+	await expect(page.locator('textarea[data-type="wysiwyg"]')).toHaveCount(0);
+	expect((await sheet(page)).equals(before)).toBe(true);
+	await expect(panel.getByRole('button', { name: 'Wiederherstellen' })).toBeDisabled();
+	await expect(page.getByLabel('Titel')).not.toBeEditable();
+
+	send();
+	await expect(page.getByText('Stand wiederhergestellt')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Wiederherstellen' }).first()).toBeEnabled();
+	await expect(page.getByLabel('Titel')).toBeEditable();
+	expect((await entryOf(page)).scene.elements).toHaveLength(1);
+	await write(page, 'weiter', -100, -160);
+	await expect.poll(async () => (await entryOf(page)).scene.elements.length).toBe(2);
+});
+
+test('a restore that fails leaves the drawing as it is and free to edit', async ({ page }) => {
+	const { panel, send } = await restoreSlowly(page, 'fails');
+	send();
+	await expect(page.getByText('Wiederherstellen ging schief.')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Wiederherstellen' })).toBeEnabled();
 	await write(page, 'weiter', -100, -160);
 	await expect.poll(async () => (await entryOf(page)).scene.elements.length).toBe(3);
 });
