@@ -7,10 +7,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'SG303/network-bandwidth-calculator';
-const COMMIT = '37535678f1d5661c92caf426ca488a0691f506da';
+const COMMIT = '345409f8a72d802a0c9add7c27957000030c4854';
 const FILES = {
 	'index.html': '250da095cae452e3b47f9922ca8c78257ae2d7535b7501b8f5c336566095ddde',
-	'app.js': '77e248e0a636a259fc5c0921afaa14e157342d97551ebdd8fea14083249aa903',
+	'app.js': '8485dda5b38ad9b0afccdf2a027f11b1bd8f07c46fe41b77a8ff72d5be5c11b6',
 	'style.css': '34139f15ee497f7f5a6eec4bd62ac77e02a7fb5e3c39c50de4e907998a088cbf',
 	'assets/icon.svg': '83051f5bac75f4c8365ace840898779a29a34bb9cf57463cd58bd728e651391c',
 	'assets/jetbrains-mono.woff2': '71994b58182d2fc513ba3b7b540a23e4c9b27f75012c14c330229ee7ad0f228a',

@@ -15,6 +15,20 @@
 	let served = $state.raw<ModuleInfo | null>(null);
 	const module = $derived(served && localModule(served));
 
+	let frame = $state<HTMLIFrameElement>();
+	let shown = ui.language;
+
+	// The app takes its language when it starts. It keeps every input in the browser at once,
+	// so it can start again; only the open tab has to be put back.
+	$effect(() => {
+		if (ui.language === shown || !frame) return;
+		shown = ui.language;
+		const app = frame;
+		const tab = app.contentDocument?.querySelector('[role="tab"][aria-selected="true"]')?.id;
+		if (tab) app.addEventListener('load', () => app.contentDocument?.getElementById(tab)?.click(), { once: true });
+		app.contentWindow?.location.reload();
+	});
+
 	onMount(async () => {
 		const modules = await api.get<ModuleInfo[]>('/api/modules');
 		served = modules.find((m) => m.id === id && m.kind === 'embedded') ?? null;
@@ -29,10 +43,7 @@
 	{/snippet}
 </PageHeader>
 {#if module}
-	<!-- The app keeps its input in the browser, so it can start again in the other language. -->
-	{#key ui.language}
-	<iframe data-netdeck={ui.theme} data-language={ui.language} src="/apps/{id}/" title={module.name}></iframe>
-	{/key}
+	<iframe bind:this={frame} data-netdeck={ui.theme} data-language={ui.language} src="/apps/{id}/" title={module.name}></iframe>
 {/if}
 
 <style>
