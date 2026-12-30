@@ -82,3 +82,43 @@ test('a pinned theme is there before the first paint', async ({ page }) => {
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	expect(violations).toEqual([]);
 });
+
+test('tables of the infrastructure keep their words whole', async ({ page }) => {
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+	const { id } = await post(page, '/api/m/survey/projects', { name: 'Netz', customer: 'Beispiel AG', template: 'template.intro' });
+	await page.goto(`/m/survey?project=${id}`);
+	await button('Infrastruktur').click();
+	await button('+ Standort').click();
+	await page.getByLabel('Standortname').fill('Werk Nord');
+	await button('Anlegen').click();
+	await button('+ Rack').click();
+	await page.getByLabel('Bezeichnung', { exact: true }).fill('Verteiler Ost');
+	await button('Speichern').click();
+	await expect(button('Gespeichert')).toBeVisible();
+	for (const [language, tab, overview, summary] of [['de', 'Infrastruktur', 'Projektübersicht', '1 Standort · 1 Rack · 0 Geräte'], ['en', 'Infrastructure', 'Project overview', '1 site · 1 rack · 0 devices']]) {
+		await page.evaluate((language) => localStorage.setItem('netdeck.ui', JSON.stringify({ language })), language);
+		for (const width of [1440, 960, 720]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(`/m/survey?project=${id}`);
+			await button(tab).click();
+			await page.getByRole('button', { name: overview }).click();
+			await expect(page.locator('.middle')).toContainText(summary);
+			await expect(page.locator('.middle table')).toHaveCount(2);
+			const broken = await page.locator('.middle').evaluate((view) => {
+				const words: string[] = [];
+				const walk = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
+				for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+					if (!node.parentElement?.closest('th, td')) continue;
+					for (const word of node.data.matchAll(/[\p{L}\d]+/gu)) {
+						const range = document.createRange();
+						range.setStart(node, word.index);
+						range.setEnd(node, word.index + word[0].length);
+						if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) words.push(word[0]);
+					}
+				}
+				return words;
+			});
+			expect(broken, `${language} at ${width}`).toEqual([]);
+		}
+	}
+});

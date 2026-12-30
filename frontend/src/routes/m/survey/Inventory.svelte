@@ -173,7 +173,7 @@
 						<p>{d.media??tr.survey.mediumOpen} · {d.speed??tr.survey.speedOpen} · {d.length??'–'} m</p>
 						<p>{d.fibers??item.quantity} {d.fibers!=null?tr.survey.fibres:tr.survey.connections} · {d.used??'–'} {tr.survey.used} {d.reserved??'–'} {tr.survey.reserved}
 							{d.used==null||d.reserved==null?'–':Number(d.fibers??item.quantity)-Number(d.used)-Number(d.reserved)} {tr.survey.free}</p>
-						<p>{tr.survey.redundancyGroup} {d.redundant??'–'} &n{tr.survey.cableRoute} {d.path??'–'}</p>
+						<p>{tr.survey.redundancyGroup} {d.redundant??'–'} &nbsp; {tr.survey.cableRoute} {d.path??'–'}</p>
 					{:else if equipment.includes(item.kind)}
 						<h3>{tr.survey.deviceData}</h3>
 						<p>{[d.manufacturer,d.model,d.serial,d.software].filter(Boolean).join(' · ')||tr.survey.noModelDetailsYet} · {actions[String(d.action??'open')]}</p>
@@ -287,6 +287,8 @@
 
 <style>
 	.physical { overflow-wrap:anywhere }
+	/* A table scrolls in its frame before it breaks a word. */
+	.physical table { overflow-wrap:break-word }
 	.node { display:flex; align-items:center; border-radius:5px }
 	.node button:last-child { flex:1; padding:7px 4px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-align:left }
 	.node :first-child { width:18px; text-align:center; color:var(--soft) }

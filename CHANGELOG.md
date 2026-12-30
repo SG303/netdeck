@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Errors of the API have a `code` next to their German text, and AI agents see it at the end
   of an error. All tools work as before.
 
+### Fixed
+
+- **Bedarf je Rack** no longer breaks words in the middle; a table without enough room scrolls.
+- Counts use the singular for one, for example “1 Rack”.
+
 ## [0.19.0] - 2026-12-30
 
 ### Changed

@@ -45,3 +45,11 @@ it('translates messages of the server, also nested ones, and leaves the rest alo
 	expect(serverText('Something of a tool: 42')).toBe('Something of a tool: 42');
 	expect(serverText('')).toBe('');
 });
+
+it('uses the singular for one', () => {
+	expect(tr.survey.sitesRacksDevicesConnections(2, 1, 16, 1)).toBe('2 Standorte · 1 Rack · 16 Geräte · 1 Verbindung');
+	ui.language = 'en';
+	expect(tr.survey.sitesRacksDevicesConnections(2, 1, 16, 1)).toBe('2 sites · 1 rack · 16 devices · 1 connection');
+	expect(tr.app.openTasks(1)).toBe('1 open task');
+	expect(tr.app.openTasks(0)).toBe('0 open tasks');
+});
