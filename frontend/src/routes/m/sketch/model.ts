@@ -1,4 +1,5 @@
 // Shapes of the sketch API and small helpers shared by its pages.
+import { tr } from '#lib/i18n/index.svelte.ts';
 
 export interface Version {
 	id: number;
@@ -61,13 +62,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** "Skizze 25.12.2026, 16:55" */
 export function defaultTitle(now = new Date()): string {
 	const day = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
-	return `Skizze ${day}, ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+	return tr.sketch.sketch2(day, pad(now.getHours()), pad(now.getMinutes()));
 }
 
 /** A file name that Windows accepts as well. */
 export function fileName(title: string): string {
 	const name = Array.from(title, (c) => (c < ' ' || '<>:"/\\|?*'.includes(c) ? '-' : c)).join('');
-	return name.trim().replace(/[. ]+$/, '') || 'Skizze';
+	return name.trim().replace(/[. ]+$/, '') || tr.common.sketch;
 }
 
 export const versionPreview = (version: Version) =>

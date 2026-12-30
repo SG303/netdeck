@@ -12,6 +12,7 @@
 
 <script lang="ts">
 	// The current state of a sketch inside a note.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -66,8 +67,8 @@
 		type="button"
 		class="sketch"
 		tabindex="-1"
-		title="Skizze öffnen"
-		aria-label="Skizze öffnen: {card.title || 'Ohne Titel'}"
+		title={tr.desk.openSketch}
+		aria-label={tr.desk.openSketch2(card.title || tr.common.untitled)}
 		onmousedown={(event) => event.preventDefault()}
 		onclick={onopen}
 	>
@@ -88,14 +89,14 @@
 				}}
 			/>
 		{/if}
-		<span class="name"><Icon name="sketch" />{card.title || 'Ohne Titel'}</span>
+		<span class="name"><Icon name="sketch" />{card.title || tr.common.untitled}</span>
 	</button>
 {:else}
 	<span class="note">
 		<Icon name="sketch" />
-		{#if card === null}Skizze gelöscht{#if label}<span>«{label}»</span>{/if}
-		{:else if failed}Skizze konnte nicht geladen werden
-		{:else}{label || 'Skizze'}{/if}
+		{#if card === null}{tr.common.sketchDeleted}{#if label}<span>{`«${label}»`}</span>{/if}
+		{:else if failed}{tr.desk.sketchCouldNotBeLoaded}
+		{:else}{label || tr.common.sketch}{/if}
 	</span>
 {/if}
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -11,15 +13,17 @@
 
 	let { session, resume }: { session: Session; resume: (issue?: Issue) => Promise<void> } = $props();
 	const fields = $derived(session.data.fields);
+	type Tab = 'check' | 'reports' | 'versions';
+	const tabs = $derived<[Tab, string][]>([['check', tr.common.check], ['reports', tr.survey.reports], ['versions', tr.survey.versions]]);
 	const closed = $derived(fields.status === 'closed');
-	let tab = $state(untrack(() => closed ? 'Berichte' : 'Prüfung'));
+	let tab = $state<Tab>(untrack(() => closed ? 'reports' : 'check'));
 	let report = $state.raw<Report>(), version = $state(0), busy = $state(false), error = $state('');
 	let confirm = $state(false), acknowledge = $state(false);
 	const review = $derived(report?.review);
 	const gaps = $derived(Object.values(review?.groups ?? {}).reduce((n, group) => n + group.length, 0));
 	const current = $derived(version === 0);
-	const caption = $derived(version ? 'Version ' + version : closed ? 'Version ' + (report?.versions[0]?.number ?? '…') : 'Arbeitsstand');
-	async function load(number: number, next: string) {
+	const caption = $derived(version ? tr.survey.version + version : closed ? tr.survey.version + (report?.versions[0]?.number ?? '…') : tr.survey.workingState);
+	async function load(number: number, next: Tab) {
 		busy = true; error = '';
 		try {
 			if (!await session.flush()) throw Error(session.error);
@@ -40,98 +44,98 @@
 </script>
 
 <PageHeader>
- {#snippet crumbs()}<a href="/m/survey">Bestandesaufnahme</a> / <b>{fields.customer} · {fields.name}</b>{/snippet}
+ {#snippet crumbs()}<a href="/m/survey">{tr.survey.siteAssessment}</a> / <b>{fields.customer} · {fields.name}</b>{/snippet}
  {#snippet actions()}
- {#if !closed}<button class="btn out" onclick={()=>void resume()}>Zur Erfassung</button>{/if}
+ {#if !closed}<button class="btn out" onclick={()=>void resume()}>{tr.survey.backToTheQuestions2}</button>{/if}
  {#if !current}
- <button class="btn pri" disabled={busy} onclick={()=>void load(0,tab)}>{closed?'Neueste Version':'Zum Arbeitsstand'}</button>
+ <button class="btn pri" disabled={busy} onclick={()=>void load(0,tab)}>{closed?tr.survey.latestVersion:tr.survey.toTheWorkingState}</button>
  {:else if report}
- <button class="btn pri" disabled={busy} onclick={()=>{if(!closed&&tab!=='Prüfung'){tab='Prüfung';return;}acknowledge=false;confirm=true;}}>{closed?'Wieder öffnen':tab==='Prüfung'?'Abschliessen':'Abschluss prüfen'}</button>
+ <button class="btn pri" disabled={busy} onclick={()=>{if(!closed&&tab!=='check'){tab='check';return;}acknowledge=false;confirm=true;}}>{closed?tr.common.reopen:tab==='check'?tr.survey.complete:tr.survey.checkCompletion}</button>
  {/if}
  {/snippet}
 </PageHeader>
 <div class="tbar survey-bar">
- {#each ['Prüfung','Berichte','Versionen'] as name (name)}
- <button class="vt" class:on={tab===name} disabled={busy} onclick={()=>tab=name}>{name}{name==='Versionen'&&report?' · '+report.versions.length:''}</button>
+ {#each tabs as [id, name] (id)}
+ <button class="vt" class:on={tab===id} disabled={busy} onclick={()=>tab=id}>{name}{id==='versions'&&report?' · '+report.versions.length:''}</button>
  {/each}
- <div class="spacer"></div><b>{caption}</b><span class="s">{closed||version?' · abgeschlossen':''}</span>
+ <div class="spacer"></div><b>{caption}</b><span class="s">{closed||version?tr.survey.completed:''}</span>
 </div>
-{#if error}<div class="survey-alert" role="alert">{error} <button class="btn out" onclick={()=>window.location.reload()}>Neu laden</button></div>{/if}
-{#if busy}<p class="survey-empty">Aufnahme wird geprüft …</p>
+{#if error}<div class="survey-alert" role="alert">{error} <button class="btn out" onclick={()=>window.location.reload()}>{tr.common.reload}</button></div>{/if}
+{#if busy}<p class="survey-empty">{tr.survey.checkingTheAssessment}</p>
 {:else if report && review}
- {#if tab==='Prüfung'}
+ {#if tab==='check'}
  <div class="page survey"><div class="review">
  <main>
- <h1>Abschlussprüfung</h1>
- <p>{review.answered} von {review.total} Fragen beantwortet · {review.done} bearbeitet · <b>{review.required} Pflicht offen</b></p>
+ <h1>{tr.survey.completionCheck}</h1>
+ <p>{tr.survey.ofQuestionsAnsweredEdited(review.answered, review.total, review.done)} <b>{tr.survey.mandatoryOpen(review.required)}</b></p>
  <progress max={review.total||1} value={review.done}></progress>
- <h2>Offene Punkte · {gaps}</h2>
+ <h2>{tr.survey.openPoints(gaps)}</h2>
  {#each Object.entries(review.groups) as [name,items] (name)}
  <details>
- <summary>{name}<span>{items.length}</span></summary>
+ <summary>{serverText(name)}<span>{items.length}</span></summary>
  {#each items as item,i (i)}
- <div class="fact"><div><small>{item.where}</small>{item.text}</div>
- {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>Ansehen</button>{/if}</div>
+ <div class="fact"><div><small>{serverText(item.where)}</small>{serverText(item.text)}</div>
+ {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>{tr.survey.view}</button>{/if}</div>
  {/each}
  </details>
- {:else}<p>Keine offenen Punkte für den Abschluss.</p>{/each}
+ {:else}<p>{tr.survey.noOpenPointsForThe}</p>{/each}
  {#if review.risks.length}
- <h2>Bewusst akzeptierte Risiken</h2>
- {#each review.risks as risk,i (i)}<p><b>{risk.where}</b> · {risk.text}<small>{risk.reason}</small></p>{/each}
+ <h2>{tr.survey.risksAcceptedOnPurpose}</h2>
+ {#each review.risks as risk,i (i)}<p><b>{serverText(risk.where)}</b> · {risk.text}<small>{risk.reason}</small></p>{/each}
  {/if}
- <h2>Freigaben für Kunden</h2>
- <p>Nur freigegebene Angaben und Bilder erscheinen in Kundenausgaben. Interne Notizen und Befunde bleiben intern.</p>
+ <h2>{tr.survey.releasesForCustomers}</h2>
+ <p>{tr.survey.onlyReleasedAnswersAndImages}</p>
  {#if review.approvals.length}
- <details><summary>Ohne Freigabe ausgeblendet<span>{review.approvals.length}</span></summary>
- {#each review.approvals as item,i (i)}<div class="fact"><div><small>{item.where}</small>{item.text}</div>
- {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>Prüfen</button>{/if}</div>{/each}
+ <details><summary>{tr.survey.hiddenWithoutRelease}<span>{review.approvals.length}</span></summary>
+ {#each review.approvals as item,i (i)}<div class="fact"><div><small>{serverText(item.where)}</small>{serverText(item.text)}</div>
+ {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>{tr.survey.check}</button>{/if}</div>{/each}
  </details>
  {/if}
  </main>
- <aside><h2>Planungsreife</h2>
- <p class="s">Fehlende kritische Angaben und Konflikte können die Planung verhindern, auch wenn das Gespräch abgeschlossen ist.</p>
+ <aside><h2>{tr.survey.planningReadiness}</h2>
+ <p class="s">{tr.survey.missingCriticalAnswersAndConflicts}</p>
  {#each review.domains as d (d.title)}
  {#if d.causes.length}
  <details>
- <summary class="fact">{d.title}<span class:down={d.level==='Unzureichend'}>{d.level}</span></summary>
+ <summary class="fact">{d.title}<span class:down={d.level==='Unzureichend'}>{serverText(d.level)}</span></summary>
  {#each d.causes as cause,i (i)}
  <div class="cause">
- <small>{cause.where}</small>
- {#if !closed&&current}<button class="survey-ref" onclick={()=>void resume(cause)}>{cause.text}</button>
- {:else}{cause.text}{/if}
+ <small>{serverText(cause.where)}</small>
+ {#if !closed&&current}<button class="survey-ref" onclick={()=>void resume(cause)}>{serverText(cause.text)}</button>
+ {:else}{serverText(cause.text)}{/if}
  </div>
  {/each}
  </details>
  {:else}
- <div class="fact"><span>{d.title}</span><b class:s={d.level==='Nicht beurteilt'}>{d.level}</b></div>
+ <div class="fact"><span>{d.title}</span><b class:s={d.level==='Nicht beurteilt'}>{serverText(d.level)}</b></div>
  {/if}
  {/each}
  </aside>
  </div></div>
- {:else if tab==='Versionen'}
+ {:else if tab==='versions'}
  <div class="page survey"><div class="wrap">
- <h1>Abgeschlossene Versionen</h1>
- <p class="s">Frühere Berichte, Berechnungen und Fotofreigaben bleiben erhalten. Beim erneuten Abschluss entsteht eine neue Version.</p>
+ <h1>{tr.survey.completedVersions}</h1>
+ <p class="s">{tr.survey.earlierReportsCalculationsAndPhoto}</p>
  {#each report.versions as v (v.number)}
- <div class="fact"><div><b>Version {v.number}</b><small>{dayTime(v.completed)}</small></div>
- <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'Prüfung')}>Prüfung ansehen</button>
- <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'Berichte')}>Bericht ansehen</button></div>
- {:else}<p class="survey-empty">Noch keine abgeschlossene Version.</p>{/each}
+ <div class="fact"><div><b>{tr.common.version(v.number)}</b><small>{dayTime(v.completed)}</small></div>
+ <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'check')}>{tr.survey.viewCheck}</button>
+ <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'reports')}>{tr.survey.viewReport}</button></div>
+ {:else}<p class="survey-empty">{tr.survey.noCompletedVersionYet}</p>{/each}
  </div></div>
  {:else}
  <ReportView {report} {session} version={version||(closed?report.versions[0].number:0)}/>
  {/if}
 {/if}
-<Dialog bind:open={confirm} title={closed?'Aufnahme wieder öffnen?':'Aufnahme abschliessen?'}>
+<Dialog bind:open={confirm} title={closed?tr.survey.reopenAssessment:tr.survey.completeAssessment}>
  {#if closed}
- Der letzte Stand wird wieder bearbeitbar. Alle abgeschlossenen Versionen bleiben unverändert.
+ {tr.survey.theLatestStateCanBe}
  {:else}
- <p>Die aktuelle Aufnahme mit Berechnungen, Bericht und Fotos als Version {(report?.versions.length??0)+1} sichern.</p>
- {#if gaps}<label><input type="checkbox" bind:checked={acknowledge}/> Ich habe die offenen Punkte ({gaps}) geprüft und möchte trotzdem abschliessen.</label>{/if}
+ <p>{tr.survey.saveTheCurrentAssessmentWith((report?.versions.length??0)+1)}</p>
+ {#if gaps}<label><input type="checkbox" bind:checked={acknowledge}/> {tr.survey.iHaveCheckedTheOpen(gaps)}</label>{/if}
  {/if}
  {#snippet actions()}
- <button class="btn" disabled={busy} onclick={()=>confirm=false}>Abbrechen</button>
- <button class="btn pri" disabled={busy||(!closed&&!!gaps&&!acknowledge)} onclick={()=>void finish()}>{closed?'Bearbeitung starten':'Version speichern'}</button>
+ <button class="btn" disabled={busy} onclick={()=>confirm=false}>{tr.common.cancel}</button>
+ <button class="btn pri" disabled={busy||(!closed&&!!gaps&&!acknowledge)} onclick={()=>void finish()}>{closed?tr.survey.startEditing:tr.survey.saveVersion}</button>
  {/snippet}
 </Dialog>
 <style>

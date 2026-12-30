@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale, tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -8,6 +9,7 @@
 	import DeskHeader from './DeskHeader.svelte';
 	import NoteEditor from './NoteEditor.svelte';
 	import TaskView from './TaskView.svelte';
+	import { phaseName } from './board';
 	import { backLabel, goBack, openedFrom } from './back';
 	import { watchDashboard, type Dashboard } from './dashboard';
 	import { isoDay, relatedLabel } from './format';
@@ -30,6 +32,9 @@
 	const date = $derived(new Date(day + 'T12:00'));
 	const dailyLink = $derived(page.url.searchParams.has('focus') || page.url.searchParams.has('day'));
 	const key = 'netdeck.desk.dashboard.';
+	/** Stored names of the sections: the German ones, whatever the language is. */
+	const DAILY = 'Tagesnotiz'; // stays German
+	const PROJECTS = 'Aktive Projekte'; // stays German
 	function expanded(name: string) {
 		try {
 			return localStorage.getItem(key + name) !== 'closed';
@@ -51,13 +56,13 @@
 		return `/m/desk?day=${isoDay(next)}`;
 	}
 	function focus(line?: number) {
-		show('Tagesnotiz', true);
+		show(DAILY, true);
 		void tick().then(() => journal?.focus(line));
 	}
 
 	watchDashboard<Dashboard>(false, (snapshot) => (data = snapshot));
 	$effect(() => {
-		if (dailyLink && day) show('Tagesnotiz', true);
+		if (dailyLink && day) show(DAILY, true);
 	});
 	function today() {
 		const current = isoDay(new Date());
@@ -69,7 +74,7 @@
 	// note first; its editor then takes over the change (adopt).
 	async function settle(date: string | null) {
 		if (date !== day || !journal || (await journal.settle())) return true;
-		toast('Die Tagesnotiz ist noch nicht gespeichert.');
+		toast(tr.desk.theDailyNoteIsNot);
 		return false;
 	}
 	function adopt(date: string | null, stored: Entry | null) {
@@ -129,11 +134,11 @@
 
 <DeskHeader />
 
-{#snippet heading(name: string, count?: number)}
+{#snippet heading(name: string, label: string, count?: number)}
 	<button type="button" class="heading" aria-expanded={opened[name] ?? expanded(name)}
 		onclick={() => show(name, !(opened[name] ?? expanded(name)))}>
 		<Icon name={(opened[name] ?? expanded(name)) ? 'chevron-down' : 'chevron-right'} />
-		{name}
+		{label}
 		{#if count !== undefined}<span>{count}</span>{:else}<span class="kbd">Alt+Q</span>{/if}
 	</button>
 {/snippet}
@@ -141,17 +146,17 @@
 <div class="split" bind:this={split} style:--rail="{ui.deskRail}%">
 	<div class="column">
 		<div class="bar">
-			{@render heading('Tagesnotiz')}
+			{@render heading(DAILY, tr.common.dailyNote)}
 			{#if from}
 				<button class="btn" onclick={() => goBack(from)}>{backLabel(from)}</button>
 			{/if}
 		</div>
-		<div class="daily" class:closed={!(opened.Tagesnotiz ?? expanded('Tagesnotiz'))}>
+		<div class="daily" class:closed={!(opened[DAILY] ?? expanded(DAILY))}>
 			<div class="date">
-				<h1>{date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })} <span>{date.getFullYear()}</span></h1>
-				<a class="btn out sq" href={move(-1)} aria-label="Vorheriger Tag">‹</a>
-				<a class="btn out sq" href={move(1)} aria-label="Nächster Tag">›</a>
-				<button type="button" class="btn out" onclick={today}>Heute</button>
+				<h1>{date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })} <span>{date.getFullYear()}</span></h1>
+				<a class="btn out sq" href={move(-1)} aria-label={tr.desk.previousDay}>‹</a>
+				<a class="btn out sq" href={move(1)} aria-label={tr.desk.nextDay}>›</a>
+				<button type="button" class="btn out" onclick={today}>{tr.desk.today}</button>
 			</div>
 			{#key day}
 				<NoteEditor bind:this={journal} id="daily" {day} />
@@ -159,23 +164,23 @@
 		</div>
 		{#if data}
 			<section>
-				{@render heading('Aktive Projekte', data.projects.length)}
-				{#if opened['Aktive Projekte'] ?? expanded('Aktive Projekte')}
+				{@render heading(PROJECTS, tr.desk.activeProjects, data.projects.length)}
+				{#if opened[PROJECTS] ?? expanded(PROJECTS)}
 					{#each data.projects as project (project.entry.id)}
 						<a class="project" href="/m/desk/note/{project.entry.id}">
-							<div class="row"><Icon name="folder" /><b>{project.entry.title || 'Ohne Titel'}</b>
-								<small>{project.entry.customer}</small><strong>{project.total ? `Plan ${project.done} / ${project.total}` : ''}</strong></div>
+							<div class="row"><Icon name="folder" /><b>{project.entry.title || tr.common.untitled}</b>
+								<small>{project.entry.customer}</small><strong>{project.total ? tr.desk.plan(project.done, project.total) : ''}</strong></div>
 							<div class="phases">
 								{#each project.phases as phase, i (i)}
-									<div><small>{phase.name} <span>{phase.done} / {phase.total}</span></small>
-										<progress max={phase.total} value={phase.done} aria-label={phase.name}></progress></div>
+									<div><small>{phaseName(phase.name)} <span>{phase.done} / {phase.total}</span></small>
+										<progress max={phase.total} value={phase.done} aria-label={phaseName(phase.name)}></progress></div>
 								{/each}
 							</div>
 						</a>
 						{#if project.related}
 							<a class="related" href="/m/desk/tasks?sel=entry:{project.entry.id}">{relatedLabel(project.related)}</a>
 						{/if}
-					{:else}<p>Keine aktiven Projekte</p>{/each}
+					{:else}<p>{tr.desk.noActiveProjects}</p>{/each}
 				{/if}
 			</section>
 		{/if}
@@ -187,10 +192,10 @@
 		class:dragging
 		role="separator"
 		aria-orientation="vertical"
-		aria-label="Breite des rechten Bereichs"
+		aria-label={tr.desk.widthOfTheRightColumn}
 		aria-valuenow={Math.round(ui.deskRail)}
 		tabindex="0"
-		title="Breite ziehen, Doppelklick setzt zurück"
+		title={tr.common.dragToResizeDoubleClick}
 		onpointerdown={dragStart}
 		onpointermove={dragMove}
 		onpointerup={dragEnd}
@@ -201,10 +206,10 @@
 	<div class="rail">
 		<TaskView embedded overview={!ui.deskTasks} recent={data?.recent} {settle} {adopt} {openDaily}>
 			{#snippet tabs()}
-				<div class="views" role="group" aria-label="Rechter Bereich">
-					<button type="button" class="btn" class:sel={!ui.deskTasks} aria-pressed={!ui.deskTasks} onclick={() => showTasks(false)}>Übersicht</button>
+				<div class="views" role="group" aria-label={tr.desk.rightColumn}>
+					<button type="button" class="btn" class:sel={!ui.deskTasks} aria-pressed={!ui.deskTasks} onclick={() => showTasks(false)}>{tr.common.overview}</button>
 					<button type="button" class="btn" class:sel={ui.deskTasks} aria-pressed={ui.deskTasks} onclick={() => showTasks(true)}>
-						Alle Tasks{#if data}<span class="n">{data.counts.pending}</span>{/if}
+						{tr.desk.allTasks}{#if data}<span class="n">{data.counts.pending}</span>{/if}
 					</button>
 				</div>
 			{/snippet}

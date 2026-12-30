@@ -166,12 +166,14 @@ class Tools:
             params={k: v for k, v in params.items() if v is not None},
         )
         if response.status_code >= 400:
-            detail = response.json().get("detail")
+            body = response.json()
+            detail = body.get("detail")
             if isinstance(detail, list):  # request validation
                 detail = "; ".join(
                     f"{'.'.join(str(p) for p in e['loc'][1:])}: {e['msg']}" for e in detail
                 )
-            raise self.error(f"{detail} (HTTP {response.status_code})")
+            code = f" [{body['code']}]" if "code" in body else ""
+            raise self.error(f"{detail} (HTTP {response.status_code}){code}")
         return response
 
     async def api(self, method: str, path: str, json: Any = None, **params: Any) -> Any:

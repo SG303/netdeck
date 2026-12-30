@@ -1,3 +1,4 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 import { onMount } from 'svelte';
 import { api, ApiError } from '#lib/api.ts';
 import { onReconnect, subscribe } from '#lib/events.svelte.ts';
@@ -45,7 +46,7 @@ export function watchDashboard<T extends Counts | Dashboard>(summary: boolean, r
 				const data = await api.get<T>(`/api/m/desk/dashboard?summary=${summary}`);
 				if (mine === sequence) receive(data);
 			} catch (error) {
-				toast(error instanceof ApiError ? error.message : 'Desk konnte nicht geladen werden.');
+				toast(error instanceof ApiError ? error.message : tr.desk.deskCouldNotBeLoaded);
 			}
 		}
 		void load();

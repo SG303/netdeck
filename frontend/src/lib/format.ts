@@ -1,5 +1,7 @@
-// Time and number formatting for the UI (German, Swiss conventions).
+// Time and number formatting for the UI (Swiss conventions in both languages).
 // Times are shown as local clock times, as in the Excel protocol.
+
+import { tr } from '#lib/i18n/index.svelte.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -20,10 +22,10 @@ export function dayTime(iso: string | null | undefined, now: Date = new Date()):
 	if (!iso) return '';
 	const d = new Date(iso);
 	const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-	if (sameDay(d, now)) return `heute ${time}`;
+	if (sameDay(d, now)) return tr.common.todayAt(time);
 	const yesterday = new Date(now);
 	yesterday.setDate(now.getDate() - 1);
-	if (sameDay(d, yesterday)) return `gestern ${time}`;
+	if (sameDay(d, yesterday)) return tr.common.yesterdayAt(time);
 	return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${time}`;
 }
 
@@ -40,10 +42,10 @@ export function duration(seconds: number): string {
 	if (s < 60) return `${s} s`;
 	const minutes = Math.floor(s / 60);
 	// Up to 99 minutes read better as minutes ("71 min"), longer as "1 h 58 min".
-	if (minutes < 100) return `${minutes} min`;
+	if (minutes < 100) return tr.app.min(minutes);
 	const h = Math.floor(minutes / 60);
 	const m = minutes % 60;
-	return m ? `${h} h ${m} min` : `${h} h`;
+	return m ? tr.app.hMin(h, m) : `${h} h`;
 }
 
 export function secondsBetween(from: string, to: string | Date = new Date()): number {
@@ -55,9 +57,9 @@ export function secondsBetween(from: string, to: string | Date = new Date()): nu
 export function ago(iso: string | null | undefined, now: Date = new Date()): string {
 	if (!iso) return '';
 	const s = secondsBetween(iso, now);
-	if (s < 45) return 'jetzt';
-	if (s < 3600) return `vor ${Math.max(1, Math.round(s / 60))} min`;
-	if (s < 86400) return `vor ${Math.round(s / 3600)} h`;
+	if (s < 45) return tr.common.justNow;
+	if (s < 3600) return tr.common.minutesAgo(Math.max(1, Math.round(s / 60)));
+	if (s < 86400) return tr.common.hoursAgo(Math.round(s / 3600));
 	return clock(iso, now);
 }
 
@@ -65,7 +67,7 @@ export function ago(iso: string | null | undefined, now: Date = new Date()): str
 export function size(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-	return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+	return `${(bytes / 1024 / 1024).toFixed(1).replace('.', tr.common.decimal)} MB`;
 }
 
 export function plural(n: number, one: string, many: string): string {

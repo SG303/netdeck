@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Icon from './Icon.svelte';
 	import Mark from './Mark.svelte';
 
@@ -8,14 +9,13 @@
 <div class="offw">
 	<div class="box">
 		<Mark big />
-		<h1>netdeck läuft nicht</h1>
+		<h1>{tr.app.netdeckIsNotRunning}</h1>
 		<p>
-			Starte netdeck über das Startmenü (Windows) oder das App-Menü (Linux). Solange netdeck nicht läuft, wird nicht gemessen.
-			Offene Sitzungen laufen danach weiter, die Lücke erscheint als «nicht gemessen».
+			{tr.app.startNetdeckFromTheStart}
 		</p>
 		<div class="act">
-			<button type="button" class="btn pri" onclick={onretry}><Icon name="refresh" />Erneut prüfen</button>
-			<span class="hint">Nächster Versuch in {seconds} s</span>
+			<button type="button" class="btn pri" onclick={onretry}><Icon name="refresh" />{tr.app.checkAgain}</button>
+			<span class="hint">{tr.app.nextAttemptInS(seconds)}</span>
 		</div>
 	</div>
 </div>

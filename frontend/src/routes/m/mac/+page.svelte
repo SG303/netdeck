@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -15,7 +16,7 @@
 	let list = $state<Summary[]>([]);
 	let error = $state('');
 	$effect(() => {
-		setTitle('MAC-Abgleich – netdeck');
+		setTitle(() => `${tr.mac.macComparison} – netdeck`);
 		if (mode === 'list') {
 			void api.get<Summary[]>(base + '/plans').then(items => list = items)
 				.catch((e: unknown) => error = errorText(e));
@@ -24,21 +25,21 @@
 </script>
 
 <PageHeader>
-	{#snippet crumbs()}<b>MAC-Abgleich</b>{/snippet}
+	{#snippet crumbs()}<b>{tr.mac.macComparison}</b>{/snippet}
 	{#snippet actions()}
-		{#if mode === 'list'}<a class="btn pri" href="/m/mac?plan=new"><Icon name="plus" />Neue Migration</a>{/if}
+		{#if mode === 'list'}<a class="btn pri" href="/m/mac?plan=new"><Icon name="plus" />{tr.mac.newMigration}</a>{/if}
 	{/snippet}
 </PageHeader>
 <div class="tbar">
-	<a class="vt" class:on={mode === 'quick'} href="/m/mac">Schnellvergleich</a>
-	<a class="vt" class:on={mode !== 'quick'} href="/m/mac?plan=list">Migrationen</a>
+	<a class="vt" class:on={mode === 'quick'} href="/m/mac">{tr.mac.quickComparison}</a>
+	<a class="vt" class:on={mode !== 'quick'} href="/m/mac?plan=list">{tr.mac.migrations}</a>
 </div>
 <div class="page mac">
 	{#key mode}
 		{#if mode === 'list'}
 			<div class="wrap">
-				<h1>Migrationen</h1>
-				<p class="s">Vorher und nachher erfasste Switches, Kontrollen und Kundenberichte.</p>
+				<h1>{tr.mac.migrations}</h1>
+				<p class="s">{tr.mac.switchesCapturedBeforeAndAfter}</p>
 				{#if error}<p class="down">{error}</p>{/if}
 				{#each Object.entries(states) as [key, label] (key)}
 					{@const group = list.filter(p => p.status === key)}
@@ -58,7 +59,7 @@
 					{/if}
 				{/each}
 				{#if !list.length && !error}
-					<div class="empty">Noch keine Migrationen. <a href="/m/mac?plan=new">Erste Migration anlegen</a></div>
+					<div class="empty">{tr.mac.noMigrationsYet} <a href="/m/mac?plan=new">{tr.mac.createTheFirstMigration}</a></div>
 				{/if}
 			</div>
 		{:else}

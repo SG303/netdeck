@@ -1,3 +1,4 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 import type { Brand } from '#lib/brand.ts';
 import type { Photo } from './model';
 
@@ -62,5 +63,5 @@ export async function copyReport(content: ReturnType<typeof clipboard>, formatte
 	document.addEventListener('copy', put);
 	try { document.execCommand('copy'); }
 	finally { document.removeEventListener('copy', put); }
-	if (!copied) throw Error('Kopieren blockiert. Bitte die Zwischenablage im Browser freigeben.');
+	if (!copied) throw Error(tr.survey.copyingIsBlockedPleaseAllow);
 }

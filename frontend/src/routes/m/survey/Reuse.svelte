@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { base, errorText, toggle, type Saved, type Summary, type Library } from './model';
@@ -22,7 +23,7 @@
 		try {
 			const [previous, config] = await Promise.all([api.get<Saved>(base + '/projects/' + key + '?edit=true'), api.get<Catalog>(base + '/library')]);
 			if (id !== key) return;
-			if (previous.data.fields.review_import) throw Error('Bitte zuerst die Übernahme im Quellprojekt bestätigen.');
+			if (previous.data.fields.review_import) throw Error(tr.survey.pleaseConfirmTheCopiedData);
 			target = merged(config.standard, config.personal);
 			source = previous;
 		} catch (e) { if (id === key) error = errorText(e); }
@@ -30,32 +31,32 @@
 	}
 </script>
 {#if projects.length}
- <label>Aus früherer Aufnahme übernehmen<select class="input" value={id} onchange={e=>void load(e.currentTarget.value)}>
- <option value="">Ohne Übernahme starten</option>
+ <label>{tr.survey.copyFromAnEarlierAssessment}<select class="input" value={id} onchange={e=>void load(e.currentTarget.value)}>
+ <option value="">{tr.survey.startWithoutCopying}</option>
  {#each projects as p (p.id)}<option value={String(p.id)}>{p.customer} · {p.name}</option>{/each}
  </select></label>
 {/if}
 {#if error}<p role="alert" class="down">{error}</p>{/if}
 {#if source&&options}
  <div>
- {#if customer.trim()&&customer.trim()!==sourceName}<p class="survey-alert">Anderer Kunde · Prüfe die ausgewählten Angaben und Bilder besonders sorgfältig.</p>{/if}
- <p>{count} Einträge ausgewählt. Benötigte Standorte, übergeordnete Objekte und Verbindungsenden werden automatisch ergänzt.</p>
- <small>Notizen, interne Kommentare, Korrekturen, Kontakte und Pendenzen bleiben im Quellprojekt. Fotos sind wieder intern.</small>
+ {#if customer.trim()&&customer.trim()!==sourceName}<p class="survey-alert">{tr.survey.differentCustomerCheckTheSelected}</p>{/if}
+ <p>{tr.survey.entriesSelectedRequiredSitesParent(count)}</p>
+ <small>{tr.survey.notesInternalCommentsCorrectionsContacts}</small>
  {#each Object.entries(options) as [k,items] (k)}
  {@const group=k as Group}
  {#if items.length}
  <details>
  <summary>{groups[group]} · {included[group].length} / {items.length}</summary>
  <div class="survey-line">
- <button type="button" class="btn out" onclick={()=>pick[group]=items.filter(x=>!x.invalid).map(x=>x.id)}>Alle auswählen</button>
- <button type="button" class="btn" onclick={()=>pick[group]=[]}>Auswahl leeren</button>
+ <button type="button" class="btn out" onclick={()=>pick[group]=items.filter(x=>!x.invalid).map(x=>x.id)}>{tr.survey.selectAll}</button>
+ <button type="button" class="btn" onclick={()=>pick[group]=[]}>{tr.survey.clearSelection}</button>
  </div>
  {#each items as v (v.id)}
  {@const auto=included[group].includes(v.id)&&!pick[group].includes(v.id)}
  <label class="survey-choice">
  <input type="checkbox" checked={included[group].includes(v.id)} disabled={auto||v.invalid} onchange={()=>pick[group]=toggle(pick[group],v.id)}/>
  {#if group==='photos'}<img loading="lazy" src={base+'/projects/'+id+'/photos/'+v.id} alt={v.title}/>{/if}
- <span>{v.title}<small>{v.invalid?'Nicht mehr kompatibel':v.info}{auto?' · automatisch ergänzt':''}</small></span>
+ <span>{v.title}<small>{v.invalid?tr.survey.noLongerCompatible:v.info}{auto?tr.survey.addedAutomatically:''}</small></span>
  </label>
  {/each}
  </details>

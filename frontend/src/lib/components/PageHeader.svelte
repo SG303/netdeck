@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { saveUi, ui } from '../ui.svelte';
@@ -15,8 +16,8 @@
 		type="button"
 		class="btn sq tg"
 		class:sel={!ui.sidebarIcons}
-		title="Seitenleiste: Symbole oder Text  Ctrl+B"
-		aria-label="Seitenleiste umschalten"
+		title={tr.app.sidebarIconsOrTextCtrl}
+		aria-label={tr.app.toggleSidebar}
 		onclick={() => {
 			ui.sidebarIcons = !ui.sidebarIcons;
 			saveUi();
@@ -31,8 +32,8 @@
 			type="button"
 			class="btn sq tr-tg"
 			class:sel={ui.detailsOpen}
-			title="Details ein/aus  Ctrl+Alt+B"
-			aria-label="Details ein- oder ausblenden"
+			title={tr.app.detailsOnOffCtrlAlt}
+			aria-label={tr.app.showOrHideDetails}
 			aria-pressed={ui.detailsOpen}
 			onclick={() => {
 				ui.detailsOpen = !ui.detailsOpen;

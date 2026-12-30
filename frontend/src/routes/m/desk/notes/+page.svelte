@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Notes list with search (issue #25, decisions 27 and 28).
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { snapshot } from '$app/navigation';
 	import { api, ApiError } from '#lib/api.ts';
@@ -38,7 +39,7 @@
 			error = '';
 			await returnTo();
 		} catch (e) {
-			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
+			if (mine === sequence) error = e instanceof ApiError ? e.message : tr.common.loadingFailed;
 		} finally {
 			if (mine === sequence) loaded = true;
 		}
@@ -91,7 +92,7 @@
 	}
 
 	onMount(() => {
-		setTitle('Desk – netdeck');
+		setTitle(() => tr.desk.deskNetdeck);
 		refresh();
 		search?.focus();
 		const off = subscribe(['desk.changed', 'desk.settings'], refresh);
@@ -115,8 +116,8 @@
 <div class="page" bind:this={list}>
 	<div class="list">
 		<header class="top">
-			<h1>Notizen</h1>
-			{#if loaded && !hint}<span class="count">{items.length} {filtered ? 'Treffer' : 'Einträge'}</span>{/if}
+			<h1>{tr.common.notes}</h1>
+			{#if loaded && !hint}<span class="count">{items.length} {filtered ? tr.desk.matches : tr.desk.entries}</span>{/if}
 		</header>
 
 		<label class="search">
@@ -126,15 +127,15 @@
 				bind:value={q}
 				oninput={typed}
 				onkeydown={(e) => e.key === 'Escape' && q && ((q = ''), void load())}
-				placeholder="Suchen: Titel, Text, Kunde, Ticket, IP …"
-				aria-label="Notizen durchsuchen"
+				placeholder={tr.desk.searchTitleTextCustomerTicket}
+				aria-label={tr.desk.searchNotes}
 				spellcheck="false"
 			/>
 			{#if q}
 				<button
 					type="button"
 					class="btn sq"
-					aria-label="Suche leeren"
+					aria-label={tr.desk.clearSearch}
 					onclick={() => {
 						q = '';
 						void load();
@@ -146,16 +147,16 @@
 
 		<div class="filters">
 			<Pick
-				label="Art"
-				all={q.trim() ? 'Alle Arten' : 'Notizen und Task-Notizen'}
+				label={tr.desk.kind}
+				all={q.trim() ? tr.desk.allKinds : tr.desk.notesAndTaskNotes}
 				options={KINDS}
 				bind:value={kind}
 				onchange={() => ((status = ''), void load())}
 			/>
-			<Pick label="Typ" all="Alle Typen" options={types.map((name) => ({ value: name, label: name }))} bind:value={type} onchange={load} />
-			<Pick label="Status" all="Jeder Status" options={statuses.map((key) => ({ value: key, label: STATUS[key] }))} bind:value={status} onchange={load} />
-			<Pick label="Kunde" all="Alle Kunden" options={customers.map((name) => ({ value: name, label: name }))} bind:value={customer} onchange={load} />
-			<Pick label="Projekt" all="Alle Projekte" options={projects.map((p) => ({ value: p.id, label: p.title }))} bind:value={project} onchange={load} />
+			<Pick label={tr.common.type} all={tr.desk.allTypes} options={types.map((name) => ({ value: name, label: name }))} bind:value={type} onchange={load} />
+			<Pick label={tr.common.status} all={tr.desk.anyStatus} options={statuses.map((key) => ({ value: key, label: STATUS[key] }))} bind:value={status} onchange={load} />
+			<Pick label={tr.common.customer} all={tr.common.allCustomers} options={customers.map((name) => ({ value: name, label: name }))} bind:value={customer} onchange={load} />
+			<Pick label={tr.common.project} all={tr.desk.allProjects} options={projects.map((p) => ({ value: p.id, label: p.title }))} bind:value={project} onchange={load} />
 		</div>
 
 		{#if error}
@@ -165,20 +166,20 @@
 		{:else if loaded && !items.length}
 			<div class="empty">
 				{#if filtered}
-					<p>Keine Notiz passt zur Suche oder zu den Filtern.</p>
+					<p>{tr.desk.noNoteMatchesTheSearch}</p>
 				{:else}
-					<p>Noch keine Notizen. Lege die erste an, zum Beispiel für ein Kundengespräch.</p>
-					<a class="btn pri" href="/m/desk/note/new"><Icon name="note" />Neue Notiz</a>
+					<p>{tr.desk.noNotesYetCreateThe}</p>
+					<a class="btn pri" href="/m/desk/note/new"><Icon name="note" />{tr.desk.newNote}</a>
 				{/if}
 			</div>
 		{:else if items.length}
-			<div class="table" role="table" aria-label="Notizen">
+			<div class="table" role="table" aria-label={tr.common.notes}>
 				<div class="head" role="row">
-					<span role="columnheader">Art</span>
-					<span role="columnheader">Kunde</span>
-					<span role="columnheader">Titel und Text</span>
-					<span role="columnheader">Status</span>
-					<span role="columnheader" class="tr">Geändert</span>
+					<span role="columnheader">{tr.desk.kind}</span>
+					<span role="columnheader">{tr.common.customer}</span>
+					<span role="columnheader">{tr.desk.titleAndText}</span>
+					<span role="columnheader">{tr.common.status}</span>
+					<span role="columnheader" class="tr">{tr.common.changed}</span>
 				</div>
 				{#each items as item (item.id)}
 					<a

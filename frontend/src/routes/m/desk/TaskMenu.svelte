@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Everything a task can do, at the pointer (right click) or under its ⋯ button.
+	import { locale, tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Item, Target } from './board';
@@ -141,23 +142,23 @@
 	class="pop"
 	role="menu"
 	tabindex="-1"
-	aria-label="Aktionen: {item.text}"
+	aria-label={tr.desk.actions(item.text)}
 	bind:this={root}
 	{onkeydown}
 	oncontextmenu={(event) => event.preventDefault()}
 >
 	{#if month}
-		{@render back('Zurück')}
+		{@render back(tr.common.back)}
 		<hr />
 		<div class="month">
-			<b>{month.toLocaleDateString('de-CH', { month: 'long', year: 'numeric' })}</b>
-			<button type="button" class="btn sq" aria-label="Vorheriger Monat" disabled={isoDay(month) <= today} onclick={() => void turn(-1)}
+			<b>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</b>
+			<button type="button" class="btn sq" aria-label={tr.desk.previousMonth} disabled={isoDay(month) <= today} onclick={() => void turn(-1)}
 				><Icon name="chevron-left" /></button
 			>
-			<button type="button" class="btn sq" aria-label="Nächster Monat" onclick={() => void turn(1)}><Icon name="chevron-right" /></button>
+			<button type="button" class="btn sq" aria-label={tr.desk.nextMonth} onclick={() => void turn(1)}><Icon name="chevron-right" /></button>
 		</div>
 		<div class="days">
-			{#each ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as name (name)}<span>{name}</span>{/each}
+			{#each [1, 2, 3, 4, 5, 6, 0] as weekday (weekday)}<span>{tr.common.weekdays[weekday]}</span>{/each}
 			{#each days as day, index (day)}
 				<button
 					type="button"
@@ -171,12 +172,12 @@
 			{/each}
 		</div>
 	{:else if step === 'move'}
-		{@render back('Zurück')}
+		{@render back(tr.common.back)}
 		<hr />
 		<input
 			class="input find"
-			placeholder="Notiz oder Projekt suchen"
-			aria-label="Notiz oder Projekt suchen"
+			placeholder={tr.desk.searchForANoteOr}
+			aria-label={tr.desk.searchForANoteOr}
 			bind:value={search}
 			onkeydown={(event) => {
 				if (event.key === 'Enter' && choices[0]) run(() => onmove(item, choices[0]));
@@ -186,42 +187,42 @@
 			{#each choices as target (target.id)}
 				{@render entry(target.project ? 'folder' : 'note', target.title, () => onmove(item, target), target.customer)}
 			{:else}
-				<div class="label">Keine Notiz gefunden</div>
+				<div class="label">{tr.desk.noNoteFound}</div>
 			{/each}
 		</div>
 	{:else if step === 'delete'}
-		<p class="ask">Die Task-Notiz mit ihrem ganzen Inhalt löschen?</p>
-		{@render back('Abbrechen')}
-		{@render entry('trash', 'Task-Notiz löschen', () => onremove(item), '', true)}
+		<p class="ask">{tr.desk.deleteTheTaskNoteWith}</p>
+		{@render back(tr.common.cancel)}
+		{@render entry('trash', tr.desk.deleteTaskNote, () => onremove(item), '', true)}
 	{:else}
-		{@render entry('check', item.done ? 'Wieder öffnen' : 'Erledigt', () => ontoggle(item))}
-		{@render entry('star', item.starred ? 'Aus dem Fokus nehmen' : 'In den Fokus', () => onstar(item))}
+		{@render entry('check', item.done ? tr.common.reopen : tr.common.done, () => ontoggle(item))}
+		{@render entry('star', item.starred ? tr.desk.removeFromFocus : tr.desk.addToFocus, () => onstar(item))}
 		{#if !item.done}
 			<hr />
-			<div class="label">Wieder zeigen</div>
+			<div class="label">{tr.desk.showAgain}</div>
 			{#each quickDates(now) as choice (choice.day)}
 				{@render entry('clock', choice.label, () => ondate(item, choice.day), dayLabel(choice.day))}
 			{/each}
-			<button type="button" role="menuitem" class="it" onclick={() => void calendar()}><Icon name="calendar" />Datum wählen …</button>
+			<button type="button" role="menuitem" class="it" onclick={() => void calendar()}><Icon name="calendar" />{tr.desk.chooseADate}</button>
 			{#if item.row.date}
-				{@render entry('x', 'Datum entfernen', () => ondate(item, null), dayLabel(item.row.date))}
+				{@render entry('x', tr.desk.removeDate, () => ondate(item, null), dayLabel(item.row.date))}
 			{/if}
 		{/if}
 		<hr />
-		{@render entry('edit', 'Text bearbeiten', () => onedit(item))}
+		{@render entry('edit', tr.desk.editText, () => onedit(item))}
 		{#if item.row.kind === 'line'}
-			<button type="button" role="menuitem" class="it" onclick={() => void show(undefined, 'move')}><Icon name="move" />Verschieben nach …</button>
+			<button type="button" role="menuitem" class="it" onclick={() => void show(undefined, 'move')}><Icon name="move" />{tr.desk.moveTo}</button>
 		{/if}
-		{@render entry('copy', 'Kopieren', () => oncopy(item))}
-		{@render entry('external', 'In der Notiz öffnen', () => onopen(item))}
+		{@render entry('copy', tr.common.copy, () => oncopy(item))}
+		{@render entry('external', tr.desk.openInTheNote, () => onopen(item))}
 		{#if item.row.kind === 'line'}
-			{@render entry('promote', 'Als Task-Notiz anlegen', () => onpromote(item))}
+			{@render entry('promote', tr.desk.turnIntoATaskNote, () => onpromote(item))}
 		{/if}
 		<hr />
 		{#if item.row.kind === 'line'}
-			{@render entry('trash', 'Löschen', () => onremove(item), '', true)}
+			{@render entry('trash', tr.common.delete, () => onremove(item), '', true)}
 		{:else}
-			<button type="button" role="menuitem" class="it danger" onclick={() => void show(undefined, 'delete')}><Icon name="trash" />Task-Notiz löschen …</button>
+			<button type="button" role="menuitem" class="it danger" onclick={() => void show(undefined, 'delete')}><Icon name="trash" />{tr.desk.deleteTaskNote2}</button>
 		{/if}
 	{/if}
 </div>

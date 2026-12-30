@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Chooses an existing sketch for a note.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
@@ -29,7 +30,7 @@
 			result.forEach(needPreview);
 			error = '';
 		} catch (e) {
-			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
+			if (mine === sequence) error = e instanceof ApiError ? e.message : tr.common.loadingFailed;
 		}
 	}
 
@@ -53,15 +54,15 @@
 	}
 </script>
 
-<Dialog bind:open title="Skizze einfügen" wide>
+<Dialog bind:open title={tr.desk.insertSketch} wide>
 	<label class="search">
 		<Icon name="search" />
 		<!-- svelte-ignore a11y_autofocus -->
 		<input
 			bind:value={q}
 			oninput={typed}
-			placeholder="Suchen: Titel, Kunde, Text in der Skizze …"
-			aria-label="Skizzen durchsuchen"
+			placeholder={tr.common.searchTitleCustomerTextIn}
+			aria-label={tr.common.searchSketches}
 			spellcheck="false"
 			autofocus
 		/>
@@ -70,9 +71,9 @@
 		{#if error}
 			<p class="down" role="alert">{error}</p>
 		{:else if found && !found.length}
-			<p>{q.trim() ? 'Keine Skizze passt zur Suche.' : 'Noch keine Skizzen.'}</p>
+			<p>{q.trim() ? tr.common.noSketchMatchesTheSearch : tr.desk.noSketchesYet}</p>
 		{:else if found}
-			<ul aria-label="Skizzen">
+			<ul aria-label={tr.common.sketches}>
 				{#each found as sketch (sketch.id)}
 					<li>
 						<button
@@ -83,13 +84,13 @@
 							}}
 						>
 							<SketchThumb src={previewOf(sketch)} images={sketch.images} />
-							<span class="title">{sketch.title || 'Ohne Titel'}</span>
+							<span class="title">{sketch.title || tr.common.untitled}</span>
 							<span class="meta">{dayTime(sketch.modified)}{#if sketch.customer}<span>{sketch.customer}</span>{/if}</span>
 						</button>
 					</li>
 				{/each}
 			</ul>
-			{#if found.length === LIMIT}<p class="hint">Die {LIMIT} neusten. Suche nach älteren.</p>{/if}
+			{#if found.length === LIMIT}<p class="hint">{tr.desk.theLatestSearchForOlder(LIMIT)}</p>{/if}
 		{/if}
 	</div>
 </Dialog>

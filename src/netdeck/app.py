@@ -14,11 +14,20 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    Response,
+    StreamingResponse,
+)
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import Route
 
-from netdeck import __version__, agent, backup, lifecycle
+from netdeck import __version__, agent, backup, lifecycle, messages
 from netdeck.brand import brand, save_brand
 from netdeck.config import Config, bundled_static_dir
 from netdeck.core import Core
@@ -31,6 +40,10 @@ from netdeck.settings import Settings
 log = logging.getLogger(__name__)
 
 DAILY_CHECK_S = 600
+
+# Set in a database that starts empty: the UI then follows the language of the browser. Without
+# it the data is from before there was a choice, and the UI stays German.
+LANGUAGE_KEY = "ui.default_language"
 
 
 class StartupError(RuntimeError):
@@ -71,6 +84,8 @@ def prepare_database(cfg: Config, mods: list[Module]) -> Database:
             ) from exc
     db.migrate(sets)
     settings = Settings(db)
+    if not existed:
+        settings.set(LANGUAGE_KEY, "browser")
     if settings.get(backup.VERSION_KEY) != __version__:
         try:
             settings.set(backup.VERSION_KEY, __version__)
@@ -156,6 +171,15 @@ def create_app(cfg: Config) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def add_code(request: Request, exc: StarletteHTTPException) -> Response:
+        code = messages.code(exc.detail) if isinstance(exc.detail, str) else None
+        if code is None:
+            return await http_exception_handler(request, exc)
+        body = {"detail": exc.detail, "code": code}
+        return JSONResponse(body, status_code=exc.status_code, headers=exc.headers)
+
     app.get("/api/brand")(brand)
     app.put("/api/brand")(save_brand)
     app.state.broker = broker
@@ -340,7 +364,7 @@ def create_app(cfg: Config) -> FastAPI:
         return JSONResponse({"detail": "Not found"}, status_code=404)
 
     @app.get("/{path:path}")
-    async def ui(path: str):
+    async def ui(path: str, request: Request):
         if not (static_dir / "index.html").exists():
             return PlainTextResponse(
                 "The UI is not built. Run `npm run build` in frontend/.", status_code=503
@@ -352,12 +376,21 @@ def create_app(cfg: Config) -> FastAPI:
             candidate = Path(resolved)
             if candidate.is_dir() and (candidate / "index.html").is_file():
                 candidate = candidate / "index.html"
+            if candidate == Path(root) / "index.html":
+                return entry_page(request)
             if candidate.is_file():
                 return FileResponse(candidate, headers=_cache_headers(path))
             # Agents probe /.well-known/ for a sign-in, which netdeck does not have.
             if path.startswith(("apps/", "_app/", ".well-known/")) or Path(path).suffix:
                 return PlainTextResponse("Not found", status_code=404)
-        return FileResponse(static_dir / "index.html", headers={"cache-control": "no-cache"})
+        return entry_page(request)
+
+    def entry_page(request: Request) -> HTMLResponse:
+        html = (static_dir / "index.html").read_text(encoding="utf-8")
+        default = core_of(request).settings.get(LANGUAGE_KEY)
+        if default:
+            html = html.replace("<html ", f'<html data-language="{default}" ', 1)
+        return HTMLResponse(html, headers={"cache-control": "no-cache"})
 
     return app
 

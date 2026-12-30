@@ -1,18 +1,20 @@
 <script lang="ts">
-	// A dashboard section that remembers whether it is open.
+	// A dashboard section that remembers whether it is open, under its `id` (German for
+	// historical reasons, it is stored in the browser).
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	let {
-		name,
+		id,
+		label,
 		count,
 		hint = '',
 		closed = false,
 		children
-	}: { name: string; count: number; hint?: string; closed?: boolean; children: Snippet } = $props();
+	}: { id: string; label: string; count: number; hint?: string; closed?: boolean; children: Snippet } = $props();
 
-	const key = $derived(`netdeck.desk.dashboard.${name}`);
+	const key = $derived(`netdeck.desk.dashboard.${id}`);
 	let open = $state(untrack(read));
 
 	function read(): boolean {
@@ -36,7 +38,7 @@
 <section>
 	<button type="button" class="heading" aria-expanded={open} onclick={toggle}>
 		<Icon name={open ? 'chevron-down' : 'chevron-right'} />
-		{name}
+		{label}
 		<span class="n">{count}</span>
 		{#if hint}<span class="hint">{hint}</span>{/if}
 	</button>

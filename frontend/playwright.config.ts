@@ -10,6 +10,7 @@ export default defineConfig({
 	testMatch: '**/*.spec.ts',
 	timeout: 60_000,
 	workers: 1,
-	use: { baseURL: BASE, trace: 'retain-on-failure' },
+	// The data directory is new, so the app follows the browser. e2e/language.spec.ts tests English.
+	use: { baseURL: BASE, locale: 'de-CH', trace: 'retain-on-failure' },
 	projects: [{ name: 'chromium', use: { browserName: 'chromium' } }]
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The dashboard overview: what matters today, every task in exactly one section.
 	// The server decides the section (board.py, group).
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Arrangement, Item } from './board';
 	import type { Recent } from './dashboard';
@@ -52,44 +53,44 @@
 	{/each}
 {/snippet}
 
-<Fold name="Fällig" count={of('due').length}>
-	{@render rows(of('due').sort(byDate), 'Heute ist nichts fällig.')}
+<Fold id="Fällig" label={tr.desk.due} count={of('due').length}>
+	{@render rows(of('due').sort(byDate), tr.desk.nothingIsDueToday)}
 </Fold>
-<Fold name="Fokus" count={of('focus').length}>
-	{@render rows(of('focus'), 'Mit dem Stern bleibt ein Task immer hier sichtbar.')}
+<Fold id="Fokus" label={tr.desk.focus} count={of('focus').length}>
+	{@render rows(of('focus'), tr.desk.aTaskWithAStar)}
 </Fold>
 {#if stale.length}
-	<Fold name="Liegengeblieben" count={stale.length} hint="seit 14 Tagen oder länger offen">
+	<Fold id="Liegengeblieben" label={tr.desk.leftBehind} count={stale.length} hint={tr.desk.openFor14DaysOr}>
 		{@render rows(allStale ? stale : stale.slice(0, STALE_SHOWN), '')}
 		{#if stale.length > STALE_SHOWN}
 			<button type="button" class="more" onclick={() => (allStale = !allStale)}>
-				{allStale ? 'Weniger anzeigen' : `${stale.length - STALE_SHOWN} weitere anzeigen`}
+				{allStale ? tr.desk.showFewer : tr.common.showMore(stale.length - STALE_SHOWN)}
 			</button>
 		{/if}
 	</Fold>
 {/if}
-<Fold name="Weitere offene" count={of('open').length} closed>
-	{@render rows(of('open'), 'Keine weiteren offenen Tasks.')}
+<Fold id="Weitere offene" label={tr.desk.otherOpenTasks} count={of('open').length} closed>
+	{@render rows(of('open'), tr.desk.noOtherOpenTasks)}
 </Fold>
 {#if planned}
-	<Fold name="Geplant" count={of('planned').length} hint="erscheinen am Stichtag von selbst">
-		{@render rows(of('planned').sort(byDate), 'Keine geplanten Tasks.')}
+	<Fold id="Geplant" label={tr.desk.planned} count={of('planned').length} hint={tr.desk.appearByThemselvesOnTheir}>
+		{@render rows(of('planned').sort(byDate), tr.desk.noPlannedTasks)}
 	</Fold>
 {/if}
 {#if done}
-	<Fold name="Erledigt" count={of('done').length}>
-		{@render rows(of('done'), 'Noch nichts erledigt.')}
+	<Fold id="Erledigt" label={tr.common.done} count={of('done').length}>
+		{@render rows(of('done'), tr.desk.nothingDoneYet)}
 	</Fold>
 {/if}
 {#if recent}
-	<Fold name="Zuletzt bearbeitet" count={recent.length}>
+	<Fold id="Zuletzt bearbeitet" label={tr.desk.recentlyEdited} count={recent.length}>
 		{#each recent as note (note.id)}
 			<a class="note" href="/m/desk/note/{note.id}">
-				<Icon name="note" /><b>{note.title || 'Ohne Titel'}</b>
+				<Icon name="note" /><b>{note.title || tr.common.untitled}</b>
 				<small>{note.customer}</small><small>{changedAt(note.modified)}</small>
 			</a>
 		{:else}
-			<p class="empty">Noch keine Einträge</p>
+			<p class="empty">{tr.desk.noEntriesYet}</p>
 		{/each}
 	</Fold>
 {/if}

@@ -1,5 +1,6 @@
 // Live preview: decorations only, the document text is never touched. Markup is
 // hidden except on lines that hold the cursor or a selection.
+import { tr } from '#lib/i18n/index.svelte.ts';
 import { syntaxTree } from '@codemirror/language';
 import { StateEffect, type Extension, type Range } from '@codemirror/state';
 import {
@@ -70,7 +71,7 @@ class Checkbox extends WidgetType {
 		box.className = 'cm-check tick';
 		box.checked = this.checked;
 		box.tabIndex = -1;
-		box.setAttribute('aria-label', 'Erledigt');
+		box.setAttribute('aria-label', tr.common.done);
 		// Keep cursor and focus where they are; the click only edits one character.
 		box.addEventListener('mousedown', (event) => event.preventDefault());
 		box.addEventListener('click', (event) => {
@@ -111,7 +112,7 @@ class Picture extends WidgetType {
 			img.height = size.height;
 		}
 		img.className = 'cm-picture';
-		img.alt = this.alt || 'Bild';
+		img.alt = this.alt || tr.desk.image;
 		img.draggable = false;
 		img.addEventListener('load', () => {
 			sizes.set(this.src, { width: img.naturalWidth, height: img.naturalHeight });
@@ -120,7 +121,7 @@ class Picture extends WidgetType {
 		img.addEventListener('error', () => {
 			const missing = document.createElement('span');
 			missing.className = 'cm-missing';
-			missing.textContent = 'Bild nicht gefunden';
+			missing.textContent = tr.desk.imageNotFound;
 			img.replaceWith(missing);
 			view.requestMeasure();
 		});
@@ -403,7 +404,7 @@ function decorate(
 
 	function link(from: number, to: number, target: string) {
 		const attributes: Record<string, string> = { 'data-href': target, title: target };
-		if (isActive(from)) attributes.title = `${target}  Ctrl+Klick`;
+		if (isActive(from)) attributes.title = tr.desk.ctrlClick(target);
 		else attributes['data-live'] = '';
 		add(Decoration.mark({ class: 'cm-link', attributes }), from, to);
 	}

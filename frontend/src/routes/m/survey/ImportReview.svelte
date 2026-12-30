@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import { base, errorText, type Saved } from './model';
 	import { choices, groups, type Group } from './reuse';
@@ -14,10 +15,10 @@
 	}
 </script>
 <div class="page survey"><div class="wrap">
- <a class="btn out" href="/m/survey">Zur Projektliste</a>
- <h1>Übernahme prüfen</h1>
+ <a class="btn out" href="/m/survey">{tr.survey.toTheProjectList}</a>
+ <h1>{tr.survey.checkWhatWasCopied}</h1>
  <p><b>{initial.data.fields.customer} · {initial.data.fields.name}</b></p>
- <p>Prüfe den übernommenen Bestand vor der ersten Berechnung. Antworten musst du anschliessend einzeln bestätigen oder korrigieren. Bedingte Fragen erscheinen erst beim passenden Auslöser.</p>
+ <p>{tr.survey.checkTheCopiedInventoryBefore}</p>
  {#each Object.entries(options) as [k,items] (k)}
  {#if items.length}
  <h2>{groups[k as Group]} · {items.length}</h2>
@@ -30,7 +31,7 @@
  {/if}
  {/each}
  {#if error}<p class="down" role="alert">{error}</p>{/if}
- <button class="btn pri" disabled={busy} onclick={()=>void confirm()}>Übernahme bestätigen und weiter</button>
+ <button class="btn pri" disabled={busy} onclick={()=>void confirm()}>{tr.survey.confirmAndContinue}</button>
 </div></div>
 <style>
  h2{margin:20px 0 10px}

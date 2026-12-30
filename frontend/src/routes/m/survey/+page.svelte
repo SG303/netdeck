@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
@@ -27,7 +28,7 @@
 	let deleting = $state<Summary | null>(null), confirm = $state(false);
 
 	$effect(() => {
-		setTitle('Bestandesaufnahme – netdeck');
+		setTitle(() => tr.survey.siteAssessmentNetdeck);
 		const current = id;
 		let stale = false;
 		loading = true;
@@ -83,52 +84,52 @@
 	{#key id}<Workspace {id} initial={loaded} />{/key}
 {:else}
 	<PageHeader>
-		{#snippet crumbs()}<a href="/m/survey">Bestandesaufnahme</a>{#if id}<Icon name="chevron-right"/><b>{id==='new'?'Neue Aufnahme':'Projekt'}</b>{/if}{/snippet}
-		{#snippet actions()}{#if !id}<a class="btn out" href="/m/survey?project=library">Bibliothek</a><a class="btn pri" href="/m/survey?project=new"><Icon name="plus"/>Neue Aufnahme</a>{/if}{/snippet}
+		{#snippet crumbs()}<a href="/m/survey">{tr.survey.siteAssessment}</a>{#if id}<Icon name="chevron-right"/><b>{id==='new'?tr.survey.newAssessment:tr.common.project}</b>{/if}{/snippet}
+		{#snippet actions()}{#if !id}<a class="btn out" href="/m/survey?project=library">{tr.survey.library}</a><a class="btn pri" href="/m/survey?project=new"><Icon name="plus"/>{tr.survey.newAssessment}</a>{/if}{/snippet}
 	</PageHeader>
 	<div class="page survey">
 		<div class="wrap">
 			{#if error}<p class="down" role="alert">{error}</p>
-				{#if id==='new'&&!templates.length}<a class="btn out" href="/m/survey?project=library">Bibliothek prüfen</a>{/if}
+				{#if id==='new'&&!templates.length}<a class="btn out" href="/m/survey?project=library">{tr.survey.checkLibrary}</a>{/if}
 			{/if}
 			{#if loading}
-				<p>Aufnahmen laden …</p>
+				<p>{tr.survey.loadingAssessments}</p>
 			{:else if id==='new'}
 				{@const selected=templates.find(t=>t.id===template)}
-				<h1>Neue Aufnahme</h1>
-				<p class="s">Die Vorlage bestimmt den Einstieg. Themen und Tiefe kannst du jederzeit anpassen.</p>
+				<h1>{tr.survey.newAssessment}</h1>
+				<p class="s">{tr.survey.theTemplateSetsTheStarting}</p>
 				<form class="survey-form" onsubmit={create}>
-					<label>Kunde<input class="input" required maxlength="180" bind:value={customer}/></label>
-					<label>Projektname<input class="input" required maxlength="180" bind:value={name}/></label>
-					<label>Termin<input class="input" type="date" bind:value={appointment}/></label>
-					<label>Projektvorlage<select class="input" bind:value={template}>
+					<label>{tr.common.customer}<input class="input" required maxlength="180" bind:value={customer}/></label>
+					<label>{tr.common.projectName}<input class="input" required maxlength="180" bind:value={name}/></label>
+					<label>{tr.survey.appointment}<input class="input" type="date" bind:value={appointment}/></label>
+					<label>{tr.survey.projectTemplate}<select class="input" bind:value={template}>
 						{#each templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
 					</select></label>
 					{#if selected}
-						<div class="survey-hint"><strong>{selected.agenda.length} Gesprächsfragen</strong><p>{selected.description}</p></div>
+						<div class="survey-hint"><strong>{tr.survey.interviewQuestions(selected.agenda.length)}</strong><p>{selected.description}</p></div>
 					{/if}
 					<Reuse {customer} bind:selection bind:loading={copyLoading}/>
-     <div class="survey-line"><button class="btn pri" disabled={busy||copyLoading||!selected||!name.trim()||!customer.trim()}>Aufnahme erstellen</button><a class="btn" href="/m/survey">Abbrechen</a></div>
+     <div class="survey-line"><button class="btn pri" disabled={busy||copyLoading||!selected||!name.trim()||!customer.trim()}>{tr.survey.createAssessment}</button><a class="btn" href="/m/survey">{tr.common.cancel}</a></div>
 				</form>
 			{:else if !id}
-				<h1>Bestandesaufnahme</h1>
-				<p class="s">Anforderungen, Infrastruktur und Planungsgrundlagen</p>
-				<section class="blk"><h2>Projekte · {list.length}</h2>
+				<h1>{tr.survey.siteAssessment}</h1>
+				<p class="s">{tr.survey.requirementsInfrastructureAndPlanningBasis}</p>
+				<section class="blk"><h2>{tr.survey.projects(list.length)}</h2>
 				<div class="rows">
 					{#each list as item (item.id)}
 						<div class="survey-project"><a href="/m/survey?project={item.id}">
 							<span><b>{item.name}</b><small>{item.customer}</small></span>
 							<span>{states[item.status]}</span><span class="s">{dayTime(item.updated)}</span>
-						</a><button class="btn sq" aria-label="{item.name} löschen" onclick={()=>{deleting=item;confirm=true;}}><Icon name="trash"/></button></div>
+						</a><button class="btn sq" aria-label={tr.survey.delete(item.name)} onclick={()=>{deleting=item;confirm=true;}}><Icon name="trash"/></button></div>
 					{:else}
-						<div class="survey-empty">Noch keine Aufnahmen. <a href="/m/survey?project=new">Erste Aufnahme anlegen</a></div>
+						<div class="survey-empty">{tr.survey.noAssessmentsYet} <a href="/m/survey?project=new">{tr.survey.createTheFirstAssessment}</a></div>
 					{/each}
 				</div></section>
 			{/if}
 		</div>
 	</div>
-	<Dialog bind:open={confirm} title="Aufnahme löschen?">
-		«{deleting?.name}» mit allen Versionen, Standorten, Objekten, Fotos, Pendenzen und Antworten löschen? Vorhandene Sicherungen können diese Daten weiterhin enthalten.
-		{#snippet actions()}<button class="btn" onclick={()=>confirm=false}>Abbrechen</button><button class="btn danger" onclick={remove}>Löschen</button>{/snippet}
+	<Dialog bind:open={confirm} title={tr.survey.deleteAssessment}>
+		{tr.survey.deleteWithAllVersionsSites(deleting?.name)}
+		{#snippet actions()}<button class="btn" onclick={()=>confirm=false}>{tr.common.cancel}</button><button class="btn danger" onclick={remove}>{tr.common.delete}</button>{/snippet}
 	</Dialog>
 {/if}

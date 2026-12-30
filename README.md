@@ -4,7 +4,7 @@
 
 ![netdeck ping monitor during a switch migration (demo data)](assets/screenshot.png)
 
-<p align="center"><sub>The user interface is in German.</sub></p>
+<p align="center"><sub>The user interface is in German and English.</sub></p>
 
 > [!NOTE]
 > Personal project, built with AI coding agents under my supervision. Review the code carefully before you use it.
@@ -32,15 +32,15 @@ that bundles tools for migrations, presales and documentation in one place. It r
 offline, listens on localhost only and keeps customer data on the laptop.
 
 - **Platform**: start page with open sessions and tools, settings with backups and
-  restore, installable as a PWA, app menu entry and optional autostart on Windows
+  restore, German or English, installable as a PWA, app menu entry and optional autostart on Windows
   and Linux.
 - **Ping monitor** for migrations: capture which devices are reachable before a
   change, then see live which ones are still missing, which are back (and since
   when), and export the result as an Excel protocol.
 - **Bandwidth calculator**: the existing
   [network-bandwidth-calculator](https://github.com/SG303/network-bandwidth-calculator),
-  embedded from a pinned commit. It uses German labels and the selected
-  theme. In narrow windows (up to 820 px) the sidebar switches to icons.
+  embedded from a pinned commit. It uses the language and
+  theme of netdeck. In narrow windows (up to 820 px) the sidebar switches to icons.
   Opening the calculator in a separate window uses the English interface.
 - **MAC comparison** for switch replacements. Compare pasted tables on the spot
   or keep a staged migration with reviewed findings and Excel and PDF reports.

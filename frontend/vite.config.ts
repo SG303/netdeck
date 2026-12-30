@@ -40,7 +40,8 @@ function excalidraw(): Plugin {
 				export const c = async (font) => font;`
 		},
 		{ what: 'Swiss spelling', find: /"Vergr\\xF6\\xDFern"/, put: '"Vergr\\xF6ssern"' },
-		{ what: 'the name of the bundled icons', find: /Excalidraw Bibliothek/, put: 'Netzwerk-Symbole' }
+		{ what: 'the name of the bundled icons', find: /Excalidraw Bibliothek/, put: 'Netzwerk-Symbole' },
+		{ what: 'the English name of the bundled icons', find: /Excalidraw Library/, put: 'Network icons' }
 	];
 	const done = new Set<string>();
 	let used = false;
@@ -61,11 +62,14 @@ function excalidraw(): Plugin {
 				code = code.replace(find, put);
 				done.add(what);
 			}
-			// Only the English texts, which stand in for missing translations, have these.
+			// The German translation lacks these texts and falls back to the English ones, which
+			// therefore answer in German too. Excalidraw keeps its language in the lang attribute.
 			if (code.includes('title:"Find on canvas"'))
 				for (const [key, english, german] of GERMAN) {
-					if (!code.includes(`${key}:"${english}"`)) this.error(`Excalidraw changed: no text "${english}"`);
-					code = code.replace(`${key}:"${english}"`, () => `${key}:"${german}"`);
+					const at = [`,${key}:"${english}"`, `{${key}:"${english}"`].find((text) => code.includes(text));
+					if (!at) this.error(`Excalidraw changed: no text "${english}"`);
+					const text = `document.documentElement.lang.startsWith("de")?"${german}":"${english}"`;
+					code = code.replace(at, () => `${at[0]}get ${key}(){return ${text}}`);
 				}
 			if (locale) code = code.replaceAll('\\xDF', 'ss');
 			return { code, map: null };

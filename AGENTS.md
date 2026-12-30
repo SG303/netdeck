@@ -110,7 +110,7 @@ personal data; English for everything in the repo; talk to me in German.
   `sketch/render.py` converts those previews to PNG for MCP and renders simple topologies
   on demand when the browser preview is missing. An MCP image read never saves a preview.
   `excalidraw()` in `frontend/vite.config.ts` adapts the package at build time
-  (no CDN, no WebAssembly, images unchanged, German texts from
+  (no CDN, no WebAssembly, images unchanged, missing German texts from
   `frontend/vendor/excalidraw-german.ts`) and stops the build if an update moves
   one of these places. `frontend/vendor/no-mermaid` replaces Mermaid. After an
   update of Excalidraw also run `npm audit` and `e2e/sketch.spec.ts`.
@@ -122,7 +122,8 @@ personal data; English for everything in the repo; talk to me in German.
   `frontend/scripts/copy-excalidraw-fonts.mjs` copies the fonts of the sketch
   editor into `frontend/static/excalidraw/` and the app font for the offline page into
   `frontend/static/fonts/`.
-  The same-origin iframe passes the theme via `data-netdeck`. Keep the
+  The same-origin iframe passes the theme via `data-netdeck` and the language via
+  `data-language`; the page starts the calculator again when the language changes. Keep the
   standalone link free of embed settings.
 - Look: tool shape of the shared app standard (`data-shape="tool"`). Take colours from
   `frontend/src/tokens.css` (a copy of the sgstack template with the blue accent) and never
@@ -134,6 +135,17 @@ personal data; English for everything in the repo; talk to me in German.
   page: hold on to what the question was about and check after the answer that it is still
   the same (`e2e/dialogs.spec.ts`). Everything has to fit at
   720 and 960 px (half a screen); `e2e/look.spec.ts` checks both.
+- Languages: `frontend/src/lib/i18n/` holds every text of the UI, `de.ts` (the type) and
+  `en.ts`. Read them as `tr.<area>.<key>`, dates and numbers with `locale()`. Changing the
+  language only draws again and must never mount anything again (`e2e/language.spec.ts`).
+  So never keep a text in a constant at module level or compare with one: use a getter,
+  a function or `$derived`, and codes for state. Values that are stored in German (MAC
+  statuses, names of dashboard sections) stay German and are only translated for display.
+  The API, `/mcp` and stored reports keep their German messages. Each one is listed in
+  `src/netdeck/messages.json` with a code and an English text; the API adds `code` to
+  `detail`, and `serverText()` shows it in the chosen language. `tests/test_messages.py`
+  fails for a message without an entry. Databases created since 0.20.0 have the setting
+  `ui.default_language`: without a choice they follow the browser, older ones are German.
 - `scripts/smoke_test.py`: release smoke test of an installed netdeck.
 
 ## Commands
@@ -199,7 +211,7 @@ smoke-test the wheel, but never publish.
   FastAPI serializes large answers several times slower. Import openpyxl and
   Pillow inside the functions that use them. Hold large API answers in
   `$state.raw` when they are only replaced as a whole.
-- UI text is German with Swiss spelling ("ss", never "ß"); code, comments and
+- UI text is German with Swiss spelling ("ss", never "ß") and English; code, comments and
   docs are English. UI work: use the frontend-design skill and follow the
   agreed UI concept and mockups in `docs/mockups/` (start with its README).
 - Never commit customer data, real device outputs, real IPs or host names;
@@ -228,8 +240,8 @@ smoke-test the wheel, but never publish.
   they are few and partly drawn for netdeck.
 - app-standard, longer text: notes up to 80 characters per line, because device output is
   formatted for 80 columns.
-- app-standard, language: the choice will be stored in the browser instead of a cookie,
-  because the server renders no pages. The question library and customer reports stay
-  German.
+- app-standard, language: the choice is stored in the browser instead of a cookie,
+  because the server renders no pages. The question library, customer reports and the
+  entries in the start menu stay German.
 - React, only inside `frontend/src/routes/m/sketch/editor.ts`, because
   Excalidraw is a React component (issue #54). Everything else stays Svelte.

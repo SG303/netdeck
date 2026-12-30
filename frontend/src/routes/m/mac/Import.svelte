@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { base, formats, errorText, type Capture, type Preview } from './model';
@@ -70,72 +72,72 @@
 <section>
 	<div class="bar">
 		<strong>{label}</strong>
-		<select class="input" aria-label="Format {label}" bind:value={format}>
+		<select class="input" aria-label={tr.mac.format(label)} bind:value={format}>
 			{#each Object.entries(formats) as [id, name] (id)}<option value={id}>{name}</option>{/each}
 		</select>
 	</div>
 	{#if raw.length > 100_000}
 		<div class="large">
-			<b>{raw.split('\n').length} Zeilen eingefügt</b>
-			<p class="s">Grosse Tabelle · alle Zeilen werden ausgewertet.</p>
-			<button class="btn out" onclick={() => raw = ''}>Eingabe leeren</button>
+			<b>{raw.split('\n').length} {tr.mac.linesPasted}</b>
+			<p class="s">{tr.mac.largeTableAllLinesAre}</p>
+			<button class="btn out" onclick={() => raw = ''}>{tr.mac.clearInput}</button>
 		</div>
 	{:else}
-		<textarea onpaste={paste} class="input paste" aria-label="MAC-Tabelle {label}" bind:value={raw} spellcheck="false" autocomplete="off"
-		placeholder="MAC-Tabelle oder Adressliste einfügen"></textarea>
+		<textarea onpaste={paste} class="input paste" aria-label={tr.mac.macTable(label)} bind:value={raw} spellcheck="false" autocomplete="off"
+		placeholder={tr.mac.pasteAMacTableOr}></textarea>
 	{/if}
 	{#if format === 'columns'}
-		<p class="hint">Spalten ab 1, ohne VLAN oder Port 0 eintragen. Trennung mit Leerzeichen, Tab, Komma oder Strichpunkt.</p>
+		<p class="hint">{tr.mac.columnsCountFrom1Enter}</p>
 		<div class="bar">
-			{#each ['MAC','VLAN','Port'] as name,i (name)}
+			{#each ['MAC','VLAN',tr.mac.port] as name,i (name)}
 				<label>{name} <input class="input" type="number" min={i ? 0 : 1} bind:value={columns[i]} /></label>
 			{/each}
 		</div>
 	{/if}
 	<details>
-		<summary>ARP, LLDP und Importoptionen</summary>
-		<label>ARP-Tabelle<textarea class="input" bind:value={arp} spellcheck="false" placeholder="IP und MAC pro Zeile"></textarea></label>
-		<label>LLDP-Nachbarn<textarea class="input" bind:value={lldp} spellcheck="false" placeholder="Lokaler Port, Nachbar und Funktion pro Zeile"></textarea></label>
-		<label>Erfassungszeitpunkt (leer für jetzt) <input type="datetime-local" class="input" bind:value={time} /></label>
-		<label><input type="checkbox" bind:checked={excludeStatic} /> Statische Einträge auslassen (kann NAC-Clients betreffen)</label>
+		<summary>{tr.mac.arpLldpAndImportOptions}</summary>
+		<label>{tr.mac.arpTable}<textarea class="input" bind:value={arp} spellcheck="false" placeholder={tr.mac.ipAndMacPerLine}></textarea></label>
+		<label>{tr.mac.lldpNeighbours}<textarea class="input" bind:value={lldp} spellcheck="false" placeholder={tr.mac.localPortNeighbourAndRole}></textarea></label>
+		<label>{tr.mac.timeOfCaptureEmptyFor} <input type="datetime-local" class="input" bind:value={time} /></label>
+		<label><input type="checkbox" bind:checked={excludeStatic} /> {tr.mac.leaveOutStaticEntriesCan}</label>
 	</details>
 	{#if error}<p class="down">{error}</p>
 	{:else if preview}
 		<div class="info">
-			<b>{formats[preview.format]}</b> · {kept} von {preview.entries.length} Einträgen · {preview.duplicates} doppelt
+			<b>{formats[preview.format]}</b> {tr.mac.ofEntriesDuplicate(kept, preview.entries.length, preview.duplicates)}
 		</div>
-		{#if !kept}<p class="down">Keine nutzbaren Einträge. Format oder Ausschlüsse prüfen.</p>{/if}
+		{#if !kept}<p class="down">{tr.mac.noUsableEntriesCheckThe}</p>{/if}
 		{#if problems.length}
 			<details open>
-				<summary class="warnc">{preview.problems.length} fehlerhaft · {preview.skipped.length} ausgeschlossen · {preview.warnings.length} Hinweise</summary>
-				<div class="scroll">{problems.join('\n')}</div>
+				<summary class="warnc">{tr.mac.faultyExcludedNotes(preview.problems.length, preview.skipped.length, preview.warnings.length)}</summary>
+				<div class="scroll">{problems.map(serverText).join('\n')}</div>
 			</details>
 		{/if}
 		{#if preview.ports.length}
 			<details open={!!excluded.length || preview.ports.some(p => p.suggest)}>
-				<summary>Ports ausschliessen ({excluded.length})</summary>
+				<summary>{tr.mac.excludePorts(excluded.length)}</summary>
 				<div class="scroll">
 					{#each preview.ports as p (p.port)}
 						<label><input type="checkbox" bind:group={excluded} value={p.port} onchange={() => accept = false} />
-							{p.port} · {p.macs} MACs · {p.vlans} VLANs
-							{#if p.suggest}<span class="warnc">Uplink möglich</span>{/if}
-							<small>{p.reasons.join(' · ')}</small>
+							{tr.mac.macsVlans(p.port, p.macs, p.vlans)}
+							{#if p.suggest}<span class="warnc">{tr.mac.possibleUplink}</span>{/if}
+							<small>{p.reasons.map(serverText).join(' · ')}</small>
 						</label>
 					{/each}
 				</div>
-				{#if excluded.length}<p class="hint">Ausgeschlossen · {excluded.join(', ')}</p>{/if}
+				{#if excluded.length}<p class="hint">{tr.mac.excluded} {excluded.join(', ')}</p>{/if}
 			</details>
 		{/if}
 		<details>
-			<summary>Erkannte Zeilen ({preview.entries.length})</summary>
+			<summary>{tr.mac.recognisedLines(preview.entries.length)}</summary>
 			<div class="scroll">{preview.entries.slice(start,start + 100).map(e => e.join('  ')).join('\n')}</div>
-			<button class="btn" disabled={!start} onclick={() => start -= 100}>Zurück</button>
-			<button class="btn" disabled={start+100 >= preview.entries.length} onclick={() => start += 100}>Weiter</button>
+			<button class="btn" disabled={!start} onclick={() => start -= 100}>{tr.common.back}</button>
+			<button class="btn" disabled={start+100 >= preview.entries.length} onclick={() => start += 100}>{tr.mac.next}</button>
 		</details>
 		{#if needsCheck && kept}
-			<label><input type="checkbox" bind:checked={accept} /> Auslassungen und Portauswahl bestätigen</label>
+			<label><input type="checkbox" bind:checked={accept} /> {tr.mac.confirmOmissionsAndPortSelection}</label>
 		{/if}
-	{:else if raw.trim()}<p class="hint">Prüfe Eingabe …</p>{/if}
+	{:else if raw.trim()}<p class="hint">{tr.mac.checkingInput}</p>{/if}
 </section>
 
 <style>

@@ -3,6 +3,7 @@
 	// the selection panel on the right like the other details panels. Embedded in
 	// the dashboard's right column it shows the overview or "Alle" with the filters,
 	// without the panel.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
@@ -12,7 +13,7 @@
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { saveUi, ui } from '#lib/ui.svelte.ts';
-	import { Arrangement, entryTitle, rowKey, type Filters, type Group, type Item, type Phase, type Target } from './board';
+	import { Arrangement, customerName, entryTitle, phaseName, rowKey, type Filters, type Group, type Item, type Phase, type Target } from './board';
 	import { onMidnight, type Recent } from './dashboard';
 	import { copyText, dayLabel, isoDay, relatedLabel } from './format';
 	import { CLIENT, KIND, KINDS, type Board, type DeskSettings, type Entry } from './model';
@@ -114,7 +115,7 @@
 			board = loaded;
 			await returnTo();
 		} catch (e) {
-			if (mine === sequence) toast(e instanceof ApiError ? e.message : 'Laden fehlgeschlagen');
+			if (mine === sequence) toast(e instanceof ApiError ? e.message : tr.desk.loadingFailed);
 		}
 	}
 
@@ -179,7 +180,7 @@
 			done = await request();
 			for (const { date, entry } of changed(done)) adopt?.(date, entry);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.failed);
 		}
 		await load();
 		return done;
@@ -236,7 +237,7 @@
 	}
 
 	function undoable(message: string, undo: () => Promise<unknown>) {
-		toast(message, { label: 'Rückgängig', action: () => void undo() });
+		toast(message, { label: tr.desk.undo, action: () => void undo() });
 	}
 
 	/** The status and date a task note had, to restore them. */
@@ -247,7 +248,7 @@
 
 	function toggle(item: Item) {
 		const op: LineChange = { op: 'toggle' };
-		void change(item, op, { done: !item.done }, item.done ? 'Wieder offen' : 'Erledigt', [op, noteBefore(item)]);
+		void change(item, op, { done: !item.done }, item.done ? tr.desk.openAgain : tr.common.done, [op, noteBefore(item)]);
 	}
 
 	function star(item: Item) {
@@ -256,12 +257,12 @@
 
 	function setDate(item: Item, day: string | null) {
 		const message = !day
-			? 'Datum entfernt'
+			? tr.desk.dateRemoved
 			: day <= isoDay(new Date())
-				? 'Heute fällig'
+				? tr.desk.dueToday
 				: item.starred
-					? `Fällig am ${dayLabel(day)}, bleibt im Fokus`
-					: `Erscheint wieder am ${dayLabel(day)}`;
+					? tr.desk.dueOnStaysInFocus(dayLabel(day))
+					: tr.desk.appearsAgainOn(dayLabel(day));
 		void change(item, { op: 'date', date: day }, { status: day ? 'waiting' : 'open', follow_up: day }, message, [
 			{ op: 'date', date: item.row.date },
 			noteBefore(item)
@@ -274,7 +275,7 @@
 		if (!text.trim() || text.trim() === item.text) return;
 		const back: LineChange =
 			row.kind === 'line' ? { op: 'line', text: row.raw, since: row.since } : { op: 'text', text: item.text };
-		void change(item, { op: 'text', text }, { title: text }, 'Text geändert', [back, { title: item.text }]);
+		void change(item, { op: 'text', text }, { title: text }, tr.desk.textChanged, [back, { title: item.text }]);
 	}
 
 	/** Sends the line of an item to one of its note's actions. */
@@ -295,7 +296,7 @@
 			() => send<{ task: Entry; note: Entry }>(item, 'promote'),
 			({ note }) => [{ date, entry: note }]
 		);
-		if (done) toast('Task-Notiz angelegt', { label: 'Öffnen', href: `/m/desk/note/${done.task.id}` });
+		if (done) toast(tr.desk.taskNoteCreated, { label: tr.desk.open, href: `/m/desk/note/${done.task.id}` });
 	}
 
 	type Undo = { line: number; before: string | null; block: string; since: Record<string, string> };
@@ -320,7 +321,7 @@
 	/** Says how many nested lines went along. */
 	function nested(undo: Undo): string {
 		const count = undo.block.split('\n').filter((line) => line.trim()).length - 1;
-		return count ? ` mit ${count} ${count === 1 ? 'eingerückter Zeile' : 'eingerückten Zeilen'}` : '';
+		return count ? tr.desk.with(count, count === 1 ? tr.desk.nestedLine : tr.desk.nestedLines) : '';
 	}
 
 	async function move(item: Item, target: Target) {
@@ -338,7 +339,7 @@
 			]
 		);
 		if (!done) return;
-		undoable(`Verschoben nach «${target.title}»${nested(done.undo)}`, () =>
+		undoable(tr.desk.movedTo(target.title, nested(done.undo)), () =>
 			restore(item, done.undo, done.moved, done.target.date)
 		);
 	}
@@ -352,7 +353,7 @@
 				() => api.del(`${entryUrl(id)}?revision=${revision}&client=${CLIENT}`).then(() => true),
 				() => []
 			);
-			if (done) toast('Task-Notiz gelöscht');
+			if (done) toast(tr.desk.taskNoteDeleted);
 			return;
 		}
 		const done = await act(
@@ -360,7 +361,7 @@
 			() => send<{ entry: Entry | null; undo: Undo }>(item, 'remove'),
 			({ entry }) => [{ date, entry }]
 		);
-		if (done) undoable(`Gelöscht${nested(done.undo)}`, () => restore(item, done.undo));
+		if (done) undoable(tr.desk.deleted(nested(done.undo)), () => restore(item, done.undo));
 	}
 
 	function open(item: Item) {
@@ -383,9 +384,9 @@
 	async function writeClipboard(text: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			toast('Kopiert');
+			toast(tr.desk.copied);
 		} catch {
-			toast('Kopieren nicht möglich');
+			toast(tr.common.copyingIsNotPossible);
 		}
 	}
 
@@ -415,7 +416,7 @@
 			});
 			draft = '';
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.failed);
 		}
 		await load();
 	}
@@ -450,7 +451,7 @@
 	);
 	const heading = $derived.by(() => {
 		if (selectedEntry) return [selectedEntry.customer, entryTitle(selectedEntry)].filter(Boolean).join(' · ');
-		return { all: 'Alle', focus: 'Fokus', follow: 'Mit Datum', projects: 'Projekte' }[selection] ?? 'Alle';
+		return { all: tr.common.all, focus: tr.desk.focus, follow: tr.desk.withDate, projects: tr.desk.projects }[selection] ?? tr.common.all;
 	});
 	const rowProps = $derived({
 		active: menu?.item ?? null,
@@ -468,14 +469,14 @@
 
 {#snippet show()}
 	<Menu
-		title="Einblenden"
+		title={tr.common.show}
 		icon="settings"
 		items={[
-			{ label: 'Geplante Tasks', icon: 'check', checked: ui.deskPlanned, action: showPlanned },
-			{ label: 'Erledigte Tasks', icon: 'check', checked: filters.done, action: () => (filters.done = !filters.done) },
+			{ label: tr.desk.plannedTasks, icon: 'check', checked: ui.deskPlanned, action: showPlanned },
+			{ label: tr.desk.doneTasks, icon: 'check', checked: filters.done, action: () => (filters.done = !filters.done) },
 			overview
 				? {
-						label: 'Zuletzt bearbeitet',
+						label: tr.desk.recentlyEdited,
 						icon: 'check',
 						checked: ui.deskRecent,
 						action: () => {
@@ -484,7 +485,7 @@
 						}
 					}
 				: {
-						label: 'Abgeschlossene Notizen',
+						label: tr.desk.closedNotes,
 						icon: 'check',
 						checked: closed,
 						action: () => {
@@ -508,7 +509,7 @@
 		{#if phase.items.length || withAdd}
 			{#if withAdd || phase.heading !== -1}
 				<div class="phase">
-					<span>{phase.name}</span>
+					<span>{phaseName(phase.name)}</span>
 					<span class="q">{view?.count(phase.items)}</span>
 				</div>
 			{/if}
@@ -529,23 +530,23 @@
 						<!-- svelte-ignore a11y_autofocus -->
 						<input
 							bind:value={draft}
-							placeholder="Neuer Task in {phase.name} …"
-							aria-label="Neuer Task in {phase.name}"
+							placeholder={tr.desk.newTaskIn(phaseName(phase.name))}
+							aria-label={tr.desk.newTaskIn2(phaseName(phase.name))}
 							maxlength="2000"
 							autofocus
 							onkeydown={(e) => e.key === 'Escape' && ((adding = ''), (draft = ''))}
 						/>
-						<span class="hint">In der Notiz am Phasenende als <code>- [ ] Text</code></span>
+						<span class="hint">{tr.desk.inTheNoteAtThe} <code>- [ ] Text</code></span>
 						<span class="kbd">Enter</span><span class="kbd">Esc</span>
 					</form>
 				{:else}
 					<button
 						type="button"
 						class="plus"
-						aria-label="Task in {phase.name} hinzufügen"
+						aria-label={tr.desk.addATaskTo(phaseName(phase.name))}
 						onclick={() => ((adding = key), (draft = ''))}
 					>
-						<Icon name="plus" />Task
+						<Icon name="plus" />{tr.desk.task}
 					</button>
 				{/if}
 			{/if}
@@ -556,7 +557,7 @@
 {#snippet linked(projectId: string)}
 	{@const items = view?.linked(projectId) ?? []}
 	{#if items.length}
-		<div class="phase"><span>In anderen Notizen</span><span class="q">{view?.count(items)}</span></div>
+		<div class="phase"><span>{tr.desk.inOtherNotes}</span><span class="q">{view?.count(items)}</span></div>
 		{#each items as item (rowKey(item))}
 			{@render taskRows(item, false, true)}
 		{/each}
@@ -572,16 +573,16 @@
 		{#if group.entry.ticket && !member}<span class="q">{group.entry.ticket}</span>{/if}
 		{#if !member && view?.board.progress[group.entry.id]}
 			{@const p = view.board.progress[group.entry.id]}
-			<span class="total">{p.total ? `Plan ${p.done} / ${p.total}` : ''}</span>
+			<span class="total">{p.total ? tr.desk.plan(p.done, p.total) : ''}</span>
 			{#if p.related}<span class="related">{relatedLabel(p.related)}</span>{/if}
 		{/if}
 		<span class="actions">
 			{#if !member}
 				<button type="button" class="btn out" onclick={() => void copyEntry(group.entry.id)}>
-					<Icon name="copy" />Notiz kopieren
+					<Icon name="copy" />{tr.desk.copyNote}
 				</button>
 			{/if}
-			<a class="btn" href={group.entry.date ? `/m/desk?day=${group.entry.date}&from=tasks` : `/m/desk/note/${group.entry.id}?from=tasks`}><Icon name="external" />Zur Notiz</a>
+			<a class="btn" href={group.entry.date ? `/m/desk?day=${group.entry.date}&from=tasks` : `/m/desk/note/${group.entry.id}?from=tasks`}><Icon name="external" />{tr.desk.goToNote}</a>
 		</span>
 	</div>
 {/snippet}
@@ -594,8 +595,8 @@
 	<div class="main" class:embedded bind:this={list}>
 		{#if !embedded}
 			<header class="top">
-				<h1>Tasks</h1>
-				{#if view}<span class="count">{view.open} offen oder wartend</span>{/if}
+				<h1>{tr.desk.tasks}</h1>
+				{#if view}<span class="count">{tr.desk.openOrWaiting(view.open)}</span>{/if}
 				<span class="spacer"></span>
 				{#if !ui.detailsOpen}
 					<button
@@ -604,7 +605,7 @@
 						onclick={() => {
 							ui.detailsOpen = true;
 							saveUi();
-						}}><Icon name="panel-right" />Auswahl <span class="kbd">Ctrl+Alt+B</span></button
+						}}><Icon name="panel-right" />{tr.desk.selection} <span class="kbd">Ctrl+Alt+B</span></button
 					>
 				{/if}
 				{#if selection === 'projects' && view}
@@ -614,7 +615,7 @@
 						class="btn out"
 						onclick={() => fold(all.every((id) => folded.includes(id)) ? [] : all)}
 					>
-						{all.every((id) => folded.includes(id)) ? 'Alle ausklappen' : 'Alle einklappen'}
+						{all.every((id) => folded.includes(id)) ? tr.desk.expandAll : tr.desk.collapseAll}
 					</button>
 				{/if}
 			</header>
@@ -622,17 +623,17 @@
 		{#if !overview}
 		<div class="filters">
 			<div class="picks">
-				<Pick label="Kunde" all="Alle Kunden" options={(view?.customers ?? []).map((name) => ({ value: name, label: name }))} bind:value={filters.customer} />
-				<Pick label="Typ" all="Alle Typen" options={types.map((name) => ({ value: name, label: name }))} bind:value={filters.type} />
-				<Pick label="Art" all="Alle Arten" options={KINDS} bind:value={filters.kind} />
+				<Pick label={tr.common.customer} all={tr.common.allCustomers} options={(view?.customers ?? []).map((name) => ({ value: name, label: customerName(name) }))} bind:value={filters.customer} />
+				<Pick label={tr.common.type} all={tr.desk.allTypes} options={types.map((name) => ({ value: name, label: name }))} bind:value={filters.type} />
+				<Pick label={tr.desk.kind} all={tr.desk.allKinds} options={KINDS} bind:value={filters.kind} />
 			</div>
 			<button
 				type="button"
 				class="only"
-				aria-label="Nur Fokus"
+				aria-label={tr.desk.focusOnly}
 				aria-pressed={filters.focus}
-				title="Nur Fokus"
-				onclick={() => (filters.focus = !filters.focus)}><Icon name="star" /><span>Fokus</span></button
+				title={tr.desk.focusOnly}
+				onclick={() => (filters.focus = !filters.focus)}><Icon name="star" /><span>{tr.desk.focus}</span></button
 			>
 			{#if !tabs}{@render show()}{/if}
 		</div>
@@ -676,7 +677,7 @@
 									type="button"
 									class="btn sq"
 									aria-expanded={!isFolded}
-									aria-label="{project.title} {isFolded ? 'ausklappen' : 'einklappen'}"
+									aria-label="{project.title} {isFolded ? tr.desk.expand : tr.desk.collapse}"
 									onclick={() =>
 										fold(isFolded ? folded.filter((id) => id !== project.id) : [...folded, project.id])}
 									><Icon name={isFolded ? 'chevron-right' : 'chevron-down'} /></button
@@ -685,7 +686,7 @@
 									<Icon name="folder" />
 									<a href="/m/desk/note/{project.id}?from=tasks">{entryTitle(project)}</a>
 									{#if project.customer}<span class="q">{project.customer}</span>{/if}
-									<span class="q">{view.projectOpen(group)} offen</span>
+									<span class="q">{tr.desk.open2(view.projectOpen(group))}</span>
 								{:else}
 									{@render groupHeader(group)}
 								{/if}
@@ -694,7 +695,7 @@
 								<div class="bars">
 									{#each progress.phases as phase (phase.name)}
 										<div class="bar">
-											<span class="name">{phase.name}</span>
+											<span class="name">{phaseName(phase.name)}</span>
 											<span class="num">{phase.done} / {phase.total}</span>
 											<span class="track"
 												><span class="fill" class:full={phase.done === phase.total} style:width="{(phase.done / phase.total) * 100}%"
@@ -707,7 +708,7 @@
 							{#if !isFolded}
 								{@render phases(group, !compact)}
 								{#if compact && group.members.length && group.phases.some((p) => p.heading !== -1 && p.items.length)}
-									<div class="phase">Weitere Tasks</div>
+									<div class="phase">{tr.desk.otherTasks}</div>
 								{/if}
 								{#each group.members as member (member.entry.id)}
 									{#if compact}
@@ -726,9 +727,9 @@
 						</section>
 					{:else}
 						{#if !compact}
-							<p class="empty">Keine aktiven Projekte mit offenen Tasks. Schalte in einer Notiz «Ist Projekt» ein.</p>
+							<p class="empty">{tr.desk.noActiveProjectsWithOpen}</p>
 						{:else if !view.items.length}
-							<p class="empty">Keine offenen Tasks. Schreibe in einer Notiz <code>- [ ] Text</code> oder drücke Alt+T.</p>
+							<p class="empty">{tr.desk.noOpenTasksWriteIn} <code>- [ ] Text</code> {tr.desk.orPressAltT}</p>
 						{/if}
 					{/each}
 				{:else if selection === 'focus' || selection === 'follow'}
@@ -738,15 +739,15 @@
 					{:else}
 						<p class="empty">
 							{selection === 'focus'
-								? 'Nichts im Fokus. Markiere wichtige Tasks mit dem Stern.'
-								: 'Keine Tasks mit Datum. Setze es mit einem Rechtsklick auf den Task.'}
+								? tr.desk.nothingInFocusMarkImportant
+								: tr.desk.noTasksWithADate}
 						</p>
 					{/each}
 				{/if}
 				{#if hidden.length && selection !== 'focus' && selection !== 'follow'}
 					<button type="button" class="planned" onclick={showPlanned}>
 						<Icon name="clock" />{hidden.length}
-						{hidden.length === 1 ? 'geplanter Task' : 'geplante Tasks'} ausgeblendet, nächster am {dayLabel(hidden[0].row.date!)}
+						{hidden.length === 1 ? tr.desk.plannedTask : tr.desk.plannedTasksLower} {tr.desk.hiddenNextOneOn(dayLabel(hidden[0].row.date!))}
 					</button>
 				{/if}
 			</div>
@@ -754,13 +755,13 @@
 	</div>
 
 	{#if !embedded && ui.detailsOpen && view}
-		<aside class="panel" aria-label="Auswahl">
+		<aside class="panel" aria-label={tr.desk.selection}>
 			<div class="phd">
-				<h2>Auswahl</h2>
+				<h2>{tr.desk.selection}</h2>
 				<button
 					type="button"
 					class="btn sq"
-					aria-label="Auswahl schliessen"
+					aria-label={tr.desk.closeSelection}
 					onclick={() => {
 						ui.detailsOpen = false;
 						saveUi();
@@ -768,13 +769,13 @@
 				>
 			</div>
 			<nav class="sel">
-				{#each [{ key: 'all', label: 'Alle', icon: 'clipboard', n: view.open }, { key: 'focus', label: 'Fokus', icon: 'star', n: view.focus().length }, { key: 'follow', label: 'Mit Datum', icon: 'clock', n: view.dated.length }, { key: 'projects', label: 'Projekte', icon: 'folder', n: view.projects().length }] as s (s.key)}
+				{#each [{ key: 'all', label: tr.common.all, icon: 'clipboard', n: view.open }, { key: 'focus', label: tr.desk.focus, icon: 'star', n: view.focus().length }, { key: 'follow', label: tr.desk.withDate, icon: 'clock', n: view.dated.length }, { key: 'projects', label: tr.desk.projects, icon: 'folder', n: view.projects().length }] as s (s.key)}
 					<button type="button" class:on={selection === s.key} aria-current={selection === s.key} onclick={() => select(s.key)}>
 						<Icon name={s.icon} /><span class="label">{s.label}</span><span class="n">{s.n}</span>
 					</button>
 				{/each}
 				{#each view.panel() as c (c.customer)}
-					<div class="cust"><span>{c.customer}</span><span class="n">{c.open}</span></div>
+					<div class="cust"><span>{customerName(c.customer)}</span><span class="n">{c.open}</span></div>
 					{#each c.entries as e (e.entry.id)}
 						<button
 							type="button"
@@ -789,7 +790,7 @@
 					{/each}
 				{/each}
 			</nav>
-			<p class="keys"><span class="kbd">↑</span><span class="kbd">↓</span> Auswahl wechseln</p>
+			<p class="keys"><span class="kbd">↑</span><span class="kbd">↓</span> {tr.desk.changeSelection}</p>
 		</aside>
 	{/if}
 </div>

@@ -1,5 +1,6 @@
 // Image paste and drop: the file is read as base64, stored by the server and
 // referenced by its hash. No blob: URLs are involved.
+import { tr } from '#lib/i18n/index.svelte.ts';
 import { StateEffect, StateField, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { api } from '#lib/api.ts';
@@ -12,7 +13,7 @@ class Pending extends WidgetType {
 	toDOM() {
 		const span = document.createElement('span');
 		span.className = 'cm-pending';
-		span.textContent = 'Bild wird gespeichert …';
+		span.textContent = tr.desk.savingImage;
 		return span;
 	}
 }
@@ -52,8 +53,8 @@ function placeOf(view: EditorView, id: object): number | null {
 
 async function upload(view: EditorView, file: File, id: object, onerror: (text: string) => void) {
 	try {
-		if (!TYPES.includes(file.type)) throw new Error('Nur PNG, JPEG, WebP oder GIF möglich.');
-		if (file.size > LIMIT) throw new Error('Bild grösser als 10 MB.');
+		if (!TYPES.includes(file.type)) throw new Error(tr.desk.onlyPngJpegWebpOr);
+		if (file.size > LIMIT) throw new Error(tr.desk.imageLargerThan10Mb);
 		const { path } = await api.post<{ path: string }>('/api/m/desk/images', {
 			image: await readBase64(file)
 		});
@@ -70,7 +71,7 @@ async function upload(view: EditorView, file: File, id: object, onerror: (text: 
 		});
 	} catch (error) {
 		view.dispatch({ effects: finish.of(id) });
-		onerror(error instanceof Error ? error.message : 'Bild konnte nicht gespeichert werden.');
+		onerror(error instanceof Error ? error.message : tr.desk.theImageCouldNotBe);
 	}
 }
 

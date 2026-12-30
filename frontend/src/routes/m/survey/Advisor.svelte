@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import {
 		depths, label, owners, statuses, newTask, phases, type Question, type Library,
 		type Row, type Task, type Entry, type Review
@@ -70,13 +71,13 @@
 
 {#snippet info(entry:Entry)}
 	<small>{label(data,entry.context)}</small>
-	{#if entry.reasons.length}<Reasons {qs} {data} {jump} reasons={entry.reasons}/>{:else}<button class="survey-ref" onclick={()=>inventory(entry.context)}>Zur Infrastruktur</button>{/if}
+	{#if entry.reasons.length}<Reasons {qs} {data} {jump} reasons={entry.reasons}/>{:else}<button class="survey-ref" onclick={()=>inventory(entry.context)}>{tr.survey.goToInfrastructure}</button>{/if}
 {/snippet}
 {#snippet dismiss(entry:Entry)}
 	{#if data.reviews[entry.id]?.status==='dismissed'}
-		<button class="btn out" onclick={()=>session.review(entry.id,'open')}>Wieder anzeigen</button>
+		<button class="btn out" onclick={()=>session.review(entry.id,'open')}>{tr.survey.showAgain}</button>
 	{:else}
-		<button class="btn" onclick={()=>session.review(entry.id,'dismissed')}>Verwerfen</button>
+		<button class="btn" onclick={()=>session.review(entry.id,'dismissed')}>{tr.common.discard}</button>
 	{/if}
 {/snippet}
 {#snippet links(title:string,items:Row[])}
@@ -86,15 +87,15 @@
 		{#each list as r (r.context+':'+r.id)}
 			{@const key=r.context+':'+r.id}
 			<div class="ad-item">
-				<small>{label(data,r.context)} · {phases[qs[r.id].phase]}{r.required?' · Pflicht':''}</small>
+				<small>{label(data,r.context)} · {phases[qs[r.id].phase]}{r.required?tr.survey.mandatorySuffix:''}</small>
 				<button class="survey-ref" onclick={()=>jump(key)}>{qs[r.id].title}</button>
 				{#if r.reasons.length}<Reasons {qs} {data} {jump} reasons={r.reasons}/>{/if}
 				{#if qs[r.id].answer.type==='document_request'}
 					{@const linked=outstandingTasks.find(([,t])=>t.context===r.context&&t.question===r.id)}
 					{#if linked}
-						<button class="btn out" onclick={()=>editTask(linked[1],linked[0])}>Pendenz bearbeiten</button>
+						<button class="btn out" onclick={()=>editTask(linked[1],linked[0])}>{tr.survey.editActionItem}</button>
 					{:else}
-						<button class="btn out" onclick={()=>editTask({...newTask(key,qs[r.id].title),owner:'customer'})}>Pendenz anlegen</button>
+						<button class="btn out" onclick={()=>editTask({...newTask(key,qs[r.id].title),owner:'customer'})}>{tr.survey.createActionItem}</button>
 					{/if}
 				{/if}
 			</div>
@@ -105,66 +106,66 @@
 <div class="survey-advisor" class:wide={overview}>
 	<div class="ad-head">
 		<div class="survey-line">
-			<strong>{overview?'Übersicht':'Fachberater'}</strong>
+			<strong>{overview?tr.common.overview:tr.survey.advisor}</strong>
 			<div class="spacer"></div>
-			{#if !overview}<button class="btn out" onclick={expand}>Übersicht</button>{/if}
-			<button class="btn sq" aria-label={overview?'Zurück zur Erfassung':'Fachberater schliessen'} onclick={close}>×</button>
+			{#if !overview}<button class="btn out" onclick={expand}>{tr.common.overview}</button>{/if}
+			<button class="btn sq" aria-label={overview?tr.survey.backToTheQuestions:tr.survey.closeAdvisor} onclick={close}>×</button>
 		</div>
 		{#if overview}
-			<p>{ev.done} von {ev.total} beantwortet · {ev.required} Pflichtfragen offen · {conflicts} {conflicts===1?'offener Konflikt':'offene Konflikte'} · {documents.length} {documents.length===1?'fehlender Nachweis':'fehlende Nachweise'}</p>
+			<p>{tr.survey.ofAnsweredMandatoryQuestionsOpen(ev.done, ev.total, ev.required, conflicts)} {conflicts===1?tr.survey.openConflict:tr.survey.openConflicts} · {documents.length} {documents.length===1?tr.survey.missingDocument:tr.survey.missingDocuments}</p>
 			{#if Object.keys(data.objects).length}
-				<p>{ev.sizing.equipment} Geräte · {ev.sizing.links} Verbindungen · {Object.values(ev.sizing.racks).flatMap(r=>r.metrics).filter(m=>m.delta===null).length} offene Kapazitätsprüfungen</p>
+				<p>{tr.survey.devicesConnectionsOpenCapacityChecks(ev.sizing.equipment, ev.sizing.links, Object.values(ev.sizing.racks).flatMap(r=>r.metrics).filter(m=>m.delta===null).length)}</p>
 			{/if}
-			<p class="s">{outstandingTasks.length} {outstandingTasks.length===1?'offene Pendenz':'offene Pendenzen'} · {taskOwners} beim Kunden</p>
+			<p class="s">{outstandingTasks.length} {outstandingTasks.length===1?tr.survey.openActionItem:tr.survey.openActionItems} {tr.survey.withTheCustomer(taskOwners)}</p>
 		{:else}
-			<small>{pos.context==='all'||pos.context==='project'?'Gesamte Aufnahme':label(data,pos.context)}{pos.topic?' · '+topics[pos.topic]:''}</small>
+			<small>{pos.context==='all'||pos.context==='project'?tr.survey.wholeAssessment:label(data,pos.context)}{pos.topic?' · '+topics[pos.topic]:''}</small>
 		{/if}
-		<label><input type="checkbox" bind:checked={includeDone}/> Bearbeitete anzeigen</label>
+		<label><input type="checkbox" bind:checked={includeDone}/> {tr.survey.showHandledOnes}</label>
 	</div>
 	<div class="ad-body">
 	{#if !current.length && !visibleTasks.length && ![...pending,...documents,...followups].some(forContext)}
-		<p class="s">Aktuell keine offenen Hinweise. Passende Folgefragen erscheinen beim Erfassen.</p>
+		<p class="s">{tr.survey.noOpenAdviceAtThe}</p>
 	{/if}
 
-	{#if notices.length}<h3>Befunde · {notices.length}</h3>{/if}
+	{#if notices.length}<h3>{tr.survey.findings(notices.length)}</h3>{/if}
 	{#each notices as e (e.id)}
 		{@const reviewState=data.reviews[e.id]}
 		<div class="ad-item">
-			<b class:down={e.severity==='conflict'} class:warn={e.severity==='warning'}>{e.severity==='conflict'?'Konflikt':'Warnung'}</b>
+			<b class:down={e.severity==='conflict'} class:warn={e.severity==='warning'}>{e.severity==='conflict'?tr.survey.conflict:tr.survey.warning}</b>
 			<p>{e.message}</p><p class="s">{e.next}</p>
 			{@render info(e)}
 			{#if selected===e.id}
-				<label>Bewertung<select class="input" bind:value={status}>
+				<label>{tr.survey.decision}<select class="input" bind:value={status}>
 					{#each Object.entries(statuses) as [key,name] (key)}<option value={key}>{name}</option>{/each}
 				</select></label>
-				<label>Begründung · intern<textarea class="input" bind:value={reason} maxlength="32000"></textarea></label>
+				<label>{tr.survey.reasonInternal}<textarea class="input" bind:value={reason} maxlength="32000"></textarea></label>
 				<div class="survey-line">
 					<button class="btn pri" disabled={status==='accepted' && e.severity==='conflict' && !reason.trim()}
-						onclick={()=>{session.review(e.id,status,reason);selected='';}}>Bewertung speichern</button>
-					<button class="btn" onclick={()=>selected=''}>Abbrechen</button>
+						onclick={()=>{session.review(e.id,status,reason);selected='';}}>{tr.survey.saveDecision}</button>
+					<button class="btn" onclick={()=>selected=''}>{tr.common.cancel}</button>
 				</div>
 			{:else}
 				{#if reviewState?.reason}<p>{reviewState.reason}</p>{/if}
-				<button class="btn out" onclick={()=>review(e)}>{reviewState && reviewState.status!=='dismissed'?statuses[reviewState.status]:'Offen'} · Bewerten</button>
+				<button class="btn out" onclick={()=>review(e)}>{reviewState && reviewState.status!=='dismissed'?statuses[reviewState.status]:tr.common.open} {tr.survey.decide}</button>
 			{/if}
 		</div>
 	{/each}
-	{@render links('Antwort bestätigen',pending)}
-	{#if proposals.length}<h3>Umfang · {proposals.length}</h3>{/if}
+	{@render links(tr.survey.confirmAnswer,pending)}
+	{#if proposals.length}<h3>{tr.survey.scope(proposals.length)}</h3>{/if}
 	{#each proposals as e (e.id)}
 		<div class="ad-item">
 			<b>{topics[e.target]}{e.target_depth?' · '+depths[e.target_depth]:''}</b>
 			{@render info(e)}
 			{#if data.reviews[e.id]?.status==='accepted'}
-				<button class="btn out" onclick={()=>session.review(e.id,'open')}>Aktivierung aufheben</button>
+				<button class="btn out" onclick={()=>session.review(e.id,'open')}>{tr.survey.undoActivation}</button>
 			{:else}
-				<button class="btn out" onclick={()=>session.review(e.id,'accepted')}>{e.type==='suggest_depth'?'Vertiefen':'Thema aktivieren'}</button>
+				<button class="btn out" onclick={()=>session.review(e.id,'accepted')}>{e.type==='suggest_depth'?tr.survey.moreDepth:tr.survey.activateTopic}</button>
 				{@render dismiss(e)}
 			{/if}
 		</div>
 	{/each}
 
-	{#if guidance.length}<h3>Empfehlungen · {guidance.length}</h3>{/if}
+	{#if guidance.length}<h3>{tr.survey.recommendations(guidance.length)}</h3>{/if}
 	{#each guidance as e (e.id)}
 		{@const hint=lib.knowledge.find(k=>k.id===e.target)}
 		<div class="ad-item">
@@ -173,31 +174,31 @@
 			{@render dismiss(e)}
 		</div>
 	{/each}
-	{#if suggestions.length}<h3>Vorgeschlagene Pendenzen · {suggestions.length}</h3>{/if}
+	{#if suggestions.length}<h3>{tr.survey.suggestedActionItems(suggestions.length)}</h3>{/if}
 	{#each suggestions as e (e.id)}
 		<div class="ad-item">
 			<b>{e.title}</b>
 			{@render info(e)}
-			<button class="btn out" onclick={()=>editTask(newTask(e.reasons[0].inputs[0],e.title,e.id))}>Übernehmen …</button>
+			<button class="btn out" onclick={()=>editTask(newTask(e.reasons[0].inputs[0],e.title,e.id))}>{tr.survey.accept}</button>
 			{@render dismiss(e)}
 		</div>
 	{/each}
 
-	{#if visibleTasks.length}<h3>Pendenzen · {visibleTasks.length}</h3>{/if}
+	{#if visibleTasks.length}<h3>{tr.survey.actionItems(visibleTasks.length)}</h3>{/if}
 	{#each visibleTasks as [key,t] (key)}
 		<div class="ad-item">
-			<small>{label(data,t.context)} · {t.question?topics[qs[t.question].topic]:'Infrastruktur'}</small>
+			<small>{label(data,t.context)} · {t.question?topics[qs[t.question].topic]:tr.survey.infrastructure}</small>
 			<b>{t.description}</b>
-			<p class="s">{owners[t.owner]}{t.contact?' · '+t.contact:''} · {statuses[t.status]}{t.due?' · '+t.due.split('-').reverse().join('.'):''}{t.priority==='high'?' · Hohe Priorität':''}</p>
-			<button class="btn out" onclick={()=>editTask(t,key)}>Bearbeiten</button>
+			<p class="s">{owners[t.owner]}{t.contact?' · '+t.contact:''} · {statuses[t.status]}{t.due?' · '+t.due.split('-').reverse().join('.'):''}{t.priority==='high'?tr.survey.highPriority:''}</p>
+			<button class="btn out" onclick={()=>editTask(t,key)}>{tr.survey.edit}</button>
 			{#if !t.question}
-				<button class="btn" onclick={()=>inventory(t.context)}>Zum Objekt</button>
+				<button class="btn" onclick={()=>inventory(t.context)}>{tr.survey.goToObject}</button>
 			{:else if ev.rows.some(r=>r.id===t.question&&r.context===t.context)||ev.shared.some(r=>r.id===t.question&&r.context===t.context)}
-				<button class="btn" onclick={()=>jump(t.context+':'+t.question)}>Zur Frage</button>
-			{:else}<small>Frage aktuell inaktiv</small>{/if}
+				<button class="btn" onclick={()=>jump(t.context+':'+t.question)}>{tr.survey.goToQuestion}</button>
+			{:else}<small>{tr.survey.questionCurrentlyInactive}</small>{/if}
 		</div>
 	{/each}
-	{@render links('Fehlende Nachweise',documents)}
-	{@render links('Offene Folgefragen',followups)}
+	{@render links(tr.survey.missingDocuments2,documents)}
+	{@render links(tr.survey.openFollowUpQuestions,followups)}
 	</div>
 </div>

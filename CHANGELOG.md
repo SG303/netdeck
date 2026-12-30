@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-30
+
+### Added
+
+- netdeck speaks English: choose **Sprache** under **Einstellungen**. Open notes, sketches,
+  imports and dialogs keep what you have entered, also in other tabs. Existing installations
+  stay German; new ones follow the browser. Question library, customer reports and the
+  entries in the start menu stay German, and your content stays as you wrote it.
+- Errors of the API have a `code` next to their German text, and AI agents see it at the end
+  of an error. All tools work as before.
+
+### Fixed
+
+- **Bedarf je Rack** no longer breaks words in the middle; a table without enough room scrolls.
+- Counts use the singular for one, for example “1 Rack”.
+
 ## [0.19.0] - 2026-12-30
 
 ### Changed
@@ -392,7 +408,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/SG303/netdeck/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/SG303/netdeck/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/SG303/netdeck/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/SG303/netdeck/compare/v0.17.0...v0.17.1

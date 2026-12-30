@@ -1,17 +1,19 @@
 <script lang="ts">
+	import { locale, tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import type { Session } from './session.svelte';
 	import type { Metric, Rack } from './model';
 	let { session, id, rack }: { session: Session; id: string; rack: Rack } = $props();
 	let selected = $state(''), reason = $state(''), value = $state<number | undefined>();
-	const number = new Intl.NumberFormat('de-CH', { maximumFractionDigits: 4 });
-	const missing: Record<string, [string, string]> = {
-		ports: ['Basisbedarf oder Anschlüsse der Endgeräte', 'Portzahl im Rack oder an den Switches'],
-		poe: ['Watt je Endgerät oder manueller PoE-Bedarf', 'PoE-Budget der Switches oder des Racks'],
-		space: ['Platzbedarf oder Höhe aller Geräte in HE', 'Rackgrösse in HE'],
-		power: ['Strombedarf des Racks oder aller Geräte', 'verfügbare Leistung im Rack'],
-		uplinks: ['benötigte Uplinks', 'Verbindungen oder Anzahl Uplinks der Switches']
-	};
-	function show(n: number | null) { return n === null ? 'Offen' : number.format(n); }
+	const number = $derived(new Intl.NumberFormat(locale(), { maximumFractionDigits: 4 }));
+	const missing = $derived<Record<string, [string, string]>>({
+		ports: [tr.survey.baseDemandOrConnectionsOf, tr.survey.numberOfPortsInThe],
+		poe: [tr.survey.wattsPerEndpointOrManual, tr.survey.poeBudgetOfTheSwitches],
+		space: [tr.survey.spaceDemandOrHeightOf, tr.survey.rackSizeInU],
+		power: [tr.survey.powerDemandOfTheRack, tr.survey.availablePowerInTheRack],
+		uplinks: [tr.survey.requiredUplinks, tr.survey.connectionsOrNumberOfUplinks]
+	});
+	function show(n: number | null) { return n === null ? tr.common.open : number.format(n); }
 	function edit(m: Metric) {
 		selected = m.key;
 		value = m.needed ?? undefined;
@@ -29,50 +31,51 @@
 	}
 </script>
 
-<h3>Kapazitäten</h3>
-<small>Bestand abzüglich Bedarf ergibt den Rest. Zeile öffnen für Berechnungsweg und Korrektur.</small>
+<h3>{tr.survey.capacity}</h3>
+<small>{tr.survey.supplyMinusDemandGivesThe}</small>
 <div class="resources">
-	<div class="line"><span>Ressource</span><span>Bestand</span><span>Bedarf</span><span>Rest</span></div>
+	<div class="line"><span>{tr.survey.resource}</span><span>{tr.survey.supply}</span><span>{tr.survey.demand}</span><span>{tr.survey.remainder}</span></div>
 	{#each rack.metrics as m (m.key)}
+		{@const unit = serverText(m.unit)}
 		<details>
 			<summary class="line">
-				<span>{m.title}{m.unit==='W'||m.unit==='HE'?' · '+m.unit:''}</span>
+				<span>{serverText(m.title)}{m.unit==='W'||m.unit==='HE'?' · '+unit:''}</span>
 				<span>{show(m.available)}</span><strong>{show(m.needed)}{m.reason?' *':''}</strong>
 				<span class:down={m.delta!==null&&m.delta<0}>{show(m.delta)}</span>
 			</summary>
 			<div class="basis">
-				<p>{m.source} · Basis {show(m.base)} {m.unit}{m.key==='ports'&&rack.additional?' (inkl. '+rack.additional+' zusätzliche)':''}</p>
+				<p>{tr.survey.base(serverText(m.source), show(m.base), unit)}{m.key==='ports'&&rack.additional?tr.survey.additional(rack.additional):''}</p>
 				{#if ['ports','poe','space'].includes(m.key)}
-					<p>Nach {m.growth} % Wachstum · {show(m.grown)} {m.unit} &nbsp; + {m.margin} % Reserve</p>
+					<p>{tr.survey.afterGrowthReserve(m.growth, show(m.grown), unit, m.margin)}</p>
 				{/if}
-				{#if m.base===null}<p>Fehlende Angabe · {missing[m.key][0]}</p>
-				{:else}<p>Berechnet · {show(m.calculated)} {m.unit}</p>{/if}
-				{#if m.available===null}<p>Bestand offen · {missing[m.key][1]}</p>{/if}
-				{#if m.reason}<p>* Korrigiert auf {m.needed} {m.unit} · {m.reason}</p>{/if}
+				{#if m.base===null}<p>{tr.survey.missingValue(missing[m.key][0])}</p>
+				{:else}<p>{tr.survey.calculated(show(m.calculated), unit)}</p>{/if}
+				{#if m.available===null}<p>{tr.survey.supplyOpen(missing[m.key][1])}</p>{/if}
+				{#if m.reason}<p>{tr.survey.correctedTo(m.needed, unit, m.reason)}</p>{/if}
 				{#if m.key==='poe'}
 					{#each rack.endpoints as device (device.id)}
-						<small>Bestand · {device.quantity} × {device.name} · total {show(device.watts)} W</small>
+						<small>{tr.survey.supplyWInTotal(device.quantity, device.name, show(device.watts))}</small>
 					{/each}
 				{/if}
 				{#if m.key===selected}
 					<form onsubmit={e=>{e.preventDefault();save();}}>
 						<div class="survey-grid">
-							<label>Bedarf ({m.unit})<input type="number" class="input" required min="0" max="10000000" bind:value/></label>
-							<label>Begründung<input class="input" maxlength="32000" required bind:value={reason}/></label>
+							<label>{tr.survey.demand2(unit)}<input type="number" class="input" required min="0" max="10000000" bind:value/></label>
+							<label>{tr.survey.reason}<input class="input" maxlength="32000" required bind:value={reason}/></label>
 						</div>
-						<button class="btn pri" disabled={!reason.trim()}>Übernehmen</button>
-						<button type="button" class="btn" onclick={()=>selected=''}>Abbrechen</button>
-						{#if m.reason}<button type="button" class="btn out" onclick={()=>save(true)}>Korrektur aufheben</button>{/if}
+						<button class="btn pri" disabled={!reason.trim()}>{tr.common.apply}</button>
+						<button type="button" class="btn" onclick={()=>selected=''}>{tr.common.cancel}</button>
+						{#if m.reason}<button type="button" class="btn out" onclick={()=>save(true)}>{tr.survey.removeCorrection}</button>{/if}
 					</form>
-				{:else}<button class="btn out" onclick={()=>edit(m)}>Bedarf korrigieren</button>{/if}
+				{:else}<button class="btn out" onclick={()=>edit(m)}>{tr.survey.correctDemand}</button>{/if}
 			</div>
 		</details>
 	{/each}
 </div>
 {#if rack.failure}
-	<p class:down={rack.failure.available < rack.failure.needed}>PoE bei Ausfall eines Netzteils · {show(rack.failure.available)} W verbleiben für {show(rack.failure.needed)} W Bedarf.</p>
+	<p class:down={rack.failure.available < rack.failure.needed}>{tr.survey.poeWithOneFailedPower(show(rack.failure.available), show(rack.failure.needed))}</p>
 {/if}
-{#each rack.warnings as w (w)}<p>{w}</p>{/each}
+{#each rack.warnings as w (w)}<p>{serverText(w)}</p>{/each}
 
 <style>
 	.resources { margin-top:12px; overflow:auto; font-variant-numeric:tabular-nums }

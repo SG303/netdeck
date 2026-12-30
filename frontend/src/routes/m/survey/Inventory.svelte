@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import { kinds, statuses, label, newId, newTask, toggle, type Item, type Task } from './model';
 	import { actions, blank, canContain, duplicate, equipment, parent, physicalKinds, split, supplies, tree } from './inventory';
@@ -85,14 +86,14 @@
 		choose(id);
 	}
 	function title(id: string) { return data.objects[id]?.name ?? data.sites[id] ?? data.fields.name; }
-	function endpoint(id: unknown) { return typeof id === 'string' ? label(data, id) : 'Offen'; }
+	function endpoint(id: unknown) { return typeof id === 'string' ? label(data, id) : tr.common.open; }
 </script>
 
 {#snippet branch(id:string,level:number)}
 	{@const nested=children[id]?.length}
 	<div class="node" style:padding-left={level*12+'px'} class:current={selected===id}>
 		{#if nested}
-			<button aria-label={'Unterobjekte von '+title(id)} aria-expanded={!collapsed.includes(id)} onclick={()=>collapsed=toggle(collapsed,id)}>{collapsed.includes(id)?'▸':'▾'}</button>
+			<button aria-label={tr.survey.childObjectsOf+title(id)} aria-expanded={!collapsed.includes(id)} onclick={()=>collapsed=toggle(collapsed,id)}>{collapsed.includes(id)?'▸':'▾'}</button>
 		{:else}<span>·</span>{/if}
 		<button title={title(id)} onclick={()=>choose(id)}>{title(id)}</button>
 	</div>
@@ -103,13 +104,13 @@
 
 <div class="survey survey-work physical">
 	<aside class="survey-rail">
-		<button class="survey-topic" class:current={root} onclick={()=>choose('project')}>Projektübersicht<span>{Object.keys(data.sites).length}</span></button>
-		<button class="btn out" onclick={()=>location=true}>+ Standort</button>
-		<input class="input" type="search" placeholder="Bestand durchsuchen" aria-label="Bestand durchsuchen" bind:value={search}/>
+		<button class="survey-topic" class:current={root} onclick={()=>choose('project')}>{tr.survey.projectOverview}<span>{Object.keys(data.sites).length}</span></button>
+		<button class="btn out" onclick={()=>location=true}>{tr.survey.site}</button>
+		<input class="input" type="search" placeholder={tr.survey.searchInventory} aria-label={tr.survey.searchInventory} bind:value={search}/>
 		{#if search}
 			{#each matches as id (id)}
 				<button class="survey-topic" onclick={()=>choose(id)}>{label(data,id)}</button>
-			{:else}<p>Keine Treffer</p>{/each}
+			{:else}<p>{tr.common.noMatches}</p>{/each}
 		{:else}
 			{#each Object.keys(data.sites) as id (id)}{@render branch(id,0)}{/each}
 		{/if}
@@ -120,21 +121,21 @@
 				{#if item}<button class="back" onclick={()=>choose(parent(item))}>‹ {title(parent(item))}</button>{/if}
 				<div class="survey-line">
 					<h2>{title(selected)}</h2>
-					{#if item}<small>{kinds[item.kind]}{item.quantity>1?' · '+item.quantity+' Stück':''}</small>{/if}
+					{#if item}<small>{kinds[item.kind]}{item.quantity>1?' · '+item.quantity+tr.survey.pcs:''}</small>{/if}
 					<div class="spacer"></div>
-					{#if item}<button class="btn pri" onclick={()=>{key=selected;draft=item;editing=true;}}>Bearbeiten</button>{/if}
-					{#if !root}<button class="btn out" title="Kopie ohne Fotos, Seriennummern, Pendenzen und Antworten" onclick={copy}>Duplizieren</button>{/if}
+					{#if item}<button class="btn pri" onclick={()=>{key=selected;draft=item;editing=true;}}>{tr.survey.edit}</button>{/if}
+					{#if !root}<button class="btn out" title={tr.survey.copyWithoutPhotosSerialNumbers} onclick={copy}>{tr.survey.duplicate}</button>{/if}
 					{#if item?.quantity>1&&equipment.includes(item.kind)}
-						<button class="btn out" onclick={()=>{part=1;splitting=true;}}>Gruppe aufteilen</button>
+						<button class="btn out" onclick={()=>{part=1;splitting=true;}}>{tr.survey.splitGroup}</button>
 					{/if}
 				</div>
 				{#if root}
-					<p>{Object.keys(data.sites).length} Standorte · {racks.length} Racks · {size.equipment} Geräte · {size.links} Verbindungen</p>
+					<p>{tr.survey.sitesRacksDevicesConnections(Object.keys(data.sites).length, racks.length, size.equipment, size.links)}</p>
 					{#if !contents.length}
 						<div class="survey-empty">
-							<h3>Wo beginnt die Aufnahme?</h3>
-							<p>Lege einen Standort an. Racks und Geräte lassen sich direkt oder über Gebäude, Stockwerk und Raum erfassen.</p>
-							<button class="btn pri" onclick={()=>location=true}>Ersten Standort anlegen</button>
+							<h3>{tr.survey.whereDoesTheAssessmentStart}</h3>
+							<p>{tr.survey.createASiteRacksAnd}</p>
+							<button class="btn pri" onclick={()=>location=true}>{tr.survey.createTheFirstSite}</button>
 						</div>
 					{/if}
 				{:else if kindsAllowed.length}
@@ -145,13 +146,13 @@
 				{#if contents.length}
 					<div class="scroll">
 						<table>
-							<thead><tr><th>{root?'Standort':'Bezeichnung'}</th><th>Typ</th><th>Anzahl</th><th>Vorgehen</th></tr></thead>
+							<thead><tr><th>{root?tr.survey.site2:tr.survey.label}</th><th>{tr.common.type}</th><th>{tr.survey.quantity}</th><th>{tr.survey.plannedAction}</th></tr></thead>
 							<tbody>
 							{#each contents as id (id)}
 								{@const child=data.objects[id]}
 								<tr>
 									<td><button onclick={()=>choose(id)}>{title(id)}</button></td>
-									<td>{child?kinds[child.kind]:'Standort'}</td>
+									<td>{child?kinds[child.kind]:tr.survey.site2}</td>
 									<td>{child?.quantity??(children[id]?.length??0)}</td>
 									<td>{child&&(equipment.includes(child.kind)||child.kind==='link')?actions[String(child.details.action??'open')]:'–'}</td>
 								</tr>
@@ -165,44 +166,44 @@
 				{:else if item}
 					{@const d=item.details}
 					{#if item.kind==='link'}
-						<h3>Verbindung</h3>
+						<h3>{tr.survey.connection}</h3>
 						{#each ['a','b'] as side (side)}
-							<p>{side.toUpperCase()} · {endpoint(d[side])} · {d['port_'+side]??'Port offen'} · {d['connector_'+side]??'Stecker offen'} · {d['optic_'+side]??'Optik offen'}</p>
+							<p>{side.toUpperCase()} · {endpoint(d[side])} · {d['port_'+side]??tr.survey.portOpen} · {d['connector_'+side]??tr.survey.connectorOpen} · {d['optic_'+side]??tr.survey.opticOpen}</p>
 						{/each}
-						<p>{d.media??'Medium offen'} · {d.speed??'Geschwindigkeit offen'} · {d.length??'–'} m</p>
-						<p>{d.fibers??item.quantity} {d.fibers!=null?'Fasern':'Verbindungen'} · {d.used??'–'} belegt · {d.reserved??'–'} reserviert ·
-							{d.used==null||d.reserved==null?'–':Number(d.fibers??item.quantity)-Number(d.used)-Number(d.reserved)} frei</p>
-						<p>Redundanzgruppe · {d.redundant??'–'} &nbsp; Trasse · {d.path??'–'}</p>
+						<p>{d.media??tr.survey.mediumOpen} · {d.speed??tr.survey.speedOpen} · {d.length??'–'} m</p>
+						<p>{d.fibers??item.quantity} {d.fibers!=null?tr.survey.fibres:tr.survey.connections} · {d.used??'–'} {tr.survey.used} {d.reserved??'–'} {tr.survey.reserved}
+							{d.used==null||d.reserved==null?'–':Number(d.fibers??item.quantity)-Number(d.used)-Number(d.reserved)} {tr.survey.free}</p>
+						<p>{tr.survey.redundancyGroup} {d.redundant??'–'} &nbsp; {tr.survey.cableRoute} {d.path??'–'}</p>
 					{:else if equipment.includes(item.kind)}
-						<h3>Gerätedaten</h3>
-						<p>{[d.manufacturer,d.model,d.serial,d.software].filter(Boolean).join(' · ')||'Noch keine Modellangaben'} · {actions[String(d.action??'open')]}</p>
+						<h3>{tr.survey.deviceData}</h3>
+						<p>{[d.manufacturer,d.model,d.serial,d.software].filter(Boolean).join(' · ')||tr.survey.noModelDetailsYet} · {actions[String(d.action??'open')]}</p>
 						{#if item.kind==='switch'}
-							<p>{d.ports!=null?Number(d.ports)*item.quantity:'–'} Access-Ports · {d.used!=null?Number(d.used)*item.quantity:'–'} belegt · {d.budget!=null?Number(d.budget)*item.quantity:'–'} W PoE-Budget</p>
+							<p>{d.ports!=null?Number(d.ports)*item.quantity:'–'} {tr.survey.accessPorts} {d.used!=null?Number(d.used)*item.quantity:'–'} {tr.survey.used} {d.budget!=null?Number(d.budget)*item.quantity:'–'} {tr.survey.wPoeBudget}</p>
 						{/if}
-						{#if item.rack}<button class="back" onclick={()=>choose(item.rack!)}>Kapazitäten von {title(item.rack)} ansehen</button>{/if}
+						{#if item.rack}<button class="back" onclick={()=>choose(item.rack!)}>{tr.survey.viewCapacityOf(title(item.rack))}</button>{/if}
 					{/if}
 				{:else if racks.length}
-					<h3>Bedarf je Rack</h3>
+					<h3>{tr.survey.demandPerRack}</h3>
 					<div class="scroll">
 						<table>
-							<thead><tr><th>Rack</th><th>Ports</th><th>PoE (W)</th><th>HE</th><th>Strom (W)</th><th>Uplinks</th></tr></thead>
+							<thead><tr><th>{tr.survey.rack}</th><th>{tr.survey.ports}</th><th>{tr.survey.poeW}</th><th>{tr.survey.u}</th><th>{tr.survey.powerW}</th><th>{tr.survey.uplinks}</th></tr></thead>
 							<tbody>
 								{#each racks as [id,rack] (id)}
 									<tr><td><button onclick={()=>choose(id)}>{label(data,id)}</button></td>
 									{#each rack.metrics as m (m.key)}
-										<td class:down={m.delta!==null&&m.delta<0}>{m.needed??'Offen'}</td>
+										<td class:down={m.delta!==null&&m.delta<0}>{m.needed??tr.common.open}</td>
 									{/each}</tr>
 								{/each}
 							</tbody>
 						</table>
 					</div>
 				{/if}
-				{#if item?.details.notes}<h3>Interne Notizen</h3><p>{item.details.notes}</p>{/if}
+				{#if item?.details.notes}<h3>{tr.common.internalNotes}</h3><p>{item.details.notes}</p>{/if}
 				{#if root&&size.links}
-					<h3>Optiken pro Verbindungsende</h3>
+					<h3>{tr.survey.opticsPerConnectionEnd}</h3>
 					{#each size.optics as o (o.type+':'+o.supply)}<p>{o.count} × {o.type} · {supplies[o.supply]}</p>{/each}
 					{#each size.gaps as gap (gap.context+gap.side)}
-						<button class="back" onclick={()=>choose(gap.context)}>{title(gap.context)} · Ende {gap.side.toUpperCase()} oder Optik offen</button>
+						<button class="back" onclick={()=>choose(gap.context)}>{tr.survey.endOrOpticOpen(title(gap.context), gap.side.toUpperCase())}</button>
 					{/each}
 				{/if}
 			</div>
@@ -210,21 +211,21 @@
 	</div>
 	<aside class="survey-advisor detail">
 		<div class="ad-body">
-			<h3>Arbeitsbereich</h3>
-			<button class="btn out" onclick={()=>showPhotos(target)}>Fotos · {Object.values(data.photos).filter(p=>p.target===target).length}</button>
+			<h3>{tr.survey.workspace}</h3>
+			<button class="btn out" onclick={()=>showPhotos(target)}>{tr.survey.photos2(Object.values(data.photos).filter(p=>p.target===target).length)}</button>
 			{#if !root}
-				<button class="btn out" onclick={()=>questions(selected)}>Zu den Fragen</button>
-				{#if item}<button class="btn out" onclick={()=>editTask(newTask(selected+':'))}>+ Pendenz</button>{/if}
+				<button class="btn out" onclick={()=>questions(selected)}>{tr.survey.goToQuestions}</button>
+				{#if item}<button class="btn out" onclick={()=>editTask(newTask(selected+':'))}>{tr.survey.actionItem}</button>{/if}
 			{/if}
 			{#each linked as [id,t] (id)}<button class="back" onclick={()=>editTask(t,id)}>{t.description}</button>{/each}
-			<h3>Gesamtes Projekt</h3>
-			{#each [['NAC-Endgeräte',size.nac],['Verwaltete Geräte',size.managed],['Lizenzen',size.licenses]] as [title,n] (title)}
-				<div class="survey-line">{title}<span class="spacer"></span><b>{n??'Offen'}</b></div>
+			<h3>{tr.survey.wholeProject}</h3>
+			{#each [[tr.survey.nacEndpoints,size.nac],[tr.survey.managedDevices,size.managed],[tr.survey.licences,size.licenses]] as [title,n] (title)}
+				<div class="survey-line">{title}<span class="spacer"></span><b>{n??tr.common.open}</b></div>
 			{/each}
-			<small>Wachstum · {data.fields.plan.growth} %</small>
-			<small>Reserve · {data.fields.plan.margins.ports} % Ports · {data.fields.plan.margins.poe} % PoE · {data.fields.plan.margins.space} % HE</small>
-			<button class="btn out" onclick={()=>planning=true}>Planungsgrundlagen</button>
-			<h3>Fachberater</h3>
+			<small>{tr.survey.growth(data.fields.plan.growth)}</small>
+			<small>{tr.survey.reservePortsPoeU(data.fields.plan.margins.ports, data.fields.plan.margins.poe, data.fields.plan.margins.space)}</small>
+			<button class="btn out" onclick={()=>planning=true}>{tr.survey.planningBasis}</button>
+			<h3>{tr.survey.advisor}</h3>
 			{#each findings as f (f.id)}
 				{#if f.type==='raise_finding'}
 					<div class="ad-item">
@@ -233,14 +234,14 @@
 						{#if data.reviews[f.id]}<small>{statuses[data.reviews[f.id].status as keyof typeof statuses]}</small>{/if}
 					</div>
 				{/if}
-			{:else}<p>Keine bestätigten Engpässe. Offene Werte bleiben ungeprüft.</p>{/each}
-			<button class="btn out" onclick={advisor}>Übersicht & Pendenzen</button>
+			{:else}<p>{tr.survey.noConfirmedBottlenecksOpenValues}</p>{/each}
+			<button class="btn out" onclick={advisor}>{tr.survey.overviewActionItems}</button>
 			{#if !root}
-				<h3>Eintrag entfernen</h3>
+				<h3>{tr.survey.removeEntry2}</h3>
 				{#if attached}
-					<small>Dieser Eintrag hat Unterobjekte oder Verknüpfungen mit Raumverweisen, Fotos oder Verbindungen.</small>
+					<small>{tr.survey.thisEntryHasChildObjects}</small>
 				{:else}
-					<button class="btn out" disabled={session.uploading} onclick={()=>removing=true}>Eintrag löschen …</button>
+					<button class="btn out" disabled={session.uploading} onclick={()=>removing=true}>{tr.survey.deleteEntry}</button>
 				{/if}
 			{/if}
 		</div>
@@ -249,43 +250,45 @@
 {#if editing&&draft}<ItemForm bind:open={editing} initial={draft} {data} {save}/>{/if}
 {#if planning}<Planning bind:open={planning} {session}/>{/if}
 {#if location}
-	<Dialog bind:open={location} title="Neuer Standort">
+	<Dialog bind:open={location} title={tr.survey.newSite}>
 		<form class="survey" onsubmit={addSite} id="survey-site">
-			<label>Standortname<input class="input" required maxlength="180" bind:value={name}/></label>
+			<label>{tr.survey.siteName}<input class="input" required maxlength="180" bind:value={name}/></label>
 		</form>
 		{#snippet actions()}
-			<button class="btn" onclick={()=>location=false}>Abbrechen</button>
-			<button class="btn pri" type="submit" form="survey-site" disabled={!name.trim()}>Anlegen</button>
+			<button class="btn" onclick={()=>location=false}>{tr.common.cancel}</button>
+			<button class="btn pri" type="submit" form="survey-site" disabled={!name.trim()}>{tr.survey.create}</button>
 		{/snippet}
 	</Dialog>
 {/if}
 {#if removing}
-	<Dialog bind:open={removing} title="Eintrag löschen?">
-		«{title(selected)}» aus der Aufnahme entfernen?
+	<Dialog bind:open={removing} title={tr.survey.deleteEntry2}>
+		{tr.survey.removeFromTheAssessment(title(selected))}
 		{#if answerKeys.length || taskKeys.length}
-			<p>Mitgelöscht werden {answerKeys.length} Antworten (auch ausgeblendete) und {taskKeys.length} {taskKeys.length===1?'Pendenz':'Pendenzen'}. Frühere Abschlüsse bleiben erhalten.</p>
+			<p>{tr.survey.thisAlsoDeletesAnswersIncluding(answerKeys.length, taskKeys.length)} {taskKeys.length===1?tr.survey.actionItemLower:tr.survey.actionItemsLower}{tr.survey.earlierCompletionsAreKept}</p>
 		{/if}
 		{#snippet actions()}
-			<button class="btn" onclick={()=>removing=false}>Abbrechen</button>
-			<button class="btn danger" onclick={remove}>Löschen</button>
+			<button class="btn" onclick={()=>removing=false}>{tr.common.cancel}</button>
+			<button class="btn danger" onclick={remove}>{tr.common.delete}</button>
 		{/snippet}
 	</Dialog>
 {/if}
 {#if splitting}
-	<Dialog bind:open={splitting} title="Gruppe aufteilen">
+	<Dialog bind:open={splitting} title={tr.survey.splitGroup}>
 		<form class="survey" id="survey-split" onsubmit={e=>{e.preventDefault();divide();}}>
-			<p>{item.quantity} × {item.name} · Verbindungen und Fotos bleiben bei der bisherigen Gruppe.</p>
-			<label>Abzutrennende Anzahl<input type="number" class="input" required min="1" max={item.quantity-1} bind:value={part}/></label>
+			<p>{tr.survey.connectionsAndPhotosStayWith(item.quantity, item.name)}</p>
+			<label>{tr.survey.quantityToSplitOff}<input type="number" class="input" required min="1" max={item.quantity-1} bind:value={part}/></label>
 		</form>
 		{#snippet actions()}
-			<button class="btn" onclick={()=>splitting=false}>Abbrechen</button>
-			<button class="btn pri" form="survey-split" type="submit">Aufteilen</button>
+			<button class="btn" onclick={()=>splitting=false}>{tr.common.cancel}</button>
+			<button class="btn pri" form="survey-split" type="submit">{tr.survey.split}</button>
 		{/snippet}
 	</Dialog>
 {/if}
 
 <style>
 	.physical { overflow-wrap:anywhere }
+	/* A table scrolls in its frame before it breaks a word. */
+	.physical table { overflow-wrap:break-word }
 	.node { display:flex; align-items:center; border-radius:5px }
 	.node button:last-child { flex:1; padding:7px 4px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-align:left }
 	.node :first-child { width:18px; text-align:center; color:var(--soft) }
