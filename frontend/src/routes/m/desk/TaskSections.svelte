@@ -97,7 +97,7 @@
 <style>
 	.empty {
 		padding: 0 6px 8px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.more {
@@ -129,7 +129,7 @@
 	}
 	.note small,
 	.note :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		white-space: nowrap;
 	}

@@ -8,3 +8,4 @@ test-results
 playwright-report
 # Copied at build time from the npm package (scripts/copy-excalidraw-fonts.mjs)
 /static/excalidraw/
+/static/fonts/

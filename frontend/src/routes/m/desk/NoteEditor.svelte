@@ -5,6 +5,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
+	import { askDiscard } from '#lib/ask.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Menu from '#lib/components/Menu.svelte';
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
@@ -394,19 +395,23 @@
 		if (sketchpad.request && nav.type === 'popstate') return;
 		if (entry && nav.to.url.pathname === `/m/desk/note/${entry.id}`) return;
 		if (status === 'Gespeichert' && !saving) return;
-		if (conflict) {
-			if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) nav.cancel();
-			return;
-		}
 		nav.cancel();
 		const target = nav.to.url;
 		// Back and forward stay a step in the history, so the list there restores its state.
 		const steps = nav.type === 'popstate' ? nav.delta : undefined;
-		void save().then(() => {
-			if (status !== 'Gespeichert') return;
+		const go = () => {
 			if (steps) history.go(steps);
 			else void goto(target);
-		});
+		};
+		if (conflict) {
+			void askDiscard().then((yes) => {
+				if (!yes) return;
+				leaving = true;
+				go();
+			});
+			return;
+		}
+		void save().then(() => status === 'Gespeichert' && go());
 	});
 </script>
 
@@ -431,7 +436,7 @@
 {#if day}
 	<div class="daily-state">
 		{#if failure}<span class="err" role="alert">{failure}</span>{/if}
-		<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+		<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
 		{#if editor && !conflict}{@render sketchMenu()}{/if}
 	</div>
 {:else}
@@ -448,7 +453,7 @@
 		{/snippet}
 		{#snippet tools()}
 			{#if failure}<span class="err" role="alert">{failure}</span>{/if}
-			<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
 			{#if editor && !conflict}{@render sketchMenu()}{/if}
 			{#if entry}
 				<Menu
@@ -547,7 +552,7 @@
 		width: 60px;
 		font-variant-numeric: tabular-nums;
 		font-size: 12px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	/* The daily note shares its column with the projects. */
 	.journal :global(.cm-sketch img) {
@@ -558,25 +563,25 @@
 		margin: 0;
 	}
 	.sep {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.back {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 	}
 	.back:hover {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.state {
-		color: var(--t3);
+		color: var(--soft);
 		white-space: nowrap;
 		margin-right: 4px;
 	}
 	.state.dirty {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.err {
-		color: var(--down);
+		color: var(--critical);
 		margin-right: 8px;
 	}
 	.banner {
@@ -610,13 +615,13 @@
 		border: 0;
 		outline: 0;
 		background: none;
-		font-size: 25px;
-		font-weight: 650;
-		letter-spacing: -0.015em;
-		color: var(--t1);
+		font-size: 18px;
+		font-weight: 600;
+		letter-spacing: var(--tracking-heading);
+		color: var(--ink);
 	}
 	.title::placeholder {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.editor {
 		flex: 1;

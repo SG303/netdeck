@@ -111,8 +111,13 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	await page.getByLabel('Interne Notiz',{exact:true}).fill('PRIVATE');
 	await page.getByText('Übernehmen').click();
 	await expect(page.getByText('PUBLIC')).toHaveCount(2);
-	page.once('dialog', dialog => void dialog.accept());
 	await page.getByText('Abschliessen',{exact:true}).click();
+	const closing = page.getByRole('dialog',{name:'Migration abschliessen?'});
+	await expect(closing).toContainText('Der Stand wird eingefroren.');
+	await closing.getByRole('button',{name:'Abbrechen'}).click();
+	await expect(page.getByText('Wieder öffnen')).toHaveCount(0);
+	await page.getByText('Abschliessen',{exact:true}).click();
+	await closing.getByRole('button',{name:'Abschliessen'}).click();
 	await expect(page.getByText('Wieder öffnen')).toBeVisible();
 	await page.getByLabel('PDF mit technischem Anhang').uncheck();
 	const text = await pdf(page);
@@ -121,8 +126,8 @@ test('plan, confirmed uplinks, ARP, batch review, closure and customer PDF', asy
 	expect(text).not.toContain('Verlauf');
 	await page.reload();
 	await expect(page.getByText('Wieder öffnen')).toBeVisible();
-	page.once('dialog', dialog => void dialog.accept());
 	await page.getByText('Wieder öffnen').click();
+	await page.getByRole('dialog',{name:'Migration wieder öffnen?'}).getByRole('button',{name:'Wieder öffnen'}).click();
 	await page.getByText('MAC-Adressen erfassen', {exact: true}).first().click();
 	await page.getByLabel('MAC-Tabelle Vorher').fill(table);
 	await expect(page.getByRole('checkbox',{name:/Gi3/})).toBeChecked();

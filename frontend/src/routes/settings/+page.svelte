@@ -120,12 +120,11 @@
 </script>
 
 <PageHeader>
-	{#snippet crumbs()}<b>Einstellungen</b>{/snippet}
+	{#snippet crumbs()}<h1>Einstellungen</h1>{/snippet}
 </PageHeader>
 
 <div class="page">
 	<div class="wrap">
-		<h1>Einstellungen</h1>
 		<section class="blk first">
 			<h2>Allgemein</h2>
 			<div class="rows">
@@ -283,14 +282,14 @@
 		font-weight: 500;
 	}
 	.d {
-		color: var(--t2);
+		color: var(--soft);
 		margin-top: 2px;
 	}
 	.val {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.path {
 		font-size: 12px;
@@ -306,13 +305,15 @@
 	.seg button {
 		padding: 2px 10px;
 		border-radius: 4px;
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 		line-height: 20px;
 	}
 	.seg button.on {
-		background: var(--raised);
-		color: var(--t1);
+		background: var(--surface-2);
+		color: var(--ink);
+		box-shadow: inset 0 -3px 0 var(--accent);
+		border-radius: 4px 4px 0 0;
 	}
 	.loc {
 		display: flex;
@@ -325,7 +326,7 @@
 		grid-column: 1 / -1;
 		display: flex;
 		gap: 8px;
-		color: var(--down);
+		color: var(--critical);
 		margin-top: -2px;
 		min-width: 0;
 		overflow-wrap: anywhere;

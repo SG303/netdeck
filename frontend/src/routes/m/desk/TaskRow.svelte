@@ -160,7 +160,7 @@
 		min-width: 0;
 		text-align: left;
 		font-size: 13.5px;
-		color: var(--t1);
+		color: var(--ink);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -173,18 +173,18 @@
 	}
 	button.text:hover {
 		text-decoration: underline;
-		text-decoration-color: var(--t3);
+		text-decoration-color: var(--soft);
 		text-underline-offset: 3px;
 	}
 	.done .text {
-		color: var(--t3);
+		color: var(--soft);
 		text-decoration: line-through;
 	}
 	.badge {
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12px;
 		white-space: nowrap;
 	}
@@ -196,7 +196,7 @@
 		height: 13px;
 	}
 	.where {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		white-space: nowrap;
 		overflow: hidden;
@@ -207,7 +207,7 @@
 		width: 24px;
 		font-size: 16px;
 		line-height: 1;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.star.on {
 		color: var(--warn);
@@ -217,7 +217,7 @@
 	}
 	.dots {
 		flex: none;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.meta {
 		display: contents;
@@ -256,7 +256,7 @@
 		}
 	}
 	/* At the minimum width the date moves down too, so the text stays readable. */
-	@container tasks (max-width: 380px) {
+	@container tasks (max-width: 460px) {
 		.task > * {
 			grid-row: 1 / 4;
 		}

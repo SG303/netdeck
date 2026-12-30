@@ -211,7 +211,7 @@
 		background: var(--field);
 		border: 1px solid var(--line-strong);
 		border-radius: 6px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.search:focus-within {
 		border-color: var(--accent);
@@ -222,14 +222,14 @@
 		border: 0;
 		outline: 0;
 		background: none;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	select.input {
 		max-width: 220px;
 	}
 	.count {
 		margin-left: auto;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.msg {
 		padding: 0 0 16px;
@@ -240,7 +240,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 14px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.sheets {
 		list-style: none;
@@ -279,13 +279,13 @@
 		justify-content: space-between;
 		gap: 12px;
 		margin-top: 2px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		white-space: nowrap;
 	}
 	.customer {
 		overflow: hidden;
 		text-overflow: ellipsis;
-		color: var(--t2);
+		color: var(--soft);
 	}
 </style>

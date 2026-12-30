@@ -1,5 +1,6 @@
 <script lang="ts">
-	import '@fontsource-variable/inter';
+	import '@fontsource-variable/jetbrains-mono';
+	import '../tokens.css';
 	import '../app.css';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -7,6 +8,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { LayoutProps } from './$types';
 	import { api } from '#lib/api.ts';
+	import Ask from '#lib/components/Ask.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Mark from '#lib/components/Mark.svelte';
 	import Offline from '#lib/components/Offline.svelte';
@@ -180,15 +182,16 @@
 		return href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
 	}
 
-	// Keep the saved desktop width when the embedded tool needs a narrow rail.
-	const narrow = new MediaQuery('(max-width: 680px)');
-	const compact = $derived(path.startsWith('/embed/') && narrow.current);
+	// Half a screen: the content needs the space. The saved width stays for wide windows.
+	const narrow = new MediaQuery('(max-width: 820px)');
+	const compact = $derived(narrow.current);
 	const icons = $derived(compact || ui.sidebarIcons);
 	const sidebarWidth = $derived(icons ? SIDEBAR_ICONS : ui.sidebarWidth);
 </script>
 
 <svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} />
 
+<a class="skip" href="#main">Zum Inhalt</a>
 <div
 	class="canvas"
 	class:icons
@@ -272,7 +275,7 @@
 			ondblclick={resetWidth}
 		></div>
 	</aside>
-	<main class="inset">
+	<main class="inset" id="main" tabindex="-1">
 		{#if offline}
 			<Offline seconds={retryIn} onretry={async () => (await checkHealth()) && location.reload()} />
 		{:else}
@@ -286,13 +289,30 @@
 	</main>
 </div>
 <Toast />
+<Ask />
 <NewTask />
 
 <style>
+	.skip {
+		position: absolute;
+		left: 8px;
+		top: -60px;
+		z-index: 30;
+		padding: 8px 12px;
+		border-radius: 6px;
+		background: var(--fill);
+		color: var(--fill-on);
+	}
+	.skip:focus {
+		top: 8px;
+	}
+	.inset:focus {
+		outline: none;
+	}
 	.canvas {
 		height: 100vh;
 		display: grid;
-		background: var(--chrome);
+		background: var(--bg);
 		overflow: hidden;
 	}
 	.canvas.dragging {
@@ -348,7 +368,7 @@
 		gap: 10px;
 		padding: 0 8px;
 		border-radius: 6px;
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 		min-width: 0;
 	}
@@ -356,14 +376,16 @@
 		background: var(--hover);
 	}
 	.it :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.it.on {
-		background: var(--raised);
-		color: var(--t1);
+		background: var(--surface-2);
+		color: var(--ink);
+		box-shadow: inset 3px 0 0 var(--accent);
+		border-radius: 0 6px 6px 0;
 	}
 	.it.on :global(.i) {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.lbl,
 	.sublbl {
@@ -376,25 +398,25 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--down);
+		color: var(--critical);
 		font-weight: 500;
 	}
 	.cnt.ok {
-		color: var(--t3);
+		color: var(--soft);
 		font-weight: 400;
 	}
 	.sub {
 		padding-left: 34px;
 	}
 	.sub.on {
-		background: var(--hover);
-		color: var(--t1);
+		background: var(--surface-2);
+		color: var(--ink);
 	}
 	.foot {
 		margin-top: auto;
 	}
 	.ver {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		padding: 8px 8px 0;
 	}
@@ -463,21 +485,22 @@
 		height: 15px;
 		padding: 0 3px;
 		border-radius: 4px;
-		background: var(--down);
-		color: #fff;
-		font: 600 10px/15px 'Inter Variable', system-ui, sans-serif;
+		background: var(--critical);
+		color: var(--accent-on);
+		font: 600 10px/15px var(--font);
 		text-align: center;
 	}
 	.icons .it.on {
-		background: var(--raised);
-		box-shadow: inset 0 0 0 1px var(--line-strong);
+		background: var(--surface-2);
+		box-shadow: inset 3px 0 0 var(--accent);
+		border-radius: 0 6px 6px 0;
 	}
 	.fly {
 		position: absolute;
 		left: 42px;
 		top: 0;
 		z-index: 10;
-		background: var(--raised);
+		background: var(--surface-2);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
 		padding: 6px;
@@ -491,7 +514,7 @@
 		font-weight: 500;
 	}
 	.ft span {
-		color: var(--t3);
+		color: var(--soft);
 		font-weight: 400;
 	}
 	.fi {
@@ -502,20 +525,20 @@
 		height: 28px;
 		padding: 0 8px;
 		border-radius: 5px;
-		color: var(--t2);
+		color: var(--soft);
 		white-space: nowrap;
 	}
 	a.fi:hover,
 	.fi.on {
 		background: var(--hover);
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.fi b {
 		font-weight: 500;
-		color: var(--down);
+		color: var(--critical);
 	}
 	.fi b.ok {
-		color: var(--t3);
+		color: var(--soft);
 		font-weight: 400;
 	}
 </style>

@@ -28,10 +28,10 @@
 	<svg viewBox="0 0 268 84" role="img" aria-label={label}>
 		<defs>
 			<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-				<rect width="1.5" height="4" fill="var(--t3)" />
+				<rect width="1.5" height="4" fill="var(--soft)" />
 			</pattern>
 		</defs>
-		<line x1="0" x2="268" y1={geo.top} y2={geo.top} stroke="var(--t3)" stroke-dasharray="2 3" stroke-width="1" />
+		<line x1="0" x2="268" y1={geo.top} y2={geo.top} stroke="var(--soft)" stroke-dasharray="2 3" stroke-width="1" />
 		<line x1="0" x2="268" y1={geo.bottom} y2={geo.bottom} stroke="var(--line-strong)" stroke-width="1" />
 		<path d={geo.area} fill="var(--accent)" opacity=".12" />
 		<path d={geo.line} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" />
@@ -39,7 +39,7 @@
 			<rect x={gap.x} y={geo.top} width={gap.width} height={geo.bottom - geo.top} fill="url(#hatch)" opacity=".7" />
 		{/each}
 		<circle cx={geo.last.x} cy={geo.last.y} r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" />
-		<text x="2" y={geo.top - 4} font-size="10.5" fill="var(--t3)">{total} vorher erreichbar</text>
+		<text x="2" y={geo.top - 4} font-size="10.5" fill="var(--soft)">{total} vorher erreichbar</text>
 	</svg>
 	<div class="ax">
 		<span>{clock(start)}</span><span>{clock(midpoint(start, end))}</span>
@@ -63,7 +63,7 @@
 		min-height: 30px;
 	}
 	.k {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.v {
 		font-weight: 500;
@@ -77,12 +77,12 @@
 	.ax {
 		display: flex;
 		justify-content: space-between;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 11px;
 		margin-top: 4px;
 	}
 	.cap {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		margin-top: 8px;
 		line-height: 1.45;

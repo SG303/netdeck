@@ -2,9 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import { api, download } from '#lib/api.ts';
+	import { ask } from '#lib/ask.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import ReportBrand from '#lib/components/ReportBrand.svelte';
-	import { dayTime } from '#lib/format.ts';
+	import { dayTime, plural } from '#lib/format.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { base, emptyPlan, errorText, formats, latest, states, type Brand, type Capture,
 		type Device, type Plan, type Report, type Saved } from './model';
@@ -184,10 +185,21 @@
 		void save({ ...plan, switches });
 	}
 
-	function remove(index: number) {
-		if (confirm(`${plan.switches[index].name} entfernen?`)) {
+	async function remove(index: number) {
+		const { name } = plan.switches[index];
+		if (await ask({ title: 'Switch entfernen?', text: `${name} hat noch keine Erfassungen.`, action: 'Entfernen', danger: true })) {
 			void save({ ...plan, switches: plan.switches.filter((_, i) => i !== index) });
 		}
+	}
+
+	async function reopen() {
+		const text = 'Der eingefrorene Stand wird verworfen und neu ausgewertet.';
+		if (await ask({ title: 'Migration wieder öffnen?', text, action: 'Wieder öffnen' })) void save(plan, 'reopen');
+	}
+
+	async function close() {
+		const text = `${plural(report?.unresolved ?? 0, 'ungeklärter Eintrag', 'ungeklärte Einträge')}, ${plural(report?.warnings.length ?? 0, 'Hinweis', 'Hinweise')}. Der Stand wird eingefroren.`;
+		if (await ask({ title: 'Migration abschliessen?', text, action: 'Abschliessen' })) void save(plan, 'close');
 	}
 
 	function toggleStage(stage: string) {
@@ -258,14 +270,10 @@
 				<div class="toolbar">
 					<span class="ss {closed ? 'done' : status === 'active' ? 'run' : 'prep'}"></span>{states[status]}
 					{#if closed}
-						<button class="btn out" disabled={busy} onclick={() => {
-							if (confirm('Migration wieder öffnen und erneut auswerten?')) void save(plan,'reopen');
-						}}>Wieder öffnen</button>
+						<button class="btn out" disabled={busy} onclick={() => void reopen()}>Wieder öffnen</button>
 					{:else}
 						<button class="btn out" onclick={edit}>Projekt und Zuordnungen</button>
-						<button class="btn" disabled={busy || !report?.rows.length} onclick={() => {
-							if (confirm(`Migration abschliessen? ${report?.unresolved} ungeklärte Einträge, ${report?.warnings.length} Hinweise. Der Stand wird eingefroren.`)) void save(plan,'close');
-						}}>Abschliessen</button>
+						<button class="btn out" disabled={busy || !report?.rows.length} onclick={() => void close()}>Abschliessen</button>
 					{/if}
 				</div>
 			</div>
@@ -312,7 +320,7 @@
 				{/if}
 				{#if plan.switches.length}
 					<div class="scroller">
-						<table>
+						<table class="fit">
 							<thead><tr><th>Switch</th><th>Seite</th>{#if showStages}<th>Etappe</th>{/if}<th>Erfassungen</th><th>Letzte Erfassung</th><th></th></tr></thead>
 							<tbody>
 								{#each plan.switches as sw,i (i)}
@@ -468,10 +476,10 @@
 <style>
 	.short { width: 85px; }
 	form { margin-top: 14px; }
-	.actions .link + .link { margin-left: 12px; }
-	.gone { color: var(--t2); }
+	.actions .link { text-align: right; margin-left: 12px; }
+	.gone { color: var(--soft); }
 	.gone b { text-decoration: line-through; }
 	.captures { list-style: none; padding: 0; margin: 12px 0 0; }
 	.captures li { padding: 10px 0; border-top: 1px solid var(--line); }
-	.raw { max-height: 260px; overflow: auto; margin: 8px 0 0; padding: 8px 10px; background: var(--raised); font: 12px/1.6 monospace; white-space: pre; }
+	.raw { max-height: 260px; overflow: auto; margin: 8px 0 0; padding: 8px 10px; background: var(--surface-2); font: 12px/1.6 var(--font); white-space: pre; }
 </style>

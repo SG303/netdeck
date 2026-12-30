@@ -116,12 +116,12 @@
  aside h2:first-child{margin-top:0}
  label{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}
  aside .btn{width:100%;justify-content:center;margin:9px 0 4px}
- summary{cursor:pointer;color:var(--t2);padding:10px 0}
+ summary{cursor:pointer;color:var(--soft);padding:10px 0}
  .preview{flex:1;min-width:0;background:var(--surface);overflow:auto;padding:24px}
- .survey-paper{max-width:1040px;margin:0 auto;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:32px;overflow-wrap:anywhere}
+ .survey-paper{max-width:1040px;margin:0 auto;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:32px;overflow-wrap:anywhere}
  header{padding-bottom:18px;border-bottom:2px solid var(--accent)}
  header img{float:right;max-height:54px;max-width:160px}
- .survey-paper h1{font-size:23px;margin:4px 0}
+ .survey-paper h1{font-size:18px;margin:4px 0}
  .survey-paper h2{font-size:15px;margin:0;text-transform:none;letter-spacing:normal;font-weight:600;color:inherit}
  section{margin-top:22px}
  .survey-line{margin-bottom:8px}
@@ -144,6 +144,9 @@
   :global(html:has(.survey-paper)),:global(body:has(.survey-paper)),:global(.canvas:has(.survey-paper)),:global(.inset:has(.survey-paper)),.report-layout,.preview,.survey-paper{display:block!important;overflow:visible!important;max-width:none;height:auto;margin:0;padding:0;border:0;background:white!important;color:#182b44!important;color-scheme:light}
   :global(body:has(.survey-paper) *:not(:has(.survey-paper),.survey-paper,.survey-paper *)),.survey-paper button{display:none!important}
   .survey-paper{font:10pt/1.4 Arial,sans-serif}
+  .survey-paper h1{font-size:23px;line-height:inherit;letter-spacing:-.01em}
+  .survey-paper h2{line-height:inherit}
+  header{border-bottom-color:#4166e0}
   .survey-paper table :is(th,td){color:#182b44;border-bottom:1px solid #cad3df;font-size:9pt;padding:1.6mm}
   .survey-paper table th{background:#edf2f7;print-color-adjust:exact}
   .survey-line,h2{break-after:avoid}

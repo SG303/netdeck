@@ -850,7 +850,7 @@
 		gap: 6px 10px;
 	}
 	.count {
-		color: var(--t3);
+		color: var(--soft);
 		white-space: nowrap;
 	}
 	.filters {
@@ -880,12 +880,12 @@
 		height: 24px;
 		padding: 0 6px;
 		border-radius: 6px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.only:hover {
 		background: var(--hover);
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.only :global(.i) {
 		width: 13px;
@@ -904,7 +904,7 @@
 		}
 	}
 	.shown {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 		margin-top: 10px;
 	}
@@ -922,7 +922,7 @@
 		gap: 8px;
 		width: 100%;
 		padding: 12px 6px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12.5px;
 		text-align: left;
 	}
@@ -953,12 +953,12 @@
 	}
 	.ghead.member {
 		padding-top: 14px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.tag {
 		font-size: 11px;
 		font-weight: 600;
-		color: var(--t2);
+		color: var(--soft);
 		border: 1px solid var(--line-strong);
 		border-radius: 4px;
 		padding: 1px 5px;
@@ -976,7 +976,7 @@
 		align-items: center;
 		gap: 8px;
 		padding: 12px 6px 6px;
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 600;
 		font-size: 12.5px;
 	}
@@ -992,10 +992,10 @@
 		gap: 8px;
 		width: 100%;
 		padding: 8px 6px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.plus:hover {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.add {
 		display: flex;
@@ -1005,7 +1005,7 @@
 		margin: 4px 0;
 		border: 1px solid var(--accent);
 		border-radius: 6px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.add input {
 		flex: 1;
@@ -1014,7 +1014,7 @@
 		outline: 0;
 		background: none;
 		font-size: 13.5px;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.add .hint {
 		white-space: nowrap;
@@ -1034,7 +1034,7 @@
 		min-height: 36px;
 	}
 	.compact .phead a {
-		color: var(--t1);
+		color: var(--ink);
 		font-weight: 600;
 	}
 	.compact .phead a,
@@ -1067,11 +1067,11 @@
 		display: grid;
 		grid-template-columns: 1fr auto;
 		gap: 4px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.num {
-		color: var(--t1);
+		color: var(--ink);
 		font-weight: 500;
 	}
 	.track {
@@ -1087,10 +1087,10 @@
 		background: var(--accent);
 	}
 	.fill.full {
-		background: var(--up);
+		background: var(--good);
 	}
 	.empty {
-		color: var(--t2);
+		color: var(--soft);
 		padding: 28px 6px;
 	}
 	.panel {
@@ -1127,16 +1127,16 @@
 		gap: 10px;
 		padding: 6px 8px;
 		border-radius: 6px;
-		color: var(--t2);
+		color: var(--soft);
 		text-align: left;
 	}
 	.sel button:hover {
 		background: var(--hover);
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.sel button.on {
-		background: var(--raised);
-		color: var(--t1);
+		background: var(--surface-2);
+		color: var(--ink);
 		font-weight: 600;
 		box-shadow: inset 2px 0 0 var(--accent);
 	}
@@ -1151,7 +1151,7 @@
 		white-space: nowrap;
 	}
 	.n {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.cust {
@@ -1166,7 +1166,7 @@
 	.keys {
 		padding: 10px 18px;
 		border-top: 1px solid var(--line);
-		color: var(--t3);
+		color: var(--soft);
 		display: flex;
 		align-items: center;
 		gap: 6px;

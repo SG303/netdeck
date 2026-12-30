@@ -200,7 +200,7 @@
 	}
 	label,
 	.lbl {
-		color: var(--t2);
+		color: var(--soft);
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
@@ -209,7 +209,7 @@
 		width: 100%;
 	}
 	.open {
-		color: var(--t3);
+		color: var(--soft);
 		display: inline-flex;
 	}
 	.open:hover {
@@ -237,7 +237,7 @@
 		padding: 7px 6px;
 		margin: 0 -6px;
 		border-radius: 6px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.member:hover {
 		background: var(--hover);
@@ -248,7 +248,7 @@
 	}
 	.name {
 		grid-area: name;
-		color: var(--t1);
+		color: var(--ink);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -267,11 +267,11 @@
 		margin-top: 22px;
 		padding-top: 16px;
 		border-top: 1px solid var(--line);
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.dates dd {
 		text-align: right;
-		color: var(--t2);
+		color: var(--soft);
 	}
 </style>

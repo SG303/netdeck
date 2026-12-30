@@ -81,23 +81,19 @@ Desk module (issue #25): approved mockups in [`desk/`](desk/README.md).
 - Closed session: same layout, a notice that the values are frozen, no
   "Ziele hinzufügen".
 
-## Design tokens (dark / light)
+## Look
 
-| Token | Dark | Light | Use |
-| --- | --- | --- | --- |
-| chrome | `#101113` | `#f4f5f7` | app background, sidebar |
-| surface | `#17181b` | `#ffffff` | inset content surface |
-| raised | `#1d1e22` | `#f7f8f9` | group headers, active items |
-| line | `rgba(255,255,255,.075)` | `rgba(15,20,30,.08)` | hairlines |
-| text 1/2/3 | `#e8e9ec` / `#9c9ea7` / `#6f727b` | `#1a1c21` / `#5d616b` / `#8a8e97` | primary, secondary, tertiary text |
-| up | `#4cb782` | `#1f8a55` | reachable |
-| down | `#ef5f5a` | `#d1403a` | missing, errors |
-| warn | `#e0a643` | `#b45f06` | preparation, duplicates |
-| accent | `#6c8cf5` | `#4166e0` | primary button, links, chart |
+Since 0.19.0 netdeck uses the shared look of my apps in its tool shape
+(`sgstack/baseline/app-standard.md`). The mockups show the look before that; layout and
+wording still hold. The values are in `frontend/src/tokens.css`.
 
-- Type: Inter (bundled), 13 px base, tabular numbers; 22 px page titles.
-- Radii: 6 px controls, 8 px the inset surface. Icons: Lucide (bundled), 16 px,
-  1.6 stroke.
+- Type: JetBrains Mono (bundled), 13 px base, no ligatures. Page titles are small.
+- Warm graphite surfaces. Blue is only a signal: selection, progress, focus, charts.
+  The main button is near-black on light and near-white on dark.
+- A 3 px bar means "selected": under tabs, left in the sidebar. Deleting is red text with
+  an outline.
+- Radii: 6 px controls, 8 px the inset surface. Icons: Lucide shapes (bundled), 16 px,
+  1.75 stroke.
 - Theme follows Windows by default; Einstellungen offers System / Hell /
   Dunkel.
 

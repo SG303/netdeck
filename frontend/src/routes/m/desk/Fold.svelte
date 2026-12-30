@@ -72,7 +72,7 @@
 	.heading :global(.i),
 	.n,
 	.hint {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		font-weight: 400;
 	}

@@ -159,6 +159,8 @@ test('opening and closing never writes; an edit changes only its character', asy
 
 	await page.goto(`/m/desk/note/${entry.id}`);
 	await line(page, 'Termin mit').click();
+	// The line wraps on the screen: once to the end of that part, once to the real end.
+	await page.keyboard.press('End');
 	await page.keyboard.press('End');
 	await page.keyboard.type('!');
 	await saved(page);

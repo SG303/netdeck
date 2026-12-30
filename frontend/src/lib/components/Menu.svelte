@@ -80,7 +80,7 @@
 		top: 32px;
 		z-index: 20;
 		min-width: 190px;
-		background: var(--raised);
+		background: var(--surface);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
 		padding: 4px;
@@ -95,7 +95,7 @@
 		height: 30px;
 		padding: 0 8px;
 		border-radius: 5px;
-		color: var(--t1);
+		color: var(--ink);
 		text-align: left;
 		white-space: nowrap;
 	}
@@ -103,7 +103,7 @@
 		background: var(--hover);
 	}
 	.pop button :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.pop [aria-checked='false'] :global(.i) {
 		visibility: hidden;
@@ -112,9 +112,9 @@
 		color: var(--accent);
 	}
 	.pop .danger {
-		color: var(--down);
+		color: var(--critical);
 	}
 	.pop .danger :global(.i) {
-		color: var(--down);
+		color: var(--critical);
 	}
 </style>

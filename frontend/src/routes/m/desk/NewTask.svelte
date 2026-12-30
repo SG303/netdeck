@@ -89,7 +89,7 @@
 		gap: 6px;
 	}
 	label {
-		color: var(--t2);
+		color: var(--soft);
 		margin-top: 6px;
 	}
 	.form .input {
@@ -100,10 +100,10 @@
 		margin-top: 10px;
 	}
 	.err {
-		color: var(--down);
+		color: var(--critical);
 	}
 	.kbd.on {
-		color: var(--on-accent);
-		border-color: color-mix(in srgb, var(--on-accent) 40%, transparent);
+		color: var(--accent-on);
+		border-color: color-mix(in srgb, var(--accent-on) 40%, transparent);
 	}
 </style>

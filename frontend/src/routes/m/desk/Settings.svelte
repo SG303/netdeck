@@ -101,7 +101,7 @@
 		font-weight: 500;
 	}
 	.d {
-		color: var(--t2);
+		color: var(--soft);
 		margin-top: 2px;
 	}
 	.types {
@@ -128,10 +128,10 @@
 		display: inline-flex;
 		padding: 4px;
 		border-radius: 4px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.chip button:hover {
-		color: var(--t1);
+		color: var(--ink);
 		background: var(--hover);
 	}
 	.chip :global(.i) {

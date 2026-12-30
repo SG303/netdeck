@@ -103,7 +103,7 @@
 		height: 44px;
 		padding: 0 20px;
 		border-bottom: 1px solid var(--line);
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.search input {
 		flex: 1;
@@ -111,7 +111,7 @@
 		border: 0;
 		outline: 0;
 		background: none;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.results {
 		flex: 1;
@@ -134,7 +134,7 @@
 		flex-direction: column;
 		width: 100%;
 		text-align: left;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	button:hover :global(.thumb) {
 		outline: 2px solid var(--accent);
@@ -151,7 +151,7 @@
 		justify-content: space-between;
 		gap: 10px;
 		font-size: 12px;
-		color: var(--t3);
+		color: var(--soft);
 		white-space: nowrap;
 	}
 	.meta span {

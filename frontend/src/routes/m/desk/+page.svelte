@@ -220,18 +220,18 @@
 	.grip:focus-visible { outline: none; }
 	.column { display: flex; flex-direction: column; min-width: 0; overflow: auto; padding: 4px 32px 20px; }
 	.views { display: flex; gap: 4px; }
-	.n { color: var(--t3); font-size: 12px; font-weight: 400; }
-	.rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--chrome) 30%, var(--surface)); }
+	.n { color: var(--soft); font-size: 12px; font-weight: 400; }
+	.rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--bg) 30%, var(--surface)); }
 	.daily { flex: 1; min-height: 310px; display: flex; flex-direction: column; }
 	.closed { display: none; }
 	.date, .row, .heading, .bar, small { display: flex; align-items: center; gap: 10px; }
 	.date { margin-top: 5px; gap: 5px; flex-wrap: wrap; }
-	h1 { margin-right: auto; font-size: 22px; letter-spacing: -.025em; }
-	h1 span { font-weight: 400; color: var(--t3); }
-	.date .sq { font-size: 21px; }
+	h1 { margin-right: auto; font-size: 15px; }
+	h1 span { font-weight: 400; color: var(--soft); }
+	.date .sq { font-size: 17px; }
 	section { border-top: 1px solid var(--line); padding-bottom: 14px; }
 	.heading { min-height: 48px; font-weight: 600; font-size: 14px; gap: 8px; }
-	.heading :global(.i), .heading span, small, p { color: var(--t2); font-size: 12px; font-weight: 400; }
+	.heading :global(.i), .heading span, small, p { color: var(--soft); font-size: 12px; font-weight: 400; }
 	.bar { justify-content: space-between; }
 	p { margin: 0 0 8px; }
 	.row { min-height: 34px; padding: 5px 0; }
@@ -241,7 +241,7 @@
 	.project { display: block; padding-bottom: 10px; }
 	.related { display: inline-block; margin: -4px 0 10px; color: var(--warn); font-size: 12px; }
 	.related:hover { text-decoration: underline; }
-	.project b { font-weight: 550; }
+	.project b { font-weight: 500; }
 	.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
 	.phases small { justify-content: space-between; }
 	progress { width: 100%; height: 6px; accent-color: var(--accent); }

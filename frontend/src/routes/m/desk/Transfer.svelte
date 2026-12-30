@@ -204,13 +204,13 @@
 	.picker span:last-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 	.picker:focus-within .btn { outline: 2px solid var(--accent); }
-	h4 { color: var(--t1); margin: 14px 0 4px; }
+	h4 { color: var(--ink); margin: 14px 0 4px; }
 	.help, dl { border-top: 1px solid var(--line); }
 	.help p, dl { margin-bottom: 10px; }
 	.issues { max-height: 28vh; overflow: auto; overflow-wrap: anywhere; }
 	.issues p, .error { margin-top: 6px; }
-	.error { color: var(--down); }
+	.error { color: var(--critical); }
 	dl { display: grid; grid-template-columns: 1fr auto; padding-top: 10px; gap: 4px; }
-	dd { text-align: right; font-weight: 550; color: var(--t1); }
+	dd { text-align: right; font-weight: 550; color: var(--ink); }
 	textarea { margin-top: 8px; width: 100%; height: 100px; }
 </style>

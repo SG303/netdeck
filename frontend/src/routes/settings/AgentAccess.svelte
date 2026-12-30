@@ -132,7 +132,7 @@
 		font-weight: 500;
 	}
 	.d {
-		color: var(--t2);
+		color: var(--soft);
 		margin-top: 2px;
 		max-width: 66ch;
 	}
@@ -140,13 +140,13 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.key {
 		grid-column: 1 / -1;
 		justify-content: space-between;
 		gap: 12px;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	code {
 		font-size: 12px;

@@ -40,7 +40,7 @@ offline, listens on localhost only and keeps customer data on the laptop.
 - **Bandwidth calculator**: the existing
   [network-bandwidth-calculator](https://github.com/SG303/network-bandwidth-calculator),
   embedded from a pinned commit. It uses German labels and the selected
-  theme. On narrow screens the sidebar temporarily switches to icons.
+  theme. In narrow windows (up to 820 px) the sidebar switches to icons.
   Opening the calculator in a separate window uses the English interface.
 - **MAC comparison** for switch replacements. Compare pasted tables on the spot
   or keep a staged migration with reviewed findings and Excel and PDF reports.

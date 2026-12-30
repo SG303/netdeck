@@ -38,7 +38,7 @@
 <style>
 	.mod {
 		font-weight: 600;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.tabs {
 		display: flex;
@@ -50,15 +50,15 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 0 8px;
-		color: var(--t2);
+		color: var(--soft);
 		box-shadow: inset 0 -2px 0 transparent;
 	}
 	.tabs a.on {
-		color: var(--t1);
-		box-shadow: inset 0 -2px 0 var(--accent);
+		color: var(--ink);
+		box-shadow: inset 0 -3px 0 var(--accent);
 	}
 	.tabs a:hover {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	/* The width depends on the sidebar too, so measure the header, not the window.
 	   The navigation keeps its place; first the shortcuts go, then the button texts. */
@@ -69,13 +69,13 @@
 		position: relative;
 		z-index: 5;
 	}
-	@container desk-header (max-width: 760px) {
+	@container desk-header (max-width: 880px) {
 		.kbd,
 		.trail .lbl {
 			display: none;
 		}
 	}
-	@container desk-header (max-width: 600px) {
+	@container desk-header (max-width: 780px) {
 		.lbl {
 			display: none;
 		}
@@ -83,4 +83,5 @@
 			margin-left: 4px;
 		}
 	}
+	@container desk-header (max-width: 500px) { .mod { display: none; } .tabs { margin-left: -6px; gap: 0; } .tabs a { padding: 0 6px; height: 34px; } }
 </style>

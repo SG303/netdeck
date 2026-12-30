@@ -236,8 +236,10 @@ test('a clean tab follows, unsaved changes are kept as a copy', async ({ page, c
 	);
 	await draw(page, -160, -120);
 	await expect(page.getByText('netdeck antwortet nicht.')).toBeVisible();
-	page.once('dialog', (dialog) => void dialog.dismiss());
 	await page.getByRole('link', { name: 'Start', exact: true }).click();
+	const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+	await question.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(question).toHaveCount(0);
 	await expect(page).toHaveURL(new RegExp(sketch.id));
 	await draw(other, 160, 120);
 	await expect(page.getByRole('button', { name: 'Meine als Kopie speichern' })).toBeVisible();

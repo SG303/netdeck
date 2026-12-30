@@ -142,13 +142,13 @@
 	section { min-width: 0; display: grid; gap: 10px; align-content: start; }
 	.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 	strong { font-size: 15px; font-weight: 550; }
-	textarea.input { width: 100%; height: 76px; resize: vertical; font: 12px/1.6 monospace; padding: 10px; }
+	textarea.input { width: 100%; height: 76px; resize: vertical; font: 12px/1.6 var(--font); padding: 10px; }
 	.large { padding: 18px; border: 1px solid var(--line-strong); border-radius: 6px; }
 	textarea.paste { height: clamp(150px,23vh,260px); white-space: pre; }
 	select { max-width: 100%; font-size: 12px; }
 	input[type=number] { width: 60px; }
 	label { display: block; margin: 6px 0; }
 	.info { border-top: 1px solid var(--line); padding-top: 10px; }
-	.scroll { overflow: auto; max-height: 170px; white-space: pre-wrap; background: var(--raised); margin-top: 6px; padding: 6px 10px; font: 12px/1.6 monospace; }
-	small { display: block; color: var(--t2); }
+	.scroll { overflow: auto; max-height: 170px; white-space: pre-wrap; background: var(--surface-2); margin-top: 6px; padding: 6px 10px; font: 12px/1.6 var(--font); }
+	small { display: block; color: var(--soft); }
 </style>

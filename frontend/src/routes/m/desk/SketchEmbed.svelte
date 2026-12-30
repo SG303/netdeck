@@ -134,13 +134,13 @@
 		padding: 6px 12px;
 		font-size: 12.5px;
 		line-height: 1.4;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	img + .name {
 		border-top: 1px solid var(--line);
 	}
 	.sketch:hover .name {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.note {
 		display: inline-flex;
@@ -151,9 +151,9 @@
 		border-radius: 8px;
 		font-size: 13px;
 		text-indent: 0;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.note span {
-		color: var(--t3);
+		color: var(--soft);
 	}
 </style>
