@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale, tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { onDestroy } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';

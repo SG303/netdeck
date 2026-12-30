@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { api } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import { errorText, type Plan, type Report, type Review, type Row } from './model';

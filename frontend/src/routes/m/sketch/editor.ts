@@ -1,5 +1,5 @@
 // The only file that knows Excalidraw and React. Load it through load.ts.
-import { tr } from '#lib/i18n/index.svelte.ts';
+import { language, tr } from '#lib/i18n/index.svelte.ts';
 import '@excalidraw/excalidraw/index.css';
 import {
 	CaptureUpdateAction,
@@ -246,7 +246,7 @@ export async function mount(target: HTMLElement, options: Options): Promise<Edit
 					name,
 					// Unset when unlocked, so the view mode of Excalidraw stays the user's own.
 					viewModeEnabled: locked || undefined,
-					langCode: 'de-DE',
+					langCode: language() === 'de' ? 'de-DE' : 'en',
 					autoFocus: true,
 					// Tool keys also work after a click into the header or a panel. Input fields keep theirs.
 					handleKeyboardGlobally: true,

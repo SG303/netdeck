@@ -1,5 +1,5 @@
-// Texts that the German translation of Excalidraw 0.18.1 does not have. The build puts them
-// in place of the English fallback: [key, English, German].
+// Texts that the German translation of Excalidraw 0.18.1 does not have. The build adds them
+// to the English fallback: [key, English, German].
 export const GERMAN: [string, string, string][] = [
 	['changeStroke', 'Change stroke color', 'Strichfarbe ändern'],
 	['changeBackground', 'Change background color', 'Hintergrundfarbe ändern'],

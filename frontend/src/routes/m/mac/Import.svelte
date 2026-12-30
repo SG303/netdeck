@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { base, formats, errorText, type Capture, type Preview } from './model';

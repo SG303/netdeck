@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { api, ApiError } from '../api';
 	import type { ParsePreview } from '../types';
 	import Icon from './Icon.svelte';

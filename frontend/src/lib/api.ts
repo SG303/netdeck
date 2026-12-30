@@ -2,7 +2,7 @@
 // JSON, which the server requires (together with the Origin header the browser
 // adds) as protection against cross-site requests.
 import { tr } from '#lib/i18n/index.svelte.ts';
-import { serverText } from '#lib/i18n/server.ts';
+import { serverText } from '#lib/i18n/messages.ts';
 
 export class ApiError extends Error {
 	constructor(

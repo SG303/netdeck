@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import PageHeader from '#lib/components/PageHeader.svelte';

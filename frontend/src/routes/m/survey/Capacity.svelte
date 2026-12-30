@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { locale, tr } from '#lib/i18n/index.svelte.ts';
-	import { serverText } from '#lib/i18n/server.ts';
+	import { serverText } from '#lib/i18n/messages.ts';
 	import type { Session } from './session.svelte';
 	import type { Metric, Rack } from './model';
 	let { session, id, rack }: { session: Session; id: string; rack: Rack } = $props();
