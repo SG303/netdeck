@@ -261,7 +261,7 @@
   {"code": "review.unconfirmed", "de": "Bestätigung ausstehend", "en": "Confirmation pending"},
   {"code": "review.documents", "de": "Fehlende Dokumente", "en": "Missing documents"},
   {"code": "review.clarify", "de": "Abklärungen", "en": "To be clarified"},
-  {"code": "review.required", "de": "Fehlende Pflichtantworten", "en": "Missing required answers"},
+  {"code": "review.required", "de": "Fehlende Pflichtantworten", "en": "Missing mandatory answers"},
   {"code": "review.planning", "de": "Fehlende Planungsgrundlagen", "en": "Missing planning basis"},
   {"code": "review.later", "de": "Zurückgestellt", "en": "Postponed"},
   {"code": "review.conflicts", "de": "Offene Konflikte", "en": "Open conflicts"},
