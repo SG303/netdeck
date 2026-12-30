@@ -58,7 +58,7 @@
 
 <style>
 	.brand { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 12px; margin: 12px 0; }
-	label { display: grid; min-width: 0; gap: 4px; color: var(--t2); }
+	label { display: grid; min-width: 0; gap: 4px; color: var(--soft); }
 	input { max-width: 100%; }
 	img { max-width: 140px; max-height: 60px; }
 </style>

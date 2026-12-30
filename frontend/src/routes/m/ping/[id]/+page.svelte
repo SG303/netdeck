@@ -253,7 +253,7 @@
 		{ label: 'Löschen…', icon: 'trash', danger: true, action: () => (confirmDelete = true) }
 	]);
 
-	const COLS = '8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 140px 100px';
+	const COLS = '8px minmax(0,1.4fr) 130px 70px minmax(0,0.8fr) 168px 96px';
 	const PREP_COLS = '8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 170px';
 </script>
 
@@ -263,10 +263,10 @@
 
 {#snippet nameCell(t: Target)}
 	<span class="n" title={t.name || t.address}>{t.name || t.address}{#if t.is_new}<span class="tag">neu</span>{/if}</span>
-	<span class="s" title={t.address}>{t.address}</span>
+	<span class="s" title={[t.address, t.method, t.runtime?.resolve_error || t.resolved_ip].filter(Boolean).join('  ')}>{t.address}</span>
 	<span class="q">{t.method}</span>
 	<span class="q" title={t.runtime?.resolve_error || t.resolved_ip || ''}>
-		{#if t.runtime?.resolve_error}<span class="down">{t.runtime.resolve_error}</span>{:else if t.resolved_ip}{t.resolved_ip}{/if}
+		{#if t.runtime?.resolve_error}<span class="down">{t.runtime.resolve_error}</span>{:else if t.resolved_ip !== t.address}{t.resolved_ip}{/if}
 	</span>
 {/snippet}
 
@@ -415,7 +415,8 @@
 		{/if}
 	</div>
 	<div class="body" class:noprops={!ui.detailsOpen}>
-		<div class="list">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrolls, so the keyboard has to reach it) -->
+		<div class="list" role="region" aria-label="Liste" tabindex="0">
 			{#if prep}
 				{@render groupHeader('prep_down', 'off', 'Antworten nicht', group('prep_down').length, 'werden als «schon vorher nicht erreichbar» festgehalten')}
 				{#if !collapsed.prep_down}{@render limited('prep_down', group('prep_down'), prepRow)}{/if}
@@ -454,12 +455,12 @@
 				{@render groupHeader('before', 'off', 'Schon vorher nicht erreichbar', before.length)}
 				{#if !collapsed.before}{@render limited('before', before, beforeRow)}{/if}
 			{:else if tab === 'targets'}
-				<div class="row head" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
+				<div class="row head full" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
 					<span></span><span>Name</span><span>Adresse</span><span>Methode</span><span>Aufgelöst</span>
 					<span>Ausgangslage</span><span>Aktuell</span><span class="tr">Ausfall total</span>
 				</div>
 				{#each targets as t (t.id)}
-					<div class="row" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
+					<div class="row full" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
 						<span class="p" class:up={t.state === 'up'} class:down={t.state === 'down' && t.baseline_state === 'up'} class:off={t.state === 'down' && t.baseline_state !== 'up'} class:unk={t.state === 'pending'}></span>
 						{@render nameCell(t)}
 						<span class="s">{t.baseline_state ? { up: 'erreichbar', down: 'nicht erreichbar', pending: '' }[t.baseline_state] : 'folgt'}</span>
@@ -475,7 +476,7 @@
 						</div>
 					{:else}
 						{@const t = e.target_id ? targetsById.get(e.target_id) : undefined}
-						<div class="row" style:grid-template-columns="8px 110px minmax(0,1.4fr) 130px minmax(0,1fr)">
+						<div class="row ev" style:grid-template-columns="8px 110px minmax(0,1.4fr) 130px minmax(0,1fr)">
 							<span class="p" class:up={e.new_state === 'up'} class:down={e.new_state === 'down'} class:info={e.kind !== 'state'}></span>
 							<span class="q">{dayTime(e.ts).replace(/^heute /, '')}</span>
 							<span class="n">{t ? t.name || t.address : ''}</span>
@@ -618,7 +619,7 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--t2);
+		color: var(--soft);
 		white-space: nowrap;
 	}
 	.rounds i {
@@ -637,13 +638,13 @@
 		gap: 10px;
 		padding: 10px 20px;
 		border-bottom: 1px solid var(--line);
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.frozen :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.tbar .lead {
-		color: var(--t2);
+		color: var(--soft);
 		padding-left: 6px;
 	}
 	.search {
@@ -666,7 +667,7 @@
 	.row.head {
 		height: 30px;
 		min-height: 30px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		position: sticky;
 		top: 0;
@@ -674,11 +675,11 @@
 		z-index: 1;
 	}
 	.row.dim .n {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.none {
 		padding: 10px 20px 10px 40px;
-		color: var(--t2);
+		color: var(--soft);
 		border-bottom: 1px solid var(--line);
 	}
 	.props {
@@ -697,7 +698,7 @@
 		gap: 8px;
 	}
 	.k {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.v {
 		display: flex;
@@ -707,7 +708,7 @@
 		min-width: 0;
 	}
 	.v.dim {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 400;
 	}
 	.toggle {
@@ -730,5 +731,67 @@
 	}
 	.empty a {
 		color: var(--accent);
+	}
+	/* Two lines per device when the list is narrow: half a screen, or the details are open. */
+	.list {
+		container: list / inline-size;
+	}
+	/* A laptop with open details: the name comes first, the resolved address goes. */
+	@container list (min-width: 661px) and (max-width: 880px) {
+		.row:not(.ev) {
+			grid-template-columns: 8px minmax(0, 1fr) 118px 62px 160px 88px !important;
+			gap: 12px;
+		}
+		.row.full {
+			grid-template-columns: 8px minmax(0, 1fr) 118px 126px 126px 96px !important;
+		}
+		.row.ev {
+			grid-template-columns: 8px 92px minmax(0, 1fr) 118px 172px !important;
+			gap: 12px;
+		}
+		.row:not(.ev) > :nth-child(5),
+		.row.full > :nth-child(4) {
+			display: none;
+		}
+	}
+	@container list (max-width: 660px) {
+		.row.head {
+			display: none;
+		}
+		.row {
+			grid-template-columns: 8px minmax(0, 1fr) auto !important;
+			gap: 0 12px;
+			padding-block: 7px;
+		}
+		.row > .n {
+			grid-column: 2;
+		}
+		.row:not(.ev) > :nth-child(3) {
+			grid-area: 2 / 2;
+		}
+		/* Method and resolved address: the title of the address has them. */
+		.row:not(.ev) > :nth-child(4),
+		.row:not(.ev) > :nth-child(5) {
+			display: none;
+		}
+		.row:not(.ev) > :nth-child(6) {
+			grid-area: 1 / 3;
+		}
+		.row:not(.ev) > :nth-child(7) {
+			grid-area: 2 / 3;
+			text-align: right;
+		}
+		.row:not(.ev) > :nth-child(8) {
+			display: none;
+		}
+		.ev > :nth-child(2) {
+			grid-area: 1 / 3;
+		}
+		.ev > :nth-child(4) {
+			grid-area: 2 / 2;
+		}
+		.ev > :nth-child(5) {
+			grid-area: 2 / 3;
+		}
 	}
 </style>

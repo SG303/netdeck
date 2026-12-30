@@ -35,7 +35,7 @@
 		gap: 14px;
 	}
 	p {
-		color: var(--t2);
+		color: var(--soft);
 		line-height: 1.55;
 	}
 	.act {

@@ -79,6 +79,8 @@ function excalidraw(): Plugin {
 }
 
 export default defineConfig({
+	// The CSP allows no data: fonts.
+	build: { assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
 	plugins: [
 		excalidraw(),
 		sveltekit({

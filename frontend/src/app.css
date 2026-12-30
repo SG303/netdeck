@@ -1,68 +1,8 @@
-/* Design tokens and base styles (docs/mockups/README.md). */
+/* What netdeck needs on top of the shared tokens (tokens.css). */
 :root {
-	--chrome: #101113;
-	--surface: #17181b;
-	--raised: #1d1e22;
-	--hover: #202126;
-	--line: rgba(255, 255, 255, 0.075);
-	--line-strong: rgba(255, 255, 255, 0.12);
-	--t1: #e8e9ec;
-	--t2: #9c9ea7;
-	--t3: #6f727b;
-	--up: #4cb782;
-	--down: #ef5f5a;
-	--off: #6f727b;
-	--warn: #e0a643;
-	--accent: #6c8cf5;
-	--on-accent: #fff;
-	--field: var(--chrome);
-	--hatch: rgba(255, 255, 255, 0.025);
-	--shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-	color-scheme: dark;
-}
-
-:root[data-theme='light'] {
-	--chrome: #f4f5f7;
-	--surface: #ffffff;
-	--raised: #f7f8f9;
-	--hover: #f1f2f4;
-	--line: rgba(15, 20, 30, 0.08);
-	--line-strong: rgba(15, 20, 30, 0.14);
-	--t1: #1a1c21;
-	--t2: #5d616b;
-	--t3: #8a8e97;
-	--up: #1f8a55;
-	--down: #d1403a;
-	--off: #8a8e97;
-	--warn: #b45f06;
-	--accent: #4166e0;
-	--field: #fff;
-	--hatch: rgba(0, 0, 0, 0.03);
-	--shadow: 0 10px 28px rgba(15, 20, 30, 0.14);
-	color-scheme: light;
-}
-
-@media (prefers-color-scheme: light) {
-	:root:not([data-theme='dark']) {
-		--chrome: #f4f5f7;
-		--surface: #ffffff;
-		--raised: #f7f8f9;
-		--hover: #f1f2f4;
-		--line: rgba(15, 20, 30, 0.08);
-		--line-strong: rgba(15, 20, 30, 0.14);
-		--t1: #1a1c21;
-		--t2: #5d616b;
-		--t3: #8a8e97;
-		--up: #1f8a55;
-		--down: #d1403a;
-		--off: #8a8e97;
-		--warn: #b45f06;
-		--accent: #4166e0;
-		--field: #fff;
-		--hatch: rgba(0, 0, 0, 0.03);
-		--shadow: 0 10px 28px rgba(15, 20, 30, 0.14);
-		color-scheme: light;
-	}
+	--hover: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+	--field: light-dark(#ffffff, var(--bg));
+	--hatch: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.035));
 }
 
 * {
@@ -76,13 +16,10 @@ body {
 }
 
 body {
-	background: var(--chrome);
-	color: var(--t1);
-	font:
-		400 13px/1.4 'Inter Variable',
-		system-ui,
-		sans-serif;
-	font-feature-settings: 'tnum', 'cv11';
+	background: var(--bg);
+	color: var(--ink);
+	font: 400 13px/1.45 var(--font);
+	font-variant-ligatures: none;
 	-webkit-font-smoothing: antialiased;
 	overflow: hidden;
 }
@@ -130,7 +67,7 @@ button {
 	gap: 6px;
 	padding: 0 10px;
 	border-radius: 6px;
-	color: var(--t2);
+	color: var(--soft);
 	font-weight: 500;
 	font-size: 12.5px;
 	white-space: nowrap;
@@ -141,18 +78,19 @@ button {
 }
 .btn.out {
 	border-color: var(--line-strong);
-	color: var(--t1);
+	color: var(--ink);
 }
 .btn.pri {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--fill);
+	color: var(--fill-on);
+	font-weight: 600;
 }
 .btn.pri:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--accent) 88%, #fff);
+	background: color-mix(in srgb, var(--fill) 88%, var(--bg));
 }
 .btn.danger {
-	background: var(--down);
-	color: #fff;
+	border-color: var(--critical);
+	color: var(--critical);
 }
 .btn.sq {
 	width: 28px;
@@ -160,8 +98,12 @@ button {
 	justify-content: center;
 }
 .btn.sel {
-	color: var(--t1);
-	background: var(--raised);
+	color: var(--ink);
+	background: var(--surface-2);
+}
+.btn.sel:not(.sq) {
+	box-shadow: inset 0 -3px 0 var(--accent);
+	border-radius: 6px 6px 0 0;
 }
 .btn:disabled {
 	opacity: 0.45;
@@ -174,7 +116,7 @@ button {
 
 .kbd {
 	font-size: 11px;
-	color: var(--t3);
+	color: var(--soft);
 	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	padding: 0 4px;
@@ -190,16 +132,16 @@ button {
 	flex: none;
 }
 .p.down {
-	background: var(--down);
+	background: var(--critical);
 }
 .p.up {
-	background: var(--up);
+	background: var(--good);
 }
 .p.off {
-	box-shadow: inset 0 0 0 1.5px var(--off);
+	box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 .p.unk {
-	background: repeating-linear-gradient(135deg, var(--t3) 0 1.5px, transparent 1.5px 3.5px);
+	background: repeating-linear-gradient(135deg, var(--soft) 0 1.5px, transparent 1.5px 3.5px);
 }
 .p.warn {
 	background: var(--warn);
@@ -209,7 +151,7 @@ button {
 }
 .p.live {
 	border-radius: 50%;
-	background: var(--up);
+	background: var(--good);
 }
 
 /* Session state glyphs: round = session */
@@ -222,14 +164,14 @@ button {
 	position: relative;
 }
 .ss.run {
-	background: var(--up);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent);
+	background: var(--good);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent);
 }
 .ss.prep {
 	box-shadow: inset 0 0 0 2px var(--warn);
 }
 .ss.done {
-	background: var(--t3);
+	background: var(--soft);
 }
 .ss.done::after {
 	content: '';
@@ -252,25 +194,25 @@ button {
 
 /* Text colours */
 .down {
-	color: var(--down);
+	color: var(--critical);
 }
 .warnc {
 	color: var(--warn);
 }
 .okc {
-	color: var(--up);
+	color: var(--good);
 }
 .q {
-	color: var(--t3);
+	color: var(--soft);
 }
 .s {
-	color: var(--t2);
+	color: var(--soft);
 }
 .tr {
 	text-align: right;
 }
 .hint {
-	color: var(--t3);
+	color: var(--soft);
 	font-size: 12px;
 	line-height: 1.45;
 }
@@ -282,7 +224,7 @@ button {
 	background: var(--field);
 	border-radius: 6px;
 	padding: 0 10px;
-	color: var(--t1);
+	color: var(--ink);
 	outline: none;
 	min-width: 0;
 }
@@ -290,7 +232,7 @@ button {
 	border-color: var(--accent);
 }
 .input.bad {
-	border-color: var(--down);
+	border-color: var(--critical);
 }
 
 /* Checkbox of a task: lists and the Desk editor */
@@ -302,7 +244,7 @@ button {
 	height: 14px;
 	margin: 0;
 	appearance: none;
-	border: 1px solid var(--t3);
+	border: 1px solid var(--soft);
 	border-radius: 4px;
 	cursor: pointer;
 }
@@ -318,7 +260,7 @@ button {
 	content: '';
 	width: 8px;
 	height: 8px;
-	background: var(--on-accent);
+	background: var(--accent-on);
 	clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 22%, 85% 8%, 39% 66%);
 }
 .tick:focus-visible {
@@ -332,19 +274,21 @@ button {
 
 /* Header + toolbars inside the inset surface */
 .hdr {
-	height: 46px;
+	min-height: 46px;
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 12px 0 20px;
+	justify-content: flex-end;
+	gap: 6px 8px;
+	padding: 6px 12px 6px 20px;
 	border-bottom: 1px solid var(--line);
 }
 .crumb {
+	flex: 1 1 14rem;
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	color: var(--t2);
+	color: var(--soft);
 	font-weight: 500;
 	min-width: 0;
 	white-space: nowrap;
@@ -352,13 +296,13 @@ button {
 .crumb .i {
 	width: 13px;
 	height: 13px;
-	color: var(--t3);
+	color: var(--soft);
 }
 .crumb a:hover {
-	color: var(--t1);
+	color: var(--ink);
 }
 .crumb b {
-	color: var(--t1);
+	color: var(--ink);
 	font-weight: 500;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -373,12 +317,13 @@ button {
 	margin: 0 2px;
 }
 .tbar {
-	height: 40px;
+	min-height: 40px;
 	flex: none;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px;
-	padding: 0 12px 0 14px;
+	padding: 6px 12px 6px 14px;
 	border-bottom: 1px solid var(--line);
 }
 .vt {
@@ -387,28 +332,29 @@ button {
 	border-radius: 6px;
 	display: inline-flex;
 	align-items: center;
-	color: var(--t2);
+	color: var(--soft);
 	font-weight: 500;
 	border: 1px solid transparent;
 }
 .vt:hover {
-	color: var(--t1);
+	color: var(--ink);
 }
 .vt.on {
-	color: var(--t1);
-	background: var(--raised);
-	border-color: var(--line-strong);
+	color: var(--ink);
+	background: var(--surface-2);
+	box-shadow: inset 0 -3px 0 var(--accent);
+	border-radius: 6px 6px 0 0;
 }
 
 /* Grouped lists */
 .grp {
-	height: 36px;
+	min-height: 36px;
 	width: 100%;
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 0 20px 0 16px;
-	background: var(--raised);
+	padding: 6px 20px 6px 16px;
+	background: var(--surface-2);
 	border-bottom: 1px solid var(--line);
 	font-weight: 500;
 	text-align: left;
@@ -419,15 +365,15 @@ button {
 .grp > .i {
 	width: 13px;
 	height: 13px;
-	color: var(--t3);
+	color: var(--soft);
 }
 .grp .c {
-	color: var(--t3);
+	color: var(--soft);
 	font-weight: 400;
 }
 .grp .r {
 	margin-left: auto;
-	color: var(--t3);
+	color: var(--soft);
 	font-weight: 400;
 }
 .row {
@@ -471,7 +417,7 @@ button {
 	gap: 12px;
 	padding: 6px 20px 6px 40px;
 	border-bottom: 1px solid var(--line);
-	color: var(--t2);
+	color: var(--soft);
 	background: repeating-linear-gradient(135deg, transparent 0 6px, var(--hatch) 6px 12px);
 }
 .newrow,
@@ -488,7 +434,7 @@ button {
 }
 .morerow {
 	height: 36px;
-	color: var(--t2);
+	color: var(--soft);
 	font-weight: 400;
 }
 .morerow:hover,
@@ -497,7 +443,7 @@ button {
 }
 .empty {
 	padding: 40px 24px;
-	color: var(--t2);
+	color: var(--soft);
 	text-align: center;
 }
 
@@ -513,14 +459,14 @@ button {
 	padding: 40px 24px;
 }
 h1 {
-	font-size: 22px;
+	font-size: 15px;
 	font-weight: 600;
 	letter-spacing: -0.01em;
 }
 h2 {
 	font-size: 13px;
 	font-weight: 500;
-	color: var(--t2);
+	color: var(--soft);
 	margin: 0 0 10px;
 }
 .blk {
@@ -542,4 +488,25 @@ a.lrow:hover {
 }
 .lrow .n {
 	font-weight: 500;
+}
+
+/* A page title that sits in the header */
+.crumb h1 {
+	font-size: inherit;
+	font-weight: 500;
+}
+
+/* What changes while you work, so that the width of the header stays the same. */
+.savestate {
+	min-width: 19ch;
+	justify-content: flex-end;
+	text-align: right;
+}
+
+/* Half a screen: the buttons go to a second line before the title gets too short. Only
+   here, because a header that wraps on its own moves the page while something is saved. */
+@media (max-width: 1100px) {
+	.hdr {
+		flex-wrap: wrap;
+	}
 }

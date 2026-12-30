@@ -288,12 +288,12 @@
 	.physical { overflow-wrap:anywhere }
 	.node { display:flex; align-items:center; border-radius:5px }
 	.node button:last-child { flex:1; padding:7px 4px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-align:left }
-	.node :first-child { width:18px; text-align:center; color:var(--t2) }
+	.node :first-child { width:18px; text-align:center; color:var(--soft) }
 	.node:hover,tr:hover { background:var(--hover) }
 	.node.current { background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent) }
 	.survey-rail .input { margin:16px 0 8px }
 	.middle { max-width:960px; margin:auto; padding:24px 28px 64px }
-	.middle h2 { color:var(--t1); font-size:18px; margin:0; text-transform:none; letter-spacing:normal }
+	.middle h2 { color:var(--ink); font-size:15px; margin:0; text-transform:none; letter-spacing:normal }
 	.middle :global(h3) { font-size:14px; margin:26px 0 8px }
 	.back,td button { text-align:left; color:var(--accent); padding-block:5px }
 	.back { display:block }
@@ -301,7 +301,7 @@
 	.scroll { overflow:auto }
 	table { width:100%; border-collapse:collapse; text-align:left }
 	th,td { padding:10px; border-bottom:1px solid var(--line) }
-	th { color:var(--t2); font-size:12px; font-weight:500 }
+	th { color:var(--soft); font-size:12px; font-weight:500 }
 	.detail .btn { margin:8px 3px 0 0 }
 	.detail .survey-line { margin-bottom:8px }
 	@media(max-width:1050px){.middle {padding:16px}.physical { overflow:auto;display:grid;grid-template-columns:200px minmax(430px,1fr);grid-template-rows:auto 1fr }.survey-rail {grid-row:span 2}.detail {width:100%;border-left:0}.survey-list,.ad-body {overflow:visible}}

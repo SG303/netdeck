@@ -30,8 +30,8 @@
 	dialog {
 		margin: auto;
 		width: min(440px, calc(100vw - 32px));
-		background: var(--raised);
-		color: var(--t1);
+		background: var(--surface);
+		color: var(--ink);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
 		padding: 18px 18px 14px;
@@ -65,7 +65,7 @@
 		margin-bottom: 8px;
 	}
 	.body {
-		color: var(--t2);
+		color: var(--soft);
 		line-height: 1.5;
 	}
 	.actions {

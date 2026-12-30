@@ -6,6 +6,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
+### Changed
+
+- New look, shared with my other apps: warm graphite, JetBrains Mono, small titles and blue only
+  as a signal. The main button is black or white, a blue bar marks what is selected, and grey
+  text is easier to read. The bandwidth calculator has the same look.
+- netdeck asks in its own dialogs before it discards changes or closes a migration.
+- At half the width of a screen all names and buttons stay visible: devices and sessions take
+  two lines, the advisor of an assessment moves below the questions, and the sidebar shows
+  icons up to 820 px.
+- The ping monitor shows the resolved address only for targets given by name.
+- The default width of the sidebar is 248 px. A width you have chosen stays.
+
+### Fixed
+
+- Going from one ping session to another shows the new one at once and closes open dialogs.
+  Before, a dialog could stay open and then act on the other session.
+- The question before deleting a note or sketch closes when it is changed elsewhere in that
+  moment.
+- A theme that differs from the system no longer flashes in the other one while netdeck loads.
+- A link at the start of every page leads keyboard users past the navigation.
+
 ## [0.18.0] - 2026-12-30
 
 ### Added
@@ -369,7 +392,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/SG303/netdeck/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/SG303/netdeck/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/SG303/netdeck/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/SG303/netdeck/compare/v0.16.0...v0.17.0

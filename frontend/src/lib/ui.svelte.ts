@@ -3,7 +3,7 @@
 export type Theme = 'system' | 'light' | 'dark';
 
 const KEY = 'netdeck.ui';
-export const SIDEBAR_DEFAULT = 224;
+export const SIDEBAR_DEFAULT = 248;
 export const SIDEBAR_MIN = 180;
 export const SIDEBAR_MAX = 360;
 export const SIDEBAR_ICONS = 52;

@@ -227,7 +227,7 @@
 		margin-bottom: 16px;
 	}
 	.count {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.search {
 		display: flex;
@@ -238,7 +238,7 @@
 		background: var(--field);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.search:focus-within {
 		border-color: var(--accent);
@@ -252,7 +252,7 @@
 		outline: 0;
 		background: none;
 		font-size: 14px;
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.filters {
 		display: flex;
@@ -261,7 +261,7 @@
 		margin: 10px 0 14px;
 	}
 	.msg {
-		color: var(--t2);
+		color: var(--soft);
 		padding: 18px 0;
 	}
 	.empty {
@@ -270,7 +270,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 14px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.table {
 		margin: 0 -28px;
@@ -279,14 +279,14 @@
 	.head,
 	.row {
 		display: grid;
-		grid-template-columns: 130px 90px minmax(0, 1fr) 140px 110px;
+		grid-template-columns: 100px 180px minmax(0, 1fr) 120px 120px;
 		gap: 16px;
 		align-items: center;
 		padding: 0 28px;
 	}
 	.head {
 		height: 34px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		border-bottom: 1px solid var(--line);
 	}
@@ -307,19 +307,19 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.status :global(.i) {
-		color: var(--up);
+		color: var(--good);
 	}
 	.status.done :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.tag {
 		font-size: 11px;
 		font-weight: 600;
 		letter-spacing: 0.02em;
-		color: var(--t2);
+		color: var(--soft);
 		border: 1px solid var(--line-strong);
 		border-radius: 4px;
 		padding: 1px 5px;
@@ -344,12 +344,12 @@
 		white-space: nowrap;
 	}
 	.ticket {
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		white-space: nowrap;
 	}
 	.excerpt {
-		color: var(--t2);
+		color: var(--soft);
 		line-height: 1.5;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -359,14 +359,14 @@
 	}
 	mark {
 		background: color-mix(in srgb, var(--warn) 26%, transparent);
-		color: var(--t1);
+		color: var(--ink);
 		border-radius: 2px;
 	}
 	.when {
-		color: var(--t2);
+		color: var(--soft);
 		white-space: nowrap;
 	}
-	@media (max-width: 900px) {
+	@media (max-width: 1100px) {
 		.head {
 			display: none;
 		}

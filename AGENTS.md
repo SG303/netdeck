@@ -120,9 +120,20 @@ personal data; English for everything in the repo; talk to me in German.
   `frontend/scripts/fetch-calculator.mjs` copies the bandwidth calculator
   from a pinned commit (checked by SHA-256) into `frontend/static/apps/`.
   `frontend/scripts/copy-excalidraw-fonts.mjs` copies the fonts of the sketch
-  editor into `frontend/static/excalidraw/`.
+  editor into `frontend/static/excalidraw/` and the app font for the offline page into
+  `frontend/static/fonts/`.
   The same-origin iframe passes the theme via `data-netdeck`. Keep the
   standalone link free of embed settings.
+- Look: tool shape of the shared app standard (`data-shape="tool"`). Take colours from
+  `frontend/src/tokens.css` (a copy of the sgstack template with the blue accent) and never
+  write raw ones, except on paper: `Print.svelte` and `ReportView.svelte` keep their own
+  sizes and colours, because customer reports do not follow the look of the app.
+  The page must not move while something is saved: what changes in a header gets
+  `.savestate`, and headers wrap only up to 1100 px. Ask before something final with
+  `ask()` from `lib/ask.svelte.ts`, never with `window.confirm`. It does not stop the
+  page: hold on to what the question was about and check after the answer that it is still
+  the same (`e2e/dialogs.spec.ts`). Everything has to fit at
+  720 and 960 px (half a screen); `e2e/look.spec.ts` checks both.
 - `scripts/smoke_test.py`: release smoke test of an installed netdeck.
 
 ## Commands
@@ -213,6 +224,8 @@ smoke-test the wheel, but never publish.
   bundled UI and `/mcp` use it.
 - app-standard, phone: no phone layout and no tab bar, because no phone can reach netdeck.
   320 and 412 px are no targets; half a PC screen is.
+- app-standard, icons: the shapes are in `Icon.svelte` instead of `@lucide/svelte`, because
+  they are few and partly drawn for netdeck.
 - app-standard, longer text: notes up to 80 characters per line, because device output is
   formatted for 80 columns.
 - app-standard, language: the choice will be stored in the browser instead of a cookie,

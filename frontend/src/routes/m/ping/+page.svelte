@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ago, clock, dayTime } from '#lib/format.ts';
+	import { ago, clock, dayTime, plural } from '#lib/format.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { loadSummary, ping } from '#lib/ping.svelte.ts';
@@ -97,6 +97,12 @@
 							<span class="tr q">–</span><span class="tr q">–</span><span class="tr q">–</span>
 							<span class="warnc">fehlt</span>
 						{/if}
+						<!-- The same numbers for a narrow window, where the columns do not fit. -->
+						<span class="counts s">
+							{plural(s.counts.targets, 'Ziel', 'Ziele')}{#if s.baseline_at},
+								<b class:down={s.counts.missing > 0}>{s.counts.missing} fehlen</b>, {s.counts.back} wieder da, {s.counts.before} vorher nicht{:else},
+								<span class="warnc">Ausgangslage fehlt</span>{/if}
+						</span>
 						<span class="tr q">
 							{s.status === 'closed' ? dayTime(s.closed_at).replace(/^heute /, '') : ago(s.last_measurement)}
 						</span>
@@ -120,7 +126,7 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		color: var(--t3);
+		color: var(--soft);
 		margin-right: 8px;
 	}
 	.meter {
@@ -133,7 +139,7 @@
 	.meter i {
 		display: block;
 		height: 100%;
-		background: var(--t2);
+		background: var(--soft);
 	}
 	.search {
 		height: 28px;
@@ -147,7 +153,7 @@
 	.srow,
 	.colh {
 		display: grid;
-		grid-template-columns: 12px minmax(0, 1.6fr) 70px 90px 90px 100px 130px 110px;
+		grid-template-columns: 12px minmax(0, 1.6fr) 44px 84px 80px 94px 136px 136px;
 		align-items: center;
 		gap: 14px;
 		padding: 0 20px 0 40px;
@@ -161,7 +167,7 @@
 	}
 	.colh {
 		height: 30px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		flex: none;
 	}
@@ -182,5 +188,38 @@
 	}
 	.cta {
 		margin-top: 14px;
+	}
+	/* Half a screen: one line for the session, its counts below. */
+	@media (max-width: 1080px) {
+		.colh {
+			display: none;
+		}
+		.srow {
+			grid-template-columns: 12px minmax(0, 1fr) auto;
+			height: auto;
+			gap: 2px 14px;
+			padding-block: 8px;
+		}
+		.srow > .name {
+			grid-column: 2 / 4;
+		}
+		.srow > :nth-child(n + 3) {
+			grid-row: 2;
+			display: none;
+		}
+		.srow > .counts {
+			grid-column: 2;
+			display: block;
+			text-align: left;
+		}
+		.srow > :last-child {
+			grid-column: 3;
+			display: block;
+		}
+	}
+	@media (min-width: 1081px) {
+		.counts {
+			display: none;
+		}
 	}
 </style>

@@ -3,6 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, ApiError } from '#lib/api.ts';
+	import { askDiscard } from '#lib/ask.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Menu from '#lib/components/Menu.svelte';
@@ -178,6 +179,11 @@
 			const loaded = await fetchEntry();
 			if (mine !== reloads) return;
 			if (automatic && loaded?.revision === entry?.revision) return;
+			if (automatic && loaded && confirmDelete) {
+				// The question was about the version before.
+				confirmDelete = false;
+				toast('Die Skizze wurde gerade anderswo geändert.');
+			}
 			if (!loaded) conflict = 'deleted';
 			else await show(loaded, () => !automatic || settled());
 		} catch (e) {
@@ -210,7 +216,7 @@
 	/** Back to the page below. */
 	async function close() {
 		if (!conflict && !failure) await settle();
-		if (!settled() && !window.confirm('Ungespeicherte Änderungen verwerfen?')) return;
+		if (!settled() && !(await askDiscard())) return;
 		await discard();
 	}
 
@@ -412,19 +418,22 @@
 		}
 		if (entry && nav.to.url.pathname === `/m/sketch/${entry.id}`) return;
 		if (settled()) return;
-		if (conflict || failure) {
-			if (window.confirm('Ungespeicherte Änderungen verwerfen?')) leaving = true;
-			else nav.cancel();
-			return;
-		}
 		nav.cancel();
 		const target = nav.to.url;
 		const steps = nav.type === 'popstate' ? nav.delta : undefined;
-		void settle().then((ok) => {
-			if (!ok) return;
+		const go = () => {
 			if (steps) history.go(steps);
 			else void goto(target);
-		});
+		};
+		if (conflict || failure) {
+			void askDiscard().then((yes) => {
+				if (!yes) return;
+				leaving = true;
+				go();
+			});
+			return;
+		}
+		void settle().then((ok) => ok && go());
 	});
 
 	// Files go through netdeck, so the browser shortcuts of Excalidraw for them do the same.
@@ -490,7 +499,7 @@
 				{#if editor}<button type="button" class="btn out" onclick={() => ((failure = ''), void save())}>Nochmals</button>{/if}
 			{/if}
 			{#if entry || status !== 'Gespeichert'}
-				<span class="state" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+				<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
 			{/if}
 			{#if !pad && entry && notes.length}
 				<Menu
@@ -595,14 +604,14 @@
 
 <style>
 	.sep {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.back {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 	}
 	.back:hover {
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.used {
 		margin-top: 12px;
@@ -626,7 +635,7 @@
 	.title {
 		min-width: 120px;
 		max-width: 42ch;
-		color: var(--t1);
+		color: var(--ink);
 		font-weight: 500;
 	}
 	.customer {
@@ -645,18 +654,18 @@
 	}
 	.title::placeholder,
 	.customer::placeholder {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.state {
-		color: var(--t3);
+		color: var(--soft);
 		white-space: nowrap;
 		margin-right: 4px;
 	}
 	.state.dirty {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.err {
-		color: var(--down);
+		color: var(--critical);
 	}
 	.banner {
 		display: flex;
@@ -688,7 +697,15 @@
 		gap: 12px;
 	}
 	.canvas :global(.excalidraw) {
-		--ui-font: 'Inter Variable', system-ui, sans-serif;
+		--ui-font: var(--font);
+		--color-primary: var(--accent);
+		--color-primary-darker: var(--accent);
+		--color-surface-primary-container: color-mix(in srgb, var(--accent) 20%, var(--surface));
+		--color-on-primary-container: var(--ink);
+		--island-bg-color: var(--surface);
+		--color-surface-lowest: var(--surface);
+		--color-surface-low: var(--surface-2);
+		--color-surface-high: var(--surface-2);
 	}
 	/* Parts that would need the internet or that netdeck does not have: online libraries,
 	   publishing, help pages on the web, embedded web pages and Mermaid. */

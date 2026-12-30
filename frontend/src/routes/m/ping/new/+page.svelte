@@ -105,18 +105,18 @@
 	.ns {
 		flex: 1;
 		display: grid;
-		grid-template-columns: 320px 1fr;
+		grid-template-columns: 300px 1fr;
 		min-height: 0;
 	}
 	.form {
-		padding: 28px 24px;
+		padding: 28px 20px;
 		border-right: 1px solid var(--line);
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
 	}
 	.title-in {
-		font-size: 20px;
+		font-size: 15px;
 		font-weight: 600;
 		letter-spacing: -0.01em;
 		padding: 0 0 10px;
@@ -129,7 +129,7 @@
 		border-bottom-color: var(--accent);
 	}
 	.note-in {
-		color: var(--t2);
+		color: var(--soft);
 		margin-top: -8px;
 		border: 0;
 		background: none;
@@ -142,7 +142,7 @@
 		gap: 6px;
 	}
 	.fl label {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 	}
 	.with-unit {
@@ -160,6 +160,7 @@
 		margin-left: auto;
 	}
 	.tg2 {
+		gap: 12px;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
@@ -180,5 +181,26 @@
 	.bottom .hint {
 		margin-right: auto;
 		font-size: 12.5px;
+	}
+	/* Half a screen: the details above the import. */
+	@media (max-width: 1180px) {
+		.ns {
+			display: block;
+			overflow: auto;
+		}
+		.form {
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
+			padding: 18px 20px;
+			gap: 14px;
+		}
+		.bottom {
+			height: auto;
+			flex-wrap: wrap;
+			padding-block: 10px;
+		}
+		.bottom .hint {
+			flex: 1 0 100%;
+		}
 	}
 </style>

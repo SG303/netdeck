@@ -115,7 +115,7 @@
 		display: flex;
 		gap: 8px;
 		margin: 0 0 28px;
-		color: var(--down);
+		color: var(--critical);
 	}
 	.unsaved a {
 		text-decoration: underline;
@@ -127,7 +127,7 @@
 		grid-template-columns: 1fr 1fr 1fr auto;
 	}
 	.run {
-		grid-template-columns: 12px minmax(0, 1fr) 200px 150px;
+		grid-template-columns: 12px minmax(0, 1fr) 160px 90px;
 	}
 	.title {
 		min-width: 0;
@@ -145,25 +145,27 @@
 		grid-template-columns: 18px 170px minmax(0, 1fr) 60px;
 	}
 	.tool :global(.i) {
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.none {
 		padding: 14px 4px;
-		color: var(--t2);
+		color: var(--soft);
 		border-bottom: 1px solid var(--line);
 	}
 	.none a {
-		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-color: var(--soft);
+		text-underline-offset: 3px;
 		margin-left: 6px;
 	}
 	.foot2 {
 		margin-top: 36px;
 		display: flex;
 		gap: 28px;
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.foot2 b {
-		color: var(--t2);
+		color: var(--soft);
 		font-weight: 500;
 	}
 </style>

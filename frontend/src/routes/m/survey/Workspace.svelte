@@ -208,7 +208,7 @@
 		<a href="/m/survey">Bestandesaufnahme</a><Icon name="chevron-right"/><b>{fields.customer} · {fields.name}</b>
 	{/snippet}
 	{#snippet actions()}
-		<button class="btn" title="Jetzt speichern · Ctrl+S" onclick={()=>void session.flush()}>
+		<button class="btn savestate survey-saved" title="Jetzt speichern · Ctrl+S" onclick={()=>void session.flush()}>
 			{#if session.error}<span class="down">Nicht gespeichert</span>
 			{:else if session.pending}Wird gespeichert …
 			{:else}<Icon name="check"/>Gespeichert{/if}

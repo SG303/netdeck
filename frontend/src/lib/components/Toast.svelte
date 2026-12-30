@@ -29,14 +29,14 @@
 		z-index: 50;
 	}
 	.toast {
-		background: var(--raised);
+		background: var(--surface-2);
 		border: 1px solid var(--line-strong);
 		border-radius: 6px;
 		padding: 8px 12px;
 		box-shadow: var(--shadow);
 	}
 	.sep {
-		color: var(--t3);
+		color: var(--soft);
 		margin: 0 6px;
 	}
 	.toast :is(a, button) {

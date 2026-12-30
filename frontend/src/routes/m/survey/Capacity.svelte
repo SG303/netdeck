@@ -78,7 +78,7 @@
 	.resources { margin-top:12px; overflow:auto; font-variant-numeric:tabular-nums }
 	.line { display:grid; grid-template-columns:minmax(145px,1.6fr) repeat(3,minmax(66px,1fr)); text-align:right; gap:6px; padding:9px 12px; border-bottom:1px solid var(--line) }
 	.line span:first-child { text-align:left }
-	div.line { font-size:12px; color:var(--t2) }
+	div.line { font-size:12px; color:var(--soft) }
 	summary { cursor:pointer }
 	summary:hover,.basis { background:var(--hover) }
 	summary span:first-child::before { content:'›'; display:inline-block; margin-right:9px; color:var(--accent) }

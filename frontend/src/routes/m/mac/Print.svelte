@@ -31,9 +31,10 @@
 		}
 		:global(body:has(.mac-print) *:not(:has(.mac-print),.mac-print,.mac-print *)) { display: none !important; }
 		.mac-print { display: block; font: 9pt/1.45 Arial, sans-serif; }
-		h1 { border-bottom: 2pt solid #375888; padding: 3mm 0; }
+		/* Sizes of its own: the report does not follow the look of the app. */
+		h1 { font-size: 22px; line-height: inherit; letter-spacing: -.01em; border-bottom: 2pt solid #375888; padding: 3mm 0; }
 		img { float: right; max-height: 12mm; max-width: 45mm; }
-		h2 { color: #243958; margin: 6mm 0 2mm; font-weight: bold; break-after: avoid; }
+		h2 { font-size: 13px; line-height: inherit; letter-spacing: normal; color: #243958; margin: 6mm 0 2mm; font-weight: bold; break-after: avoid; }
 		table { table-layout: fixed; font-size: 8pt; }
 		.mac-print table :is(td,th) { color: #233247; border-bottom: 1px solid #ccd4df; padding: 1.5mm; font-size: inherit; }
 		.mac-print table th { background: #edf2f7; print-color-adjust: exact; }

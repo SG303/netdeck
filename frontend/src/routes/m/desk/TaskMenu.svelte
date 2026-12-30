@@ -234,7 +234,7 @@
 		max-height: calc(100vh - 16px);
 		overflow: auto;
 		padding: 4px;
-		background: var(--raised);
+		background: var(--surface-2);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
 		box-shadow: var(--shadow);
@@ -262,11 +262,11 @@
 		outline: none;
 	}
 	.it :global(.i) {
-		color: var(--t3);
+		color: var(--soft);
 	}
 	.it small {
 		margin-left: auto;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.name {
@@ -276,7 +276,7 @@
 	}
 	.danger,
 	.danger :global(.i) {
-		color: var(--down);
+		color: var(--critical);
 	}
 	.find {
 		width: 100%;
@@ -289,7 +289,7 @@
 	}
 	.ask {
 		padding: 6px 8px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	hr {
 		border: 0;
@@ -298,7 +298,7 @@
 	}
 	.label {
 		padding: 5px 8px 3px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.month {
@@ -325,11 +325,11 @@
 	}
 	.days span {
 		height: 22px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 11.5px;
 	}
 	.days button:disabled {
-		color: var(--t3);
+		color: var(--soft);
 		opacity: 0.5;
 		cursor: default;
 	}
@@ -338,6 +338,6 @@
 	}
 	.days .chosen {
 		background: var(--accent);
-		color: var(--on-accent);
+		color: var(--accent-on);
 	}
 </style>

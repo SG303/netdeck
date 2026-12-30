@@ -218,8 +218,8 @@
 	.vt { gap: 6px; }
 	input[type=search] { width: 245px; }
 	.picker { position: relative; }
-	.picker summary { display: flex; align-items: center; list-style: none; color: var(--t1); font-weight: 400; }
-	.picker summary::after { content: '▾'; margin-left: 8px; color: var(--t2); }
+	.picker summary { display: flex; align-items: center; list-style: none; color: var(--ink); font-weight: 400; }
+	.picker summary::after { content: '▾'; margin-left: 8px; color: var(--soft); }
 	.menu { position: absolute; z-index: 3; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 320px; overflow: auto;
 		display: grid; gap: 2px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; }
 	.menu label { padding: 4px 0; white-space: nowrap; }

@@ -147,7 +147,7 @@
  aside summary span{font-weight:600}
  summary{cursor:pointer;justify-content:start;font-weight:550}
  summary span{margin-left:auto;font-variant-numeric:tabular-nums}
- summary:before{content:'›';font-size:18px;color:var(--t2)}
+ summary:before{content:'›';font-size:18px;color:var(--soft)}
  details[open] summary:before{transform:rotate(90deg)}
  summary:hover{background:var(--hover)}
  @media(max-width:1100px){.review{grid-template-columns:1fr}aside{border:0;padding:0}}

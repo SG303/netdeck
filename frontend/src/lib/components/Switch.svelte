@@ -26,7 +26,8 @@
 		width: 30px;
 		height: 18px;
 		border-radius: 999px;
-		background: var(--line-strong);
+		background: var(--surface-2);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
 		position: relative;
 		flex: none;
 	}
@@ -38,7 +39,7 @@
 		width: 14px;
 		height: 14px;
 		border-radius: 50%;
-		background: var(--t2);
+		background: var(--soft);
 		transition: left 0.12s;
 	}
 	.sw.on {
@@ -46,7 +47,7 @@
 	}
 	.sw.on::after {
 		left: 14px;
-		background: #fff;
+		background: var(--accent-on);
 	}
 	.sw:disabled {
 		opacity: 0.45;

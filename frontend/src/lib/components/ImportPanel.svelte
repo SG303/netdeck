@@ -153,7 +153,8 @@
 					{#if preview.duplicates}<span class="warnc">{preview.duplicates} doppelt</span>{/if}
 				</div>
 				<div class="prow head"><span>Zeile</span><span>Prüfung</span><span>Adresse</span><span>Name</span><span>Methode</span></div>
-				<div class="plist">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrolls, so the keyboard has to reach it) -->
+				<div class="plist" role="region" aria-label="Geprüfte Zeilen" tabindex="0">
 					{#each preview.rows as row (row.line)}
 						<div class="prow">
 							<span class="q">{row.line}</span>
@@ -196,10 +197,13 @@
 	.imp .tbar {
 		padding-left: 20px;
 	}
+	.imp {
+		container: import / inline-size;
+	}
 	.ib {
 		flex: 1;
 		display: grid;
-		grid-template-columns: 300px 1fr;
+		grid-template-columns: 290px 1fr;
 		min-height: 0;
 	}
 	.paste {
@@ -220,7 +224,7 @@
 		padding: 10px 12px;
 		line-height: 1.8;
 		white-space: pre;
-		color: var(--t1);
+		color: var(--ink);
 		resize: none;
 		outline: none;
 	}
@@ -231,7 +235,7 @@
 		border: 1px dashed var(--line-strong);
 		border-radius: 6px;
 		padding: 10px 12px;
-		color: var(--t2);
+		color: var(--soft);
 		display: flex;
 		gap: 8px;
 		align-items: center;
@@ -240,7 +244,7 @@
 	.drop.over,
 	.drop:hover {
 		border-color: var(--accent);
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.prev {
 		display: flex;
@@ -260,16 +264,16 @@
 		gap: 18px;
 		padding: 0 20px;
 		border-bottom: 1px solid var(--line);
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.psum b {
-		color: var(--t1);
+		color: var(--ink);
 		font-weight: 500;
 	}
 	.prow {
 		height: 36px;
 		display: grid;
-		grid-template-columns: 40px 168px 118px minmax(0, 1fr) 64px;
+		grid-template-columns: 36px 200px 106px minmax(0, 1fr) 56px;
 		gap: 10px;
 		align-items: center;
 		padding: 0 20px;
@@ -282,7 +286,7 @@
 	}
 	.prow.head {
 		height: 30px;
-		color: var(--t3);
+		color: var(--soft);
 		font-size: 12px;
 		flex: none;
 	}
@@ -290,14 +294,14 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		color: var(--t2);
+		color: var(--soft);
 	}
 	.chk.info {
 		color: var(--accent);
 		font-weight: 500;
 	}
 	.chk.bad {
-		color: var(--down);
+		color: var(--critical);
 		font-weight: 500;
 	}
 	.chk.warn {
@@ -307,5 +311,18 @@
 	.empty {
 		padding: 24px 20px;
 		text-align: left;
+	}
+	@container import (max-width: 800px) {
+		.ib {
+			grid-template-columns: minmax(0, 1fr);
+			overflow: auto;
+		}
+		.paste {
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
+		}
+		.plist {
+			overflow: visible;
+		}
 	}
 </style>

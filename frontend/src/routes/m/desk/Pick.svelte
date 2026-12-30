@@ -38,12 +38,12 @@
 		height: 24px;
 		padding: 0 4px 0 6px;
 		border-radius: 6px;
-		color: var(--t2);
+		color: var(--soft);
 		font-size: 12px;
 	}
 	.pick:hover {
 		background: var(--hover);
-		color: var(--t1);
+		color: var(--ink);
 	}
 	.pick.on {
 		background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -71,8 +71,8 @@
 		cursor: pointer;
 	}
 	option {
-		background: var(--raised);
-		color: var(--t1);
+		background: var(--surface-2);
+		color: var(--ink);
 	}
 	/* Chrome and Edge can draw the list like the other menus; others show their own. */
 	@supports (appearance: base-select) {
@@ -88,7 +88,7 @@
 			padding: 4px;
 			border: 1px solid var(--line-strong);
 			border-radius: 8px;
-			background: var(--raised);
+			background: var(--surface-2);
 			box-shadow: var(--shadow);
 			font-size: 12.5px;
 			font-weight: 400;

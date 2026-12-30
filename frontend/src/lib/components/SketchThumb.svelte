@@ -30,7 +30,7 @@
 		width: 100%;
 		height: 100%;
 		background: #fff;
-		color: #5d616b;
+		color: #5d5f59;
 		font-size: 12px;
 	}
 	.paper.dark {

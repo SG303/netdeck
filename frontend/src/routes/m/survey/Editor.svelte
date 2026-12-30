@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from "svelte/reactivity";
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { askDiscard } from '#lib/ask.svelte.ts';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import { api } from '#lib/api.ts';
@@ -105,7 +106,18 @@
 		lib = merged(standard, incoming); trackAll(incoming);
 		const first = keys.find(k => incoming?.[k]?.length) ?? 'templates'; go(first, incoming[first]?.[0]?.id); importing = false; message = 'Import geprüft. Zum Übernehmen die Bibliothek speichern.';
 	}
-	beforeNavigate(({ cancel }) => { if (dirty && !window.confirm('Ungespeicherte Änderungen an der Bibliothek verwerfen?')) cancel(); });
+	let leaving = false;
+	beforeNavigate((nav) => {
+		if (!dirty || leaving) return;
+		nav.cancel(); // when the tab closes, this makes the browser ask
+		if (nav.type === 'leave' || !nav.to) return;
+		const target = nav.to.url, steps = nav.type === 'popstate' ? nav.delta : undefined;
+		void askDiscard().then(yes => {
+			if (!yes) return;
+			leaving = true;
+			if (steps) history.go(steps); else void goto(target);
+		});
+	});
 </script>
 
 <PageHeader>
@@ -240,7 +252,7 @@
  .edit{max-width:800px;margin:0 auto;padding:20px 32px 64px;overflow-wrap:anywhere}
  .edit :global(h3){font-size:14px;margin:20px 0 7px}
  .edit :global(summary){cursor:pointer;color:var(--accent);padding:10px 0}
- .edit :global(label){color:var(--t2);display:block;margin:7px 0}
+ .edit :global(label){color:var(--soft);display:block;margin:7px 0}
  .edit :global(.survey-line){margin:10px 0}
  .edit :global(.survey-line .input){min-width:0}
  .edit :global(.survey-choice label){margin:0}
