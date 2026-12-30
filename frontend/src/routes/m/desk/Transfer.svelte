@@ -181,7 +181,7 @@
 		<dl>
 			<dt>Einträge</dt><dd>{snapshot.entries}</dd>
 			<dt>Bilder</dt><dd>{snapshot.images}</dd>
-			<dt>ZIP-Grösse</dt><dd>{(snapshot.size / 1024).toLocaleString('de-CH', { maximumFractionDigits: 1 })} KB</dd>
+			<dt>ZIP-Grösse</dt><dd>{(snapshot.size / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} KB</dd>
 		</dl>
 		<p>Für eine vollständige Wiederherstellung verwende die netdeck-Sicherung.</p>
 	{/if}

@@ -63,8 +63,6 @@ export function addWorkingDays(from: Date, n: number): string {
 	return isoDay(d);
 }
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-
 function parseDay(day: string): Date {
 	const [y, m, d] = day.split('-').map(Number);
 	return new Date(y, m - 1, d);
@@ -74,7 +72,7 @@ function parseDay(day: string): Date {
 export function dayLabel(day: string, now: Date = new Date()): string {
 	const d = parseDay(day);
 	const year = d.getFullYear() === now.getFullYear() ? '' : d.getFullYear();
-	return `${WEEKDAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${year}`;
+	return `${tr.common.weekdays[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${year}`;
 }
 
 /** The date of a task: "Heute", "Seit gestern", "Seit Di 15.12.", "Morgen" or "Mo 21.12.". */

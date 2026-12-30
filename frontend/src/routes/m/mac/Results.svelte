@@ -6,6 +6,8 @@
 	let { report, plan, closed, save }: {
 		report: Report; plan: Plan; closed: boolean; save: (plan: Plan) => Promise<boolean>;
 	} = $props();
+	// Stored values, like the statuses below: they stay German, only the display changes.
+	const reviewStates = ['Offen', 'In Abklärung', 'Geklärt']; // stays German
 	const colors: Record<string,string> = {
 		'Korrekt': 'up', 'Vorhanden': 'up', 'Fehlend': 'down', 'Anderes VLAN': 'warn',
 		'Anderer Port': 'warn', 'Unklar': 'unk', 'Neu': 'info', 'Nicht mehr gesehen': 'off'
@@ -36,7 +38,7 @@
 	let offset = $state(0);
 	let selected = $state<string[]>([]);
 	let editing = $state(false);
-	let review = $state<Review>({ state: 'Offen', comment: '', note: '' });
+	let review = $state<Review>({ state: reviewStates[0], comment: '', note: '' });
 	let ping = $state(false);
 	let pingName = $state('');
 	let targets = $state('');
@@ -61,7 +63,7 @@
 	function edit(row?: Row) {
 		if (row) selected = [row.key];
 		const previous = selected.length === 1 ? plan.reviews[selected[0]] : null;
-		review = previous ? { ...previous } : { state: 'Offen', comment: '', note: '' };
+		review = previous ? { ...previous } : { state: reviewStates[0], comment: '', note: '' };
 		editing = true;
 	}
 
@@ -107,7 +109,7 @@
 	{#each Object.entries(colors) as [label,color] (label)}
 		{#if counts[label] || status === label}
 			<button class="vt" class:on={status === label} onclick={() => { status = label; offset = 0; }}>
-				<span class="p {color}"></span>{label} · {counts[label] ?? 0}
+				<span class="p {color}"></span>{serverText(label)} · {counts[label] ?? 0}
 			</button>
 		{/if}
 	{/each}
@@ -116,7 +118,7 @@
 	<input class="input" type="search" placeholder="MAC, IP, Hersteller, VLAN, Port …" aria-label="Einträge suchen" bind:value={query} oninput={() => offset = 0} />
 	<select class="input" aria-label="Bearbeitungsstand" bind:value={reviewState} onchange={() => offset = 0}>
 		<option value="">Alle Bearbeitungsstände</option>
-		<option>Offen</option><option>In Abklärung</option><option>Geklärt</option>
+		{#each reviewStates as name (name)}<option value={name}>{serverText(name)}</option>{/each}
 	</select>
 	{#if names.length > 1}
 		<details class="picker" bind:this={picker}>
@@ -156,7 +158,7 @@
 			{#each visible as r (r.key)}
 				<tr>
 					<td><input type="checkbox" aria-label="Auswählen {r.key}" value={r.key} bind:group={selected} /></td>
-					<td><span class="p {colors[r.status]}"></span> {r.status}</td>
+					<td><span class="p {colors[r.status]}"></span> {serverText(r.status)}</td>
 					<td><b class="mono">{r.mac}</b><span class="muted">{r.vendor}</span>
 						{#if r.ips.length > 1}<span class="warnc">Zuordnung prüfen</span>{/if}
 						<span class="muted">{r.ips.join(', ')}</span>
@@ -164,11 +166,11 @@
 					<td>{r.old || '–'}<span class="muted">{r.lastBefore}</span></td>
 					<td>{r.expected ? 'VLAN ' + r.expected : '–'}<span class="muted">{r.port}</span></td>
 					<td>{(cumulative ? r.history : r.now) || '–'}</td>
-					<td>{cumulative ? r.cumulative : r.last || '–'}
+					<td>{cumulative ? serverText(r.cumulative) : r.last || '–'}
 						{#if cumulative && r.first}<span class="muted">Wieder da ab {r.first}</span>{/if}
 					</td>
 					<td>
-						{#if closed}{r.state}{:else}<button class="link" onclick={() => edit(r)}>{r.state || 'Kommentieren'}</button>{/if}
+						{#if closed}{serverText(r.state)}{:else}<button class="link" onclick={() => edit(r)}>{serverText(r.state) || 'Kommentieren'}</button>{/if}
 						<span class="muted">{r.comment}</span>
 						{#if r.changed}<span class="warnc">Befund geändert · erneut prüfen</span>{/if}
 						{#if plan.reviews[r.key]?.note}<span class="muted">Intern · {plan.reviews[r.key].note}</span>{/if}
@@ -190,7 +192,7 @@
 	{#if selected.length > 1}<p class="s">Leere Texte behalten bestehende Kommentare und Notizen bei.</p>{/if}
 	<div class="fields">
 		<label>Bearbeitungsstand<select class="input" bind:value={review.state}>
-			<option>Offen</option><option>In Abklärung</option><option>Geklärt</option>
+			{#each reviewStates as name (name)}<option value={name}>{serverText(name)}</option>{/each}
 		</select></label>
 		<label>Protokollkommentar<textarea class="input" bind:value={review.comment} maxlength="500"></textarea></label>
 		<label>Interne Notiz<textarea class="input" bind:value={review.note} maxlength="500"></textarea></label>

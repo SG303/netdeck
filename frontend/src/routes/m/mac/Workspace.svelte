@@ -216,14 +216,30 @@
 		void save({ ...plan, active });
 	}
 
+	/** Customer reports stay German, also the names the quick comparison gives its two switches. */
+	function forReport(value: Plan): Plan {
+		if (!quick) return value;
+		const german = (after: boolean) => after ? 'Nachher' : 'Vorher'; // stays German
+		const port = (place: string) => {
+			const sw = value.switches.find(s => place.startsWith(s.name + '/'));
+			return sw ? german(sw.after) + place.slice(sw.name.length) : place;
+		};
+		return {
+			...value,
+			name: 'Schnellvergleich', // stays German
+			switches: value.switches.map(s => ({ ...s, name: german(s.after) })),
+			ports: Object.fromEntries(Object.entries(value.ports).map(([from, to]) => [port(from), port(to)]))
+		};
+	}
+
 	async function exportReport(print: boolean) {
 		const path = base + '/export?' + (quick ? '' : `id=${mode}&revision=${revision}&`);
 		error = '';
 		busy = true;
 		try {
-			if (!print) await download(path, 'netdeck-mac.xlsx', plan);
+			if (!print) await download(path, 'netdeck-mac.xlsx', forReport(plan));
 			else {
-				tables = await api.post<Record<string,string[][]>>(path + 'print_view=true&appendix=' + appendix, plan);
+				tables = await api.post<Record<string,string[][]>>(path + 'print_view=true&appendix=' + appendix, forReport(plan));
 				await tick();
 				await document.querySelector<HTMLImageElement>('.mac-print img')?.decode();
 				window.addEventListener('afterprint', () => tables = null, { once: true });

@@ -52,14 +52,14 @@
 	{/each}
 {/snippet}
 
-<Fold name="Fällig" count={of('due').length}>
+<Fold id="Fällig" label="Fällig" count={of('due').length}>
 	{@render rows(of('due').sort(byDate), 'Heute ist nichts fällig.')}
 </Fold>
-<Fold name="Fokus" count={of('focus').length}>
+<Fold id="Fokus" label="Fokus" count={of('focus').length}>
 	{@render rows(of('focus'), 'Mit dem Stern bleibt ein Task immer hier sichtbar.')}
 </Fold>
 {#if stale.length}
-	<Fold name="Liegengeblieben" count={stale.length} hint="seit 14 Tagen oder länger offen">
+	<Fold id="Liegengeblieben" label="Liegengeblieben" count={stale.length} hint="seit 14 Tagen oder länger offen">
 		{@render rows(allStale ? stale : stale.slice(0, STALE_SHOWN), '')}
 		{#if stale.length > STALE_SHOWN}
 			<button type="button" class="more" onclick={() => (allStale = !allStale)}>
@@ -68,21 +68,21 @@
 		{/if}
 	</Fold>
 {/if}
-<Fold name="Weitere offene" count={of('open').length} closed>
+<Fold id="Weitere offene" label="Weitere offene" count={of('open').length} closed>
 	{@render rows(of('open'), 'Keine weiteren offenen Tasks.')}
 </Fold>
 {#if planned}
-	<Fold name="Geplant" count={of('planned').length} hint="erscheinen am Stichtag von selbst">
+	<Fold id="Geplant" label="Geplant" count={of('planned').length} hint="erscheinen am Stichtag von selbst">
 		{@render rows(of('planned').sort(byDate), 'Keine geplanten Tasks.')}
 	</Fold>
 {/if}
 {#if done}
-	<Fold name="Erledigt" count={of('done').length}>
+	<Fold id="Erledigt" label="Erledigt" count={of('done').length}>
 		{@render rows(of('done'), 'Noch nichts erledigt.')}
 	</Fold>
 {/if}
 {#if recent}
-	<Fold name="Zuletzt bearbeitet" count={recent.length}>
+	<Fold id="Zuletzt bearbeitet" label="Zuletzt bearbeitet" count={recent.length}>
 		{#each recent as note (note.id)}
 			<a class="note" href="/m/desk/note/{note.id}">
 				<Icon name="note" /><b>{note.title || 'Ohne Titel'}</b>

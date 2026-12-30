@@ -30,6 +30,9 @@
 	const date = $derived(new Date(day + 'T12:00'));
 	const dailyLink = $derived(page.url.searchParams.has('focus') || page.url.searchParams.has('day'));
 	const key = 'netdeck.desk.dashboard.';
+	/** Stored names of the sections: the German ones, whatever the language is. */
+	const DAILY = 'Tagesnotiz'; // stays German
+	const PROJECTS = 'Aktive Projekte'; // stays German
 	function expanded(name: string) {
 		try {
 			return localStorage.getItem(key + name) !== 'closed';
@@ -51,13 +54,13 @@
 		return `/m/desk?day=${isoDay(next)}`;
 	}
 	function focus(line?: number) {
-		show('Tagesnotiz', true);
+		show(DAILY, true);
 		void tick().then(() => journal?.focus(line));
 	}
 
 	watchDashboard<Dashboard>(false, (snapshot) => (data = snapshot));
 	$effect(() => {
-		if (dailyLink && day) show('Tagesnotiz', true);
+		if (dailyLink && day) show(DAILY, true);
 	});
 	function today() {
 		const current = isoDay(new Date());
@@ -129,11 +132,11 @@
 
 <DeskHeader />
 
-{#snippet heading(name: string, count?: number)}
+{#snippet heading(name: string, label: string, count?: number)}
 	<button type="button" class="heading" aria-expanded={opened[name] ?? expanded(name)}
 		onclick={() => show(name, !(opened[name] ?? expanded(name)))}>
 		<Icon name={(opened[name] ?? expanded(name)) ? 'chevron-down' : 'chevron-right'} />
-		{name}
+		{label}
 		{#if count !== undefined}<span>{count}</span>{:else}<span class="kbd">Alt+Q</span>{/if}
 	</button>
 {/snippet}
@@ -141,14 +144,14 @@
 <div class="split" bind:this={split} style:--rail="{ui.deskRail}%">
 	<div class="column">
 		<div class="bar">
-			{@render heading('Tagesnotiz')}
+			{@render heading(DAILY, 'Tagesnotiz')}
 			{#if from}
 				<button class="btn" onclick={() => goBack(from)}>{backLabel(from)}</button>
 			{/if}
 		</div>
-		<div class="daily" class:closed={!(opened.Tagesnotiz ?? expanded('Tagesnotiz'))}>
+		<div class="daily" class:closed={!(opened[DAILY] ?? expanded(DAILY))}>
 			<div class="date">
-				<h1>{date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })} <span>{date.getFullYear()}</span></h1>
+				<h1>{date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })} <span>{date.getFullYear()}</span></h1>
 				<a class="btn out sq" href={move(-1)} aria-label="Vorheriger Tag">‹</a>
 				<a class="btn out sq" href={move(1)} aria-label="Nächster Tag">›</a>
 				<button type="button" class="btn out" onclick={today}>Heute</button>
@@ -159,16 +162,16 @@
 		</div>
 		{#if data}
 			<section>
-				{@render heading('Aktive Projekte', data.projects.length)}
-				{#if opened['Aktive Projekte'] ?? expanded('Aktive Projekte')}
+				{@render heading(PROJECTS, 'Aktive Projekte', data.projects.length)}
+				{#if opened[PROJECTS] ?? expanded(PROJECTS)}
 					{#each data.projects as project (project.entry.id)}
 						<a class="project" href="/m/desk/note/{project.entry.id}">
 							<div class="row"><Icon name="folder" /><b>{project.entry.title || 'Ohne Titel'}</b>
 								<small>{project.entry.customer}</small><strong>{project.total ? `Plan ${project.done} / ${project.total}` : ''}</strong></div>
 							<div class="phases">
 								{#each project.phases as phase, i (i)}
-									<div><small>{phase.name} <span>{phase.done} / {phase.total}</span></small>
-										<progress max={phase.total} value={phase.done} aria-label={phase.name}></progress></div>
+									<div><small>{phaseName(phase.name)} <span>{phase.done} / {phase.total}</span></small>
+										<progress max={phase.total} value={phase.done} aria-label={phaseName(phase.name)}></progress></div>
 								{/each}
 							</div>
 						</a>

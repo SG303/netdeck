@@ -32,16 +32,23 @@ export interface Phase {
 	items: Item[];
 }
 
+/** The server's name for the lines above the first heading. */
+const GENERAL = 'Allgemein'; // stays German
+export const phaseName = (name: string) => (name === GENERAL ? 'Allgemein' : name);
+export const isGeneral = (name: string) => name === GENERAL;
+
 export interface Group {
 	entry: BoardEntry;
 	phases: Phase[];
 	members: Group[];
 }
 
-export const NO_CUSTOMER = 'Ohne Kunde';
+/** Sorted last and shown as "Ohne Kunde". */
+const NO_CUSTOMER = '\u0000';
+export const customerName = (customer: string) => (customer === NO_CUSTOMER ? 'Ohne Kunde' : customer);
 
 const byCustomer = (a: string, b: string) =>
-	a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, 'de', { sensitivity: 'base' });
+	a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, locale(), { sensitivity: 'base' });
 
 export function entryTitle(entry: BoardEntry): string {
 	if (entry.kind !== 'daily' || !entry.date) return entry.title;
@@ -160,7 +167,7 @@ export class Arrangement {
 		const phases: Phase[] = [];
 		const general = items.filter((i) => i.row.line < (entry.headings[0]?.line ?? Infinity));
 		if (general.length || !entry.headings.length) {
-			phases.push({ name: 'Allgemein', heading: -1, raw: '', items: general });
+			phases.push({ name: GENERAL, heading: -1, raw: '', items: general });
 		}
 		entry.headings.forEach((h, index) => {
 			const end = entry.headings[index + 1]?.line ?? Infinity;

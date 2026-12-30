@@ -18,11 +18,11 @@
 		}
 	}
 </script>
-{#snippet order(list:string[],name:string)}
+{#snippet order(list:string[],kind:'agenda'|'checklist',name:string)}
  <h3>{name} · {list.length}</h3>
- {#if !list.length&&name==='Gespräch'}<p>Wähle mindestens eine Gesprächsfrage aus.</p>{/if}
+ {#if !list.length&&kind==='agenda'}<p>Wähle mindestens eine Gesprächsfrage aus.</p>{/if}
  {#each list as key,i (key)}
- <div class="survey-choice" role="group" draggable="true" ondragstart={()=>{drag=i;from=name;}} ondragend={()=>drag=-1} ondragover={e=>e.preventDefault()} ondrop={e=>{e.preventDefault();if(from===name)move(list,drag,i);drag=-1;}}>
+ <div class="survey-choice" role="group" draggable="true" ondragstart={()=>{drag=i;from=kind;}} ondragend={()=>drag=-1} ondragover={e=>e.preventDefault()} ondrop={e=>{e.preventDefault();if(from===kind)move(list,drag,i);drag=-1;}}>
  <span>⠿ &nbsp;{i+1} · {qs[key]?.title??key}</span>
  <button class="btn" aria-label="Nach oben" disabled={i===0} onclick={()=>move(list,i,i-1)}>↑</button>
  <button class="btn" aria-label="Nach unten" disabled={i===list.length-1} onclick={()=>move(list,i,i+1)}>↓</button>
@@ -55,8 +55,8 @@
  <option value="">+ Frage ergänzen</option>{#each available as q (q.id)}<option value={q.id}>{q.title}</option>{/each}
  </select>
 </div>
-{@render order(t.agenda,'Gespräch')}
-{#if t.checklist}{@render order(t.checklist,'Checkliste')}{/if}
+{@render order(t.agenda,'agenda','Gespräch')}
+{#if t.checklist}{@render order(t.checklist,'checklist','Checkliste')}{/if}
 <style>
  .survey-choice {gap:4px}
  .survey-choice[draggable=true] {cursor:grab}

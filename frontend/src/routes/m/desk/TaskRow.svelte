@@ -67,7 +67,7 @@
 		[
 			(task ?? item.host).customer || item.host.customer,
 			own ? item.host.ticket || 'Task-Notiz' : entryTitle(item.host),
-			!own && item.row.phase !== 'Allgemein' ? item.row.phase : ''
+			!own && !isGeneral(item.row.phase) ? item.row.phase : ''
 		]
 			.filter(Boolean)
 			.join(' · ')

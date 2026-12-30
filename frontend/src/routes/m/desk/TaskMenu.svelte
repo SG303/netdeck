@@ -150,14 +150,14 @@
 		{@render back('Zurück')}
 		<hr />
 		<div class="month">
-			<b>{month.toLocaleDateString('de-CH', { month: 'long', year: 'numeric' })}</b>
+			<b>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</b>
 			<button type="button" class="btn sq" aria-label="Vorheriger Monat" disabled={isoDay(month) <= today} onclick={() => void turn(-1)}
 				><Icon name="chevron-left" /></button
 			>
 			<button type="button" class="btn sq" aria-label="Nächster Monat" onclick={() => void turn(1)}><Icon name="chevron-right" /></button>
 		</div>
 		<div class="days">
-			{#each ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as name (name)}<span>{name}</span>{/each}
+			{#each [1, 2, 3, 4, 5, 6, 0] as weekday (weekday)}<span>{tr.common.weekdays[weekday]}</span>{/each}
 			{#each days as day, index (day)}
 				<button
 					type="button"

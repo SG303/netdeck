@@ -508,7 +508,7 @@
 		{#if phase.items.length || withAdd}
 			{#if withAdd || phase.heading !== -1}
 				<div class="phase">
-					<span>{phase.name}</span>
+					<span>{phaseName(phase.name)}</span>
 					<span class="q">{view?.count(phase.items)}</span>
 				</div>
 			{/if}
@@ -529,8 +529,8 @@
 						<!-- svelte-ignore a11y_autofocus -->
 						<input
 							bind:value={draft}
-							placeholder="Neuer Task in {phase.name} …"
-							aria-label="Neuer Task in {phase.name}"
+							placeholder="Neuer Task in {phaseName(phase.name)} …"
+							aria-label="Neuer Task in {phaseName(phase.name)}"
 							maxlength="2000"
 							autofocus
 							onkeydown={(e) => e.key === 'Escape' && ((adding = ''), (draft = ''))}
@@ -542,7 +542,7 @@
 					<button
 						type="button"
 						class="plus"
-						aria-label="Task in {phase.name} hinzufügen"
+						aria-label="Task in {phaseName(phase.name)} hinzufügen"
 						onclick={() => ((adding = key), (draft = ''))}
 					>
 						<Icon name="plus" />Task
@@ -622,7 +622,7 @@
 		{#if !overview}
 		<div class="filters">
 			<div class="picks">
-				<Pick label="Kunde" all="Alle Kunden" options={(view?.customers ?? []).map((name) => ({ value: name, label: name }))} bind:value={filters.customer} />
+				<Pick label="Kunde" all="Alle Kunden" options={(view?.customers ?? []).map((name) => ({ value: name, label: customerName(name) }))} bind:value={filters.customer} />
 				<Pick label="Typ" all="Alle Typen" options={types.map((name) => ({ value: name, label: name }))} bind:value={filters.type} />
 				<Pick label="Art" all="Alle Arten" options={KINDS} bind:value={filters.kind} />
 			</div>
@@ -694,7 +694,7 @@
 								<div class="bars">
 									{#each progress.phases as phase (phase.name)}
 										<div class="bar">
-											<span class="name">{phase.name}</span>
+											<span class="name">{phaseName(phase.name)}</span>
 											<span class="num">{phase.done} / {phase.total}</span>
 											<span class="track"
 												><span class="fill" class:full={phase.done === phase.total} style:width="{(phase.done / phase.total) * 100}%"
@@ -774,7 +774,7 @@
 					</button>
 				{/each}
 				{#each view.panel() as c (c.customer)}
-					<div class="cust"><span>{c.customer}</span><span class="n">{c.open}</span></div>
+					<div class="cust"><span>{customerName(c.customer)}</span><span class="n">{c.open}</span></div>
 					{#each c.entries as e (e.entry.id)}
 						<button
 							type="button"

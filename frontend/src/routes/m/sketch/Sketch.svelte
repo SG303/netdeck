@@ -12,6 +12,7 @@
 	import { plural } from '#lib/format.ts';
 	import { needPreview, sketchpad, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
+	import { saveLabel, type SaveState } from '#lib/savestate.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import type { Editor, Style } from './editor';
 	import { loadEditor } from './load';
@@ -37,14 +38,13 @@
 		date: string | null;
 	}
 
-	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
 
 	let entry = $state.raw<Omit<Saved, 'files'> | null>(null);
 	let title = $state(defaultTitle());
 	let customer = $state(untrack(() => pad?.customer ?? ''));
 	let customers = $state.raw<string[]>([]);
 	let editor = $state.raw<Editor>();
-	let status = $state<SaveState>('Gespeichert');
+	let status = $state<SaveState>('saved');
 	let conflict = $state<'' | 'changed' | 'deleted'>('');
 	let failure = $state('');
 	let missing = $state(false);
@@ -70,14 +70,14 @@
 	let announce = true;
 
 	const current = () => JSON.stringify([title.trim(), customer.trim(), editor?.fingerprint()]);
-	const settled = () => status === 'Gespeichert' && !saving;
+	const settled = () => status === 'saved' && !saving;
 
 	function edited() {
 		if (!editor || current() === stored) return;
 		// An empty sheet is not worth storing, whatever its title says.
 		if (!entry && editor.isEmpty()) return;
 		failure = '';
-		status = 'Nicht gespeichert';
+		status = 'unsaved';
 		if (conflict) return;
 		if (!dirtySince) dirtySince = Date.now();
 		clearTimeout(timer);
@@ -97,13 +97,13 @@
 		const sent = current();
 		const started = dirtySince;
 		dirtySince = 0;
-		status = 'Speichert …';
+		status = 'saving';
 		try {
 			const body = { title, customer, session, client: CLIENT, ...(await editor.drawing(known)) };
 			if (entry) {
 				adopt(await api.put<Saved>(`/api/m/sketch/entries/${entry.id}`, { ...body, revision: entry.revision }));
 			} else if (!body.elements.length) {
-				status = 'Gespeichert';
+				status = 'saved';
 				return;
 			} else {
 				adopt(await api.post<Saved>('/api/m/sketch/entries', { ...body, id: own }));
@@ -114,10 +114,10 @@
 			}
 			stored = sent;
 			failure = '';
-			status = 'Gespeichert';
+			status = 'saved';
 			edited();
 		} catch (e) {
-			status = 'Nicht gespeichert';
+			status = 'unsaved';
 			dirtySince = started || Date.now();
 			known = {};
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
@@ -130,7 +130,7 @@
 		// A running save may have missed the latest change: wait for it, then look again.
 		while (saving) await saving;
 		clearTimeout(timer);
-		if (conflict || status === 'Gespeichert') return;
+		if (conflict || status === 'saved') return;
 		saving = store().finally(() => (saving = null));
 		await saving;
 	}
@@ -167,7 +167,7 @@
 		stored = current();
 		conflict = '';
 		failure = '';
-		status = 'Gespeichert';
+		status = 'saved';
 		dirtySince = 0;
 		clearTimeout(timer);
 	}
@@ -202,7 +202,7 @@
 			title = `${title.trim() || 'Ohne Titel'} (Kopie)`;
 		}
 		if (pad) announce = false;
-		status = 'Nicht gespeichert';
+		status = 'unsaved';
 		await save();
 		if (settled()) toast(copy ? 'Als Kopie gespeichert' : 'Skizze behalten');
 	}
@@ -222,7 +222,7 @@
 
 	/** Saves what is pending when the page goes away without asking, for example because netdeck stopped. */
 	function flush() {
-		if (!editor || leaving || conflict || status !== 'Nicht gespeichert') return;
+		if (!editor || leaving || conflict || status !== 'unsaved') return;
 		// The canvas is about to go: take the drawing now, with all its images.
 		const drawing = editor.drawing({});
 		const running = saving;
@@ -327,7 +327,7 @@
 			api.get<string[]>('/api/m/sketch/customers'),
 			api.get<string[]>('/api/m/desk/customers').catch(() => [])
 		]);
-		customers = [...new Set(names.flat())].sort((a, b) => a.localeCompare(b, 'de-CH'));
+		customers = [...new Set(names.flat())].sort((a, b) => a.localeCompare(b, locale()));
 	}
 
 	function mount(target: HTMLElement) {
@@ -498,8 +498,8 @@
 				<span class="err" role="alert">{failure}</span>
 				{#if editor}<button type="button" class="btn out" onclick={() => ((failure = ''), void save())}>Nochmals</button>{/if}
 			{/if}
-			{#if entry || status !== 'Gespeichert'}
-				<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			{#if entry || status !== 'saved'}
+				<span class="state savestate" class:dirty={status !== 'saved'} role="status">{saveLabel(status)}</span>
 			{/if}
 			{#if !pad && entry && notes.length}
 				<Menu
@@ -585,8 +585,9 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div onkeydown={(event) => event.stopPropagation()}>
 	<Dialog bind:open={confirmDelete} title="Skizze löschen?">
+		{@const name = title.trim() || 'Ohne Titel'}
 		<p class="s">
-			«{title.trim() || 'Ohne Titel'}» wird mit allen älteren Ständen endgültig gelöscht. Ältere Sicherungen
+			«{name}» wird mit allen älteren Ständen endgültig gelöscht. Ältere Sicherungen
 			enthalten sie, bis sie ersetzt werden.
 		</p>
 		{#if notes.length}

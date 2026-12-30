@@ -3,14 +3,14 @@
 	import type { Metric, Rack } from './model';
 	let { session, id, rack }: { session: Session; id: string; rack: Rack } = $props();
 	let selected = $state(''), reason = $state(''), value = $state<number | undefined>();
-	const number = new Intl.NumberFormat('de-CH', { maximumFractionDigits: 4 });
-	const missing: Record<string, [string, string]> = {
+	const number = $derived(new Intl.NumberFormat(locale(), { maximumFractionDigits: 4 }));
+	const missing = $derived<Record<string, [string, string]>>({
 		ports: ['Basisbedarf oder Anschlüsse der Endgeräte', 'Portzahl im Rack oder an den Switches'],
 		poe: ['Watt je Endgerät oder manueller PoE-Bedarf', 'PoE-Budget der Switches oder des Racks'],
 		space: ['Platzbedarf oder Höhe aller Geräte in HE', 'Rackgrösse in HE'],
 		power: ['Strombedarf des Racks oder aller Geräte', 'verfügbare Leistung im Rack'],
 		uplinks: ['benötigte Uplinks', 'Verbindungen oder Anzahl Uplinks der Switches']
-	};
+	});
 	function show(n: number | null) { return n === null ? 'Offen' : number.format(n); }
 	function edit(m: Metric) {
 		selected = m.key;

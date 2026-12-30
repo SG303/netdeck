@@ -93,7 +93,7 @@
 {:else}
 	<span class="note">
 		<Icon name="sketch" />
-		{#if card === null}Skizze gelöscht{#if label}<span>«{label}»</span>{/if}
+		{#if card === null}Skizze gelöscht{#if label}<span>{`«${label}»`}</span>{/if}
 		{:else if failed}Skizze konnte nicht geladen werden
 		{:else}{label || 'Skizze'}{/if}
 	</span>

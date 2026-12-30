@@ -11,15 +11,17 @@
 
 	let { session, resume }: { session: Session; resume: (issue?: Issue) => Promise<void> } = $props();
 	const fields = $derived(session.data.fields);
+	type Tab = 'check' | 'reports' | 'versions';
+	const tabs = $derived<[Tab, string][]>([['check', 'Prüfung'], ['reports', 'Berichte'], ['versions', 'Versionen']]);
 	const closed = $derived(fields.status === 'closed');
-	let tab = $state(untrack(() => closed ? 'Berichte' : 'Prüfung'));
+	let tab = $state<Tab>(untrack(() => closed ? 'reports' : 'check'));
 	let report = $state.raw<Report>(), version = $state(0), busy = $state(false), error = $state('');
 	let confirm = $state(false), acknowledge = $state(false);
 	const review = $derived(report?.review);
 	const gaps = $derived(Object.values(review?.groups ?? {}).reduce((n, group) => n + group.length, 0));
 	const current = $derived(version === 0);
 	const caption = $derived(version ? 'Version ' + version : closed ? 'Version ' + (report?.versions[0]?.number ?? '…') : 'Arbeitsstand');
-	async function load(number: number, next: string) {
+	async function load(number: number, next: Tab) {
 		busy = true; error = '';
 		try {
 			if (!await session.flush()) throw Error(session.error);
@@ -46,20 +48,20 @@
  {#if !current}
  <button class="btn pri" disabled={busy} onclick={()=>void load(0,tab)}>{closed?'Neueste Version':'Zum Arbeitsstand'}</button>
  {:else if report}
- <button class="btn pri" disabled={busy} onclick={()=>{if(!closed&&tab!=='Prüfung'){tab='Prüfung';return;}acknowledge=false;confirm=true;}}>{closed?'Wieder öffnen':tab==='Prüfung'?'Abschliessen':'Abschluss prüfen'}</button>
+ <button class="btn pri" disabled={busy} onclick={()=>{if(!closed&&tab!=='check'){tab='check';return;}acknowledge=false;confirm=true;}}>{closed?'Wieder öffnen':tab==='check'?'Abschliessen':'Abschluss prüfen'}</button>
  {/if}
  {/snippet}
 </PageHeader>
 <div class="tbar survey-bar">
- {#each ['Prüfung','Berichte','Versionen'] as name (name)}
- <button class="vt" class:on={tab===name} disabled={busy} onclick={()=>tab=name}>{name}{name==='Versionen'&&report?' · '+report.versions.length:''}</button>
+ {#each tabs as [id, name] (id)}
+ <button class="vt" class:on={tab===id} disabled={busy} onclick={()=>tab=id}>{name}{id==='versions'&&report?' · '+report.versions.length:''}</button>
  {/each}
  <div class="spacer"></div><b>{caption}</b><span class="s">{closed||version?' · abgeschlossen':''}</span>
 </div>
 {#if error}<div class="survey-alert" role="alert">{error} <button class="btn out" onclick={()=>window.location.reload()}>Neu laden</button></div>{/if}
 {#if busy}<p class="survey-empty">Aufnahme wird geprüft …</p>
 {:else if report && review}
- {#if tab==='Prüfung'}
+ {#if tab==='check'}
  <div class="page survey"><div class="review">
  <main>
  <h1>Abschlussprüfung</h1>
@@ -68,22 +70,22 @@
  <h2>Offene Punkte · {gaps}</h2>
  {#each Object.entries(review.groups) as [name,items] (name)}
  <details>
- <summary>{name}<span>{items.length}</span></summary>
+ <summary>{serverText(name)}<span>{items.length}</span></summary>
  {#each items as item,i (i)}
- <div class="fact"><div><small>{item.where}</small>{item.text}</div>
+ <div class="fact"><div><small>{serverText(item.where)}</small>{serverText(item.text)}</div>
  {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>Ansehen</button>{/if}</div>
  {/each}
  </details>
  {:else}<p>Keine offenen Punkte für den Abschluss.</p>{/each}
  {#if review.risks.length}
  <h2>Bewusst akzeptierte Risiken</h2>
- {#each review.risks as risk,i (i)}<p><b>{risk.where}</b> · {risk.text}<small>{risk.reason}</small></p>{/each}
+ {#each review.risks as risk,i (i)}<p><b>{serverText(risk.where)}</b> · {risk.text}<small>{risk.reason}</small></p>{/each}
  {/if}
  <h2>Freigaben für Kunden</h2>
  <p>Nur freigegebene Angaben und Bilder erscheinen in Kundenausgaben. Interne Notizen und Befunde bleiben intern.</p>
  {#if review.approvals.length}
  <details><summary>Ohne Freigabe ausgeblendet<span>{review.approvals.length}</span></summary>
- {#each review.approvals as item,i (i)}<div class="fact"><div><small>{item.where}</small>{item.text}</div>
+ {#each review.approvals as item,i (i)}<div class="fact"><div><small>{serverText(item.where)}</small>{serverText(item.text)}</div>
  {#if !closed&&current}<button class="btn out" onclick={()=>void resume(item)}>Prüfen</button>{/if}</div>{/each}
  </details>
  {/if}
@@ -93,29 +95,29 @@
  {#each review.domains as d (d.title)}
  {#if d.causes.length}
  <details>
- <summary class="fact">{d.title}<span class:down={d.level==='Unzureichend'}>{d.level}</span></summary>
+ <summary class="fact">{d.title}<span class:down={d.level==='Unzureichend'}>{serverText(d.level)}</span></summary>
  {#each d.causes as cause,i (i)}
  <div class="cause">
- <small>{cause.where}</small>
- {#if !closed&&current}<button class="survey-ref" onclick={()=>void resume(cause)}>{cause.text}</button>
- {:else}{cause.text}{/if}
+ <small>{serverText(cause.where)}</small>
+ {#if !closed&&current}<button class="survey-ref" onclick={()=>void resume(cause)}>{serverText(cause.text)}</button>
+ {:else}{serverText(cause.text)}{/if}
  </div>
  {/each}
  </details>
  {:else}
- <div class="fact"><span>{d.title}</span><b class:s={d.level==='Nicht beurteilt'}>{d.level}</b></div>
+ <div class="fact"><span>{d.title}</span><b class:s={d.level==='Nicht beurteilt'}>{serverText(d.level)}</b></div>
  {/if}
  {/each}
  </aside>
  </div></div>
- {:else if tab==='Versionen'}
+ {:else if tab==='versions'}
  <div class="page survey"><div class="wrap">
  <h1>Abgeschlossene Versionen</h1>
  <p class="s">Frühere Berichte, Berechnungen und Fotofreigaben bleiben erhalten. Beim erneuten Abschluss entsteht eine neue Version.</p>
  {#each report.versions as v (v.number)}
  <div class="fact"><div><b>Version {v.number}</b><small>{dayTime(v.completed)}</small></div>
- <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'Prüfung')}>Prüfung ansehen</button>
- <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'Berichte')}>Bericht ansehen</button></div>
+ <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'check')}>Prüfung ansehen</button>
+ <button class="btn out" onclick={()=>void load(closed&&v.number===report?.versions[0].number?0:v.number,'reports')}>Bericht ansehen</button></div>
  {:else}<p class="survey-empty">Noch keine abgeschlossene Version.</p>{/each}
  </div></div>
  {:else}

@@ -11,6 +11,7 @@
 	import { onReconnect, subscribe } from '#lib/events.svelte.ts';
 	import { sketchpad, type SketchCard, type SketchRequest } from '#lib/sketches.svelte.ts';
 	import { setTitle } from '#lib/title.svelte.ts';
+	import { saveLabel, type SaveState } from '#lib/savestate.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import { ui } from '#lib/ui.svelte.ts';
 	import { backLabel, goBack, openedFrom } from './back';
@@ -22,7 +23,6 @@
 
 	let { id, day, oncreated }: { id: string; day?: string; oncreated?: (id: string) => void } = $props();
 
-	type SaveState = 'Gespeichert' | 'Speichert …' | 'Nicht gespeichert';
 	const blank = (): Fields => ({
 		title: '',
 		type: '',
@@ -43,7 +43,7 @@
 	let customers = $state<string[]>([]);
 	let projects = $state<Project[]>([]);
 	let editor = $state.raw<Editor>();
-	let status = $state<SaveState>('Gespeichert');
+	let status = $state<SaveState>('saved');
 	let conflict = $state<'' | 'changed' | 'deleted'>('');
 	let failure = $state('');
 	let missing = $state(false);
@@ -66,7 +66,7 @@
 
 	function edited() {
 		failure = '';
-		status = 'Nicht gespeichert';
+		status = 'unsaved';
 		if (conflict) return;
 		if (!dirtySince) dirtySince = Date.now();
 		clearTimeout(timer);
@@ -86,7 +86,7 @@
 		const sent = snapshot();
 		const started = dirtySince;
 		dirtySince = 0;
-		status = 'Speichert …';
+		status = 'saving';
 		saving = (async () => {
 			try {
 				const body = { ...sent, client: CLIENT };
@@ -109,10 +109,10 @@
 					void goto(`/m/desk/note/${created.id}`, { replace: true, reset: false });
 					void loadMeta();
 				}
-				if (same(snapshot(), sent)) status = 'Gespeichert';
+				if (same(snapshot(), sent)) status = 'saved';
 				else edited();
 			} catch (e) {
-				status = 'Nicht gespeichert';
+				status = 'unsaved';
 				dirtySince = started || Date.now();
 				if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 				else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
@@ -122,7 +122,7 @@
 			}
 			if (again) {
 				again = false;
-				if (status !== 'Gespeichert') await save();
+				if (status !== 'saved') await save();
 			}
 		})();
 		return saving;
@@ -140,8 +140,8 @@
 
 	/** Saves pending edits; false while a conflict or an error keeps them local. */
 	export async function settle(): Promise<boolean> {
-		if (status !== 'Gespeichert' || saving) await save();
-		return status === 'Gespeichert';
+		if (status !== 'saved' || saving) await save();
+		return status === 'saved';
 	}
 
 	/** Takes over what the task list changed on the server and keeps text typed since.
@@ -173,7 +173,7 @@
 		const request = ++reloadSequence;
 		const current = await fetchEntry();
 		if (request !== reloadSequence) return;
-		if (automatic && status !== 'Gespeichert') {
+		if (automatic && status !== 'saved') {
 			conflict = current ? 'changed' : 'deleted';
 			return;
 		}
@@ -191,7 +191,7 @@
 		editor?.replace(current?.body ?? '');
 		conflict = '';
 		failure = '';
-		status = 'Gespeichert';
+		status = 'saved';
 		dirtySince = 0;
 		clearTimeout(timer);
 	}
@@ -249,7 +249,7 @@
 		const event = data as { id: string; revision?: number; client: string; deleted?: boolean; day?: string };
 		if (day) {
 			if (event.client === CLIENT || (event.day !== day && event.id !== entry?.id)) return;
-			if (status === 'Gespeichert' && !saving) void reload(true);
+			if (status === 'saved' && !saving) void reload(true);
 			else conflict = event.deleted ? 'deleted' : 'changed';
 			return;
 		}
@@ -264,7 +264,7 @@
 		}
 		if (event.client === CLIENT || (event.revision && acknowledged.has(event.revision))) return;
 		if (event.deleted) conflict = 'deleted';
-		else if (status === 'Gespeichert' && !saving) void reload(true);
+		else if (status === 'saved' && !saving) void reload(true);
 		else conflict = 'changed';
 	}
 
@@ -273,7 +273,7 @@
 		if (day) {
 			const latest = await fetchEntry();
 			if (latest?.id !== entry?.id || latest?.revision !== entry?.revision) {
-				if (status === 'Gespeichert' && !saving) await reload(true);
+				if (status === 'saved' && !saving) await reload(true);
 				else conflict = latest ? 'changed' : 'deleted';
 			}
 			return;
@@ -282,7 +282,7 @@
 		const current = await fetchEntry();
 		if (!current) conflict = 'deleted';
 		else if (current.revision !== entry.revision) {
-			if (status === 'Gespeichert' && !saving) await reload(true);
+			if (status === 'saved' && !saving) await reload(true);
 			else conflict = 'changed';
 		} else void loadMeta();
 	}
@@ -399,7 +399,7 @@
 		// Back only closes the sketch on top of the note.
 		if (sketchpad.request && nav.type === 'popstate') return;
 		if (entry && nav.to.url.pathname === `/m/desk/note/${entry.id}`) return;
-		if (status === 'Gespeichert' && !saving) return;
+		if (status === 'saved' && !saving) return;
 		nav.cancel();
 		const target = nav.to.url;
 		// Back and forward stay a step in the history, so the list there restores its state.
@@ -416,13 +416,13 @@
 			});
 			return;
 		}
-		void save().then(() => status === 'Gespeichert' && go());
+		void save().then(() => status === 'saved' && go());
 	});
 </script>
 
 <svelte:window
 	onbeforeunload={(event: BeforeUnloadEvent) => {
-		if (status !== 'Gespeichert' || saving) event.preventDefault();
+		if (status !== 'saved' || saving) event.preventDefault();
 	}}
 />
 
@@ -441,7 +441,7 @@
 {#if day}
 	<div class="daily-state">
 		{#if failure}<span class="err" role="alert">{failure}</span>{/if}
-		<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+		<span class="state savestate" class:dirty={status !== 'saved'} role="status">{saveLabel(status)}</span>
 		{#if editor && !conflict}{@render sketchMenu()}{/if}
 	</div>
 {:else}
@@ -458,7 +458,7 @@
 		{/snippet}
 		{#snippet tools()}
 			{#if failure}<span class="err" role="alert">{failure}</span>{/if}
-			<span class="state savestate" class:dirty={status !== 'Gespeichert'} role="status">{status}</span>
+			<span class="state savestate" class:dirty={status !== 'saved'} role="status">{saveLabel(status)}</span>
 			{#if editor && !conflict}{@render sketchMenu()}{/if}
 			{#if entry}
 				<Menu
@@ -531,8 +531,9 @@
 <SketchPicker bind:open={picking} onpick={(chosen: SketchCard) => editor?.insertBlock(sketchMarkdown(chosen))} />
 
 <Dialog bind:open={confirmDelete} title="Notiz löschen?">
+	{@const name = fields.title.trim() || 'Ohne Titel'}
 	<p class="s">
-		«{fields.title.trim() || 'Ohne Titel'}» wird endgültig gelöscht. Ältere Sicherungen enthalten sie, bis
+		«{name}» wird endgültig gelöscht. Ältere Sicherungen enthalten sie, bis
 		sie ersetzt werden.
 	</p>
 	{#snippet actions()}
