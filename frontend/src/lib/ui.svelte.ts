@@ -63,6 +63,11 @@ export function saveUi(): void {
 	}
 }
 
+/** Another tab changed the language: this one follows, with everything that is open in it. */
+export function followLanguage(event: StorageEvent): void {
+	if (event.key === KEY) ui.language = load().language;
+}
+
 export function applyLanguage(): void {
 	document.documentElement.lang = ui.language === 'de' ? 'de-CH' : 'en';
 }

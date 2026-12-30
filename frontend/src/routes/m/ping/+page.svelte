@@ -72,7 +72,7 @@
 </div>
 
 <div class="colh">
-	<span></span><span>{tr.ping.session}</span><span class="tr">{tr.ping.targets}</span><span class="tr">{tr.ping.stillMissing}</span>
+	<span></span><span>{tr.ping.session}</span><span class="tr">{tr.ping.targets}</span><span class="tr">{tr.ping.missingColumn}</span>
 	<span class="tr">{tr.ping.back2}</span><span class="tr">{tr.ping.notBefore}</span><span>{tr.ping.baseline}</span>
 	<span class="tr">{tr.ping.lastMeasurement}</span>
 </div>

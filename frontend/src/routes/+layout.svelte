@@ -31,6 +31,7 @@
 		SIDEBAR_MIN,
 		applyLanguage,
 		applyTheme,
+		followLanguage,
 		saveUi,
 		ui
 	} from '#lib/ui.svelte.ts';
@@ -201,7 +202,7 @@
 	const sidebarWidth = $derived(icons ? SIDEBAR_ICONS : ui.sidebarWidth);
 </script>
 
-<svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} />
+<svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} onstorage={followLanguage} />
 
 <a class="skip" href="#main">{tr.app.skipToContent}</a>
 <div

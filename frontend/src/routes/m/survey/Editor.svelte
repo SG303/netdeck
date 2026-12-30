@@ -64,9 +64,9 @@
 			if ('vendor' in next && next.vendor) { delete next.vendor; next.domain = 'general'; }
 			next.id = 'personal.' + section + '.' + newId();
 			if ('version' in next) next.version = 1;
-			if ('name' in next) next.name += ' · Kopie';
-			else if ('answer' in next) next.title = next.title.slice(0, -1) + ' (Kopie)?';
-			else next.title += ' · Kopie';
+			if ('name' in next) next.name = tr.survey.copyName(next.name);
+			else if ('answer' in next) next.title = tr.survey.copyQuestion(next.title.slice(0, -1));
+			else next.title = tr.survey.copyName(next.title);
 		}
 		const items: Definition[] = lib[section];
 		items.unshift(next); go(section, next.id);

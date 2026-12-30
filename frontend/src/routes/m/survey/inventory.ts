@@ -29,7 +29,7 @@ export function split(data: Data, id: string, count: number, rows: Row[] = []) {
 	const objects: Data['objects'] = {
 		...data.objects,
 		[id]: { ...original, details, quantity: original.quantity - count },
-		[next]: { ...original, details, quantity: count, name: (original.name.slice(0, 170) + ' · Teil') },
+		[next]: { ...original, details, quantity: count, name: tr.survey.partName(original.name.slice(0, 170)) },
 	};
 	// Only per-unit answers travel to the new group. External links and photos stay put.
 	objects[next].fibers = [];
@@ -54,7 +54,7 @@ export function duplicate(data: Data, root: string) {
 	collect(root);
 	const sites = { ...data.sites };
 	const objects = { ...data.objects };
-	if (sites[root]) sites[ids[root]] = sites[root].slice(0, 171) + ' · Kopie';
+	if (sites[root]) sites[ids[root]] = tr.survey.copyName(sites[root].slice(0, 171));
 	for (const [id, target] of Object.entries(ids)) {
 		const item = data.objects[id];
 		if (!item) continue;
@@ -66,7 +66,7 @@ export function duplicate(data: Data, root: string) {
 			if (typeof ref === 'string') details[end] = ids[ref];
 		}
 		objects[target] = {
-			...item, details, name: id === root ? item.name.slice(0, 171) + ' · Kopie' : item.name,
+			...item, details, name: id === root ? tr.survey.copyName(item.name.slice(0, 171)) : item.name,
 			site: ids[item.site] ?? item.site, rack: item.rack ? (ids[item.rack] ?? item.rack) : null,
 			parent: item.parent ? (ids[item.parent] ?? item.parent) : null,
 			fibers: item.fibers.map(k => ids[k]).filter(Boolean)

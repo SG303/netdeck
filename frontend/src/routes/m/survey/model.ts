@@ -7,7 +7,7 @@ export const kinds = {
 	get device() { return tr.survey.device; }, get interface() { return tr.survey.interface; }, get link() { return tr.survey.connection; }
 };
 export const phases = { get interview() { return tr.survey.interview; }, get technical() { return tr.survey.technicalSurvey; }, get review() { return tr.survey.followUpWork; }, get all() { return tr.survey.allPhases; } };
-export const categories = { current_state: 'IST', target_state: 'SOLL', get constraint() { return tr.survey.constraint; } };
+export const categories = { get current_state() { return tr.survey.current; }, get target_state() { return tr.survey.target2; }, get constraint() { return tr.survey.constraint; } };
 export const disclosures = { get customer() { return tr.survey.customerReport; }, get internal() { return tr.survey.internalOnly; }, get review() { return tr.survey.checkBeforeExport; } };
 export type Margins = { ports: number; poe: number; space: number };
 export type Plan = { margins: Margins; growth: number; population: string; managed: string; nac_count: number | null; managed_count: number | null; license_model: string; per_license: number };

@@ -138,7 +138,7 @@
 			<p>{tr.survey.singleQuestionsTakePrecedenceOver}</p>
 			<input class="input" type="search" aria-label={tr.survey.searchQuestionCatalogue} placeholder={tr.survey.searchQuestionCatalogue} bind:value={search}/>
 			{#each matches as q (q.id)}
-				<label class="survey-choice"><span>{q.title}<small>{lib.topics.find(t=>t.id===q.topic)?.title} · {depths[q.depth]}{q.activation?' · Bedingt':''}</small></span>
+				<label class="survey-choice"><span>{q.title}<small>{lib.topics.find(t=>t.id===q.topic)?.title} · {depths[q.depth]}{q.activation?tr.survey.conditionalSuffix:''}</small></span>
 					<select class="input" value={scope.include.includes(q.id)?'include':scope.exclude.includes(q.id)?'exclude':''} onchange={e=>pick(q.id,e.currentTarget.value)}>
 						<option value="">{tr.common.automatic}</option><option value="include">{tr.common.show}</option><option value="exclude">{tr.survey.hide}</option>
 					</select>

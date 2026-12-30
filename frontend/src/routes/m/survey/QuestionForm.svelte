@@ -78,7 +78,7 @@
  <div class="survey-line">
  {#each ['current','target'] as k (k)}
  {@const side=k as 'current'|'target'}
- <label><input type="checkbox" checked={q.vendors[side].includes(vendor)} onchange={()=>q.vendors[side]=toggle(q.vendors[side],vendor)}/>{side==='current'?'IST':'SOLL'}</label>
+ <label><input type="checkbox" checked={q.vendors[side].includes(vendor)} onchange={()=>q.vendors[side]=toggle(q.vendors[side],vendor)}/>{categories[side==='current'?'current_state':'target_state']}</label>
  {/each}
  </div>
  {/if}

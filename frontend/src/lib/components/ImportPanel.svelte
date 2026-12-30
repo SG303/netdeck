@@ -33,8 +33,8 @@
 
 	const tabs = $derived<{ id: Format; label: string }[]>([
 		{ id: 'paste', label: tr.ping.paste },
-		{ id: 'csv', label: 'CSV-Datei' },
-		{ id: 'sshawk', label: 'sshawk-JSON' }
+		{ id: 'csv', label: tr.ping.csvFile },
+		{ id: 'sshawk', label: tr.ping.sshawkJson }
 	]);
 
 	$effect(() => {

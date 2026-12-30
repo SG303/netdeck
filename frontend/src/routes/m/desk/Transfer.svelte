@@ -123,6 +123,13 @@
 			manual = true;
 		}
 	}
+
+	/** Errors of a file are "<name>: <message>". */
+	function fileText(problem: string): string {
+		const at = problem.indexOf(': ') + 2;
+		const whole = serverText(problem);
+		return whole === problem ? problem.slice(0, at) + serverText(problem.slice(at)) : whole;
+	}
 </script>
 
 <button type="button" class="btn out" onclick={() => start(true)}><Icon name="upload" />{tr.common.import}</button>
@@ -145,7 +152,7 @@
 		{#if preview}
 			<h4>{tr.desk.preview} {preview.native ? tr.desk.deskZip : tr.desk.conversion}</h4>
 			<div class="issues">
-				{#each preview.errors as problem, i (i)}<p class="error">{serverText(problem)}</p>{/each}
+				{#each preview.errors as problem, i (i)}<p class="error">{fileText(problem)}</p>{/each}
 				{#each preview.conflicts as conflict, i (i)}<p class="warnc">{serverText(conflict)}</p>{/each}
 				{#each preview.warnings as warning, i (i)}<p>{serverText(warning)}</p>{/each}
 			</div>

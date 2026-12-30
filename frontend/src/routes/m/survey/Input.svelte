@@ -76,7 +76,7 @@
 				{#each Array.from({length:Math.max(1,rows.length+Number(adding))},(_,i)=>i) as i (i)}
 					<tr>
 						{#each spec.columns ?? [] as c (c.id)}
-							{@const name=c.label+' · Zeile '+(i+1)}
+							{@const name=tr.survey.rowOf(c.label,i+1)}
 							<td>
 								{#if c.type==='single_choice'}
 									<select class="input" aria-label={name} value={rows[i]?.[c.id]??''} onchange={e=>cell(i,c.id,e.currentTarget.value)}>

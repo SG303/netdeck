@@ -288,7 +288,7 @@ export const de = {
 		new: 'neu',
 		goneSince: (down_since: Value) => `weg seit ${down_since}`,
 		backLower: (back_since: Value) => `zurück ${back_since}`,
-		goneFor: (downtime_s: Value) => `${downtime_s} weg`,
+		goneFor: (duration: Value) => `${duration} weg`,
 		neverGone: 'nie weg',
 		notReachableBefore: 'vorher nicht erreichbar',
 		respondingNow: 'antwortet jetzt',
@@ -378,6 +378,9 @@ export const de = {
 		showEntries: (n: Value, entries: Value) => `${n} ${entries} anzeigen`,
 		addSome: (n: Value, targets: Value) => `${n} ${targets} hinzufügen`,
 		oneLine: 'Zeile',
+		csvFile: 'CSV-Datei',
+		sshawkJson: 'sshawk-JSON',
+		missingColumn: 'Fehlt noch',
 	},
 	desk: {
 		theDailyNoteIsNot: 'Die Tagesnotiz ist noch nicht gespeichert.',
@@ -1513,6 +1516,12 @@ export const de = {
 		addQuestion3: 'Frage hinzufügen',
 		isMissing: 'fehlt',
 		goals: 'Ziele',
+		mandatorySuffix: ' · Pflicht',
+		conditionalSuffix: ' · Bedingt',
+		rowOf: (column: Value, n: Value) => `${column} · Zeile ${n}`,
+		copyName: (name: Value) => `${name} · Kopie`,
+		copyQuestion: (text: Value) => `${text} (Kopie)?`,
+		partName: (name: Value) => `${name} · Teil`,
 	}
 };
 

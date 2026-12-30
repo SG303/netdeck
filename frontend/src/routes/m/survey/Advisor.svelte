@@ -87,7 +87,7 @@
 		{#each list as r (r.context+':'+r.id)}
 			{@const key=r.context+':'+r.id}
 			<div class="ad-item">
-				<small>{label(data,r.context)} · {phases[qs[r.id].phase]}{r.required?' · Pflicht':''}</small>
+				<small>{label(data,r.context)} · {phases[qs[r.id].phase]}{r.required?tr.survey.mandatorySuffix:''}</small>
 				<button class="survey-ref" onclick={()=>jump(key)}>{qs[r.id].title}</button>
 				{#if r.reasons.length}<Reasons {qs} {data} {jump} reasons={r.reasons}/>{/if}
 				{#if qs[r.id].answer.type==='document_request'}

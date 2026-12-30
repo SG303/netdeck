@@ -39,7 +39,7 @@ function description(o: Item, data: Data) {
 			if (typeof key === 'string') info.push(side.toUpperCase() + ' · ' + label(data, key));
 		}
 	}
-	const labels: Record<string, string> = { ports: tr.survey.ports, used: tr.survey.used2, capacity: tr.survey.portsAvailable, budget: tr.survey.poeBudgetW, demand: tr.survey.baseDemand, units: 'HE', poe: tr.survey.poeW, connections: tr.survey.connections2, path: tr.survey.cableRoute2, media: tr.survey.medium, speed: tr.survey.speed };
+	const labels: Record<string, string> = { ports: tr.survey.ports, used: tr.survey.used2, capacity: tr.survey.portsAvailable, budget: tr.survey.poeBudgetW, demand: tr.survey.baseDemand, units: tr.survey.u, poe: tr.survey.poeW, connections: tr.survey.connections2, path: tr.survey.cableRoute2, media: tr.survey.medium, speed: tr.survey.speed };
 	for (const [k, name] of Object.entries(labels)) {
 		const value = d[k];
 		if (typeof value === 'string' || typeof value === 'number') info.push(name + ' ' + value);

@@ -292,7 +292,7 @@ export const en: Texts = {
 		new: 'new',
 		goneSince: (down_since) => `gone since ${down_since}`,
 		backLower: (back_since) => `back ${back_since}`,
-		goneFor: (downtime_s) => `gone for ${downtime_s}`,
+		goneFor: (duration) => `${duration} gone`,
 		neverGone: 'never gone',
 		notReachableBefore: 'not reachable before',
 		respondingNow: 'responding now',
@@ -382,6 +382,9 @@ export const en: Texts = {
 		showEntries: (n, entries) => `Show ${n} ${entries}`,
 		addSome: (n, targets) => `Add ${n} ${targets}`,
 		oneLine: 'line',
+		csvFile: 'CSV file',
+		sshawkJson: 'sshawk JSON',
+		missingColumn: 'Missing',
 	},
 	desk: {
 		theDailyNoteIsNot: 'The daily note is not saved yet.',
@@ -1517,5 +1520,11 @@ export const en: Texts = {
 		addQuestion3: 'Add question',
 		isMissing: 'is missing',
 		goals: 'Goals',
+		mandatorySuffix: ' · Mandatory',
+		conditionalSuffix: ' · Conditional',
+		rowOf: (column, n) => `${column} · Row ${n}`,
+		copyName: (name) => `${name} · copy`,
+		copyQuestion: (text) => `${text} (copy)?`,
+		partName: (name) => `${name} · part`,
 	}
 };

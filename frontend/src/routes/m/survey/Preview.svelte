@@ -55,7 +55,7 @@
  {@const key=row.context+':'+row.id}
  {@const q=qs[row.id]}
  <section class="survey-question">
- <small>{lib.topics.find(t=>t.id===q.topic)?.title}{row.required?' · Pflicht':''}</small>
+ <small>{lib.topics.find(t=>t.id===q.topic)?.title}{row.required?tr.survey.mandatorySuffix:''}</small>
  <h3>{q.title}</h3>
  {#each row.reasons as why (why.rule)}<small>{tr.survey.activeBecauseOf(why.title)}</small>{/each}
  <Input {q} objects={result.objects} context={row.context} value={answers[key]?.value??null} change={(value:Value,partial?:boolean)=>change(key,value,partial)}/>
