@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from netdeck import __version__, backup, lifecycle
-from netdeck.config import PORT, Config, default_data_dir
+from netdeck.config import PORT, Config, default_data_dir, standard_data_dir
 
 log = logging.getLogger("netdeck")
 
@@ -181,7 +181,7 @@ def restore(cfg: Config, file: Path) -> int:
     db = Database(cfg.db_path)
     try:
         backup.recover_restore(db, cfg)
-        backup.restore_backup(db, cfg, file)
+        backup.restore_backup(db, cfg, file, migration_sets(modules()))
         db.migrate(migration_sets(modules()))
     except backup.BackupError as exc:
         print(f"Restore failed: {exc}")
@@ -190,6 +190,13 @@ def restore(cfg: Config, file: Path) -> int:
         db.close()
     print(f"Restored {file}")
     return 0
+
+
+def _same_dir(a: Path, b: Path) -> bool:
+    try:
+        return a.samefile(b)  # also with other case, short names or links
+    except OSError:
+        return a == b
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -252,6 +259,12 @@ def main(argv: list[str] | None = None) -> None:
     if command == "serve":
         if (args.port != PORT or args.dev_host) and not args.dev:
             parser.error("--port and --dev-host need --dev")
+        if args.dev:
+            # Everyone in the network can reach development mode without a login.
+            given = getattr(args, "serve_data_dir", None) or args.data_dir
+            real = [d.resolve() for d in (standard_data_dir(), default_data_dir())]
+            if given is None or any(_same_dir(cfg.data_dir, d) for d in real):
+                parser.error("--dev needs --data-dir with a directory other than the normal one")
         cfg.dev = args.dev
         cfg.port = args.port
         cfg.extra_hosts = args.dev_host

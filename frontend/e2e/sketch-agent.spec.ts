@@ -26,6 +26,7 @@ async function raw(page: Page, name: string, args: Record<string, unknown>): Pro
 	if (!key) {
 		const on = await page.request.put(`${BASE}/api/system/agent`, { headers: HEADERS, data: { enabled: true } });
 		key = ((await on.json()) as { key: string }).key;
+		await page.request.put(`${BASE}/api/system/agent/write`, { headers: HEADERS, data: { write: true } });
 	}
 	const response = await page.request.post(`${BASE}/mcp`, {
 		headers: { Authorization: `Bearer ${key}`, Accept: 'application/json, text/event-stream' },

@@ -3,7 +3,13 @@
 A backup is a zip file `netdeck-<UTC timestamp>-<kind>.zip` with
 `netdeck.db`, the module data folders under `files/` and `manifest.json`.
 The write lock is held while the snapshot is taken, so database and files
-belong together. The last `KEEP` backups are kept in every location.
+belong together. Every copy is checked before it counts. The last `KEEP` daily
+backups and the last `KEEP` others are kept in every location, so that copies
+made by hand never push out the daily ones.
+
+`backup-status.json` in the data directory holds the last failure and the state
+of the second location. It is no setting, because restoring a backup must not
+bring back an old state.
 """
 
 from __future__ import annotations
@@ -17,20 +23,28 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import threading
 import zipfile
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from netdeck import __version__
 from netdeck.config import Config
-from netdeck.db import Database
+from netdeck.db import Database, MigrationSet, newer_modules
 
 log = logging.getLogger(__name__)
 
 KEEP = 14
+STATUS_FILE = "backup-status.json"
+# Setting with the version that last used the database.
+VERSION_KEY = "core.version"
 KINDS = ("daily", "migration", "manual", "restore")
 _NAME = re.compile(r"^netdeck-(\d{8}T\d{6}\d{0,6}Z)-([a-z]+)\.zip$")
+
+
+_status_lock = threading.Lock()
 
 
 class BackupError(Exception):
@@ -46,6 +60,10 @@ class BackupInfo:
     note: str
     size: int
     incomplete: bool = False
+    # A safety copy of a database that was already damaged; it cannot be restored.
+    damaged: bool = False
+    # Older versions did not check the copy.
+    checked: bool = False
 
 
 def is_onedrive_path(path: str | os.PathLike[str]) -> bool:
@@ -110,6 +128,42 @@ def _missing_photos(conn: sqlite3.Connection, files: Path) -> set[Path]:
     return missing
 
 
+# Status ------------------------------------------------------------------------
+
+
+def _read_status(cfg: Config) -> dict:
+    try:
+        data = json.loads((cfg.data_dir / STATUS_FILE).read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _update_status(cfg: Config, **changes: dict | None) -> None:
+    """A failing disk may fail here as well; that must not hide the first error."""
+    path = cfg.data_dir / STATUS_FILE
+    with _status_lock:
+        try:
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(_read_status(cfg) | changes, indent=2), encoding="utf-8")
+            os.replace(tmp, path)
+        except OSError as exc:
+            log.warning("Could not save the backup status: %s", exc)
+
+
+def status(cfg: Config, second_location: str) -> dict:
+    """The last failure since the last good backup, and the state of the second location."""
+    data = _read_status(cfg)
+    second = data.get("second")
+    if not second_location or not second or second.get("location") != second_location:
+        second = None
+    return {"failed": data.get("failed"), "second": second}
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
 def create_backup(
     db: Database,
     cfg: Config,
@@ -118,6 +172,60 @@ def create_backup(
     second_location: str = "",
     *,
     recovery: Path | None = None,
+) -> BackupInfo:
+    """Create and check a backup; a failure is noted for the settings page."""
+    try:
+        info = _create(db, cfg, kind, note, recovery)
+    except Exception as exc:
+        if isinstance(exc, (OSError, sqlite3.Error)):
+            error = BackupError(f"Die Sicherung ist fehlgeschlagen: {exc}")
+        else:
+            error = exc
+        _update_status(cfg, failed={"at": _now(), "kind": kind, "message": str(error)})
+        if error is exc:
+            raise
+        raise error from exc
+    _update_status(cfg, failed=None)
+    if second_location:
+        _copy_to_second(cfg, Path(info.path), second_location)
+    return info
+
+
+def _copy_to_second(cfg: Config, source: Path, location: str) -> None:
+    previous = _read_status(cfg).get("second") or {}
+    copied_at = previous.get("copied_at") if previous.get("location") == location else None
+    state = {"location": location, "copied_at": copied_at, "failed_at": None, "message": ""}
+    try:
+        directory = check_location(location)
+        part = directory / f"{source.name}.part"
+        try:
+            shutil.copy2(source, part)
+            part.replace(directory / source.name)
+        except OSError:
+            with contextlib.suppress(OSError):
+                part.unlink(missing_ok=True)
+            raise
+        state["copied_at"] = _now()
+        prune(directory)
+    except (BackupError, OSError) as exc:
+        log.warning("Copy to the second backup location failed: %s", exc)
+        state |= {"failed_at": _now(), "message": str(exc)}
+    _update_status(cfg, second=state)
+
+
+def _damaged(conn: sqlite3.Connection) -> bool:
+    try:
+        return conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+    except sqlite3.DatabaseError:
+        return True
+
+
+def _create(
+    db: Database,
+    cfg: Config,
+    kind: str,
+    note: str,
+    recovery: Path | None,
 ) -> BackupInfo:
     if kind not in KINDS:
         raise ValueError(kind)
@@ -152,7 +260,14 @@ def create_backup(
                     shutil.copyfile(file, copy)
                 files["files/" + rel.as_posix()] = copy
         with contextlib.closing(sqlite3.connect(snapshot)) as conn:
-            missing = _missing_photos(conn, Path(tmp) / "files")
+            damaged = _damaged(conn)
+            if damaged and kind != "restore":
+                raise BackupError(
+                    "Die Datenbank ist beschädigt. Stelle eine frühere Sicherung wieder her."
+                )
+            # Before a restore, keep what is left of a damaged database: refusing the
+            # copy would block the way back to a good one.
+            missing = set() if damaged else _missing_photos(conn, Path(tmp) / "files")
         if missing and (kind != "restore" or recovery is None):
             raise BackupError("Ein lokal gespeichertes Foto der Bestandesaufnahme fehlt.")
         # A safety copy must preserve the entire available live state. A verified
@@ -173,24 +288,28 @@ def create_backup(
             "kind": kind,
             "note": note,
             "files": list(files),
+            "checked": not damaged,
         }
+        if damaged:
+            manifest["damaged"] = True
         if unavailable:
             manifest["missing_files"] = unavailable
-        with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.write(snapshot, "netdeck.db")
-            for member, file in files.items():
-                stored = file.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-                zf.write(file, member, compress_type=zipfile.ZIP_STORED if stored else None)
-            zf.writestr("manifest.json", json.dumps(manifest, indent=2))
+        try:
+            with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.write(snapshot, "netdeck.db")
+                for member, file in files.items():
+                    stored = file.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+                    zf.write(file, member, compress_type=zipfile.ZIP_STORED if stored else None)
+                zf.writestr("manifest.json", json.dumps(manifest, indent=2))
+            with zipfile.ZipFile(tmp_zip) as zf:
+                if zf.testzip() is not None:
+                    raise BackupError("Die Sicherung liess sich nicht fehlerfrei zurücklesen.")
+        except BaseException:
+            with contextlib.suppress(OSError):
+                tmp_zip.unlink(missing_ok=True)
+            raise
     tmp_zip.replace(target)
     prune(cfg.backup_dir)
-    if second_location:
-        try:
-            dest_dir = check_location(second_location)
-            shutil.copy2(target, dest_dir / name)
-            prune(dest_dir)
-        except (BackupError, OSError) as exc:
-            log.warning("Copy to the second backup location failed: %s", exc)
     log.info("Backup created: %s", target)
     return _info(target)
 
@@ -199,11 +318,13 @@ def _info(path: Path) -> BackupInfo:
     match = _NAME.match(path.name)
     kind = match.group(2) if match else "unknown"
     note, created = "", ""
-    incomplete = False
+    incomplete = damaged = checked = False
     try:
         with zipfile.ZipFile(path) as zf:
             manifest = json.loads(zf.read("manifest.json"))
         incomplete = bool(manifest.get("missing_files"))
+        damaged = bool(manifest.get("damaged"))
+        checked = bool(manifest.get("checked"))
         note = manifest.get("note", "")
         created = manifest.get("created_at", "")
     except OSError, KeyError, ValueError, zipfile.BadZipFile:
@@ -216,6 +337,8 @@ def _info(path: Path) -> BackupInfo:
         note=note,
         size=path.stat().st_size,
         incomplete=incomplete,
+        damaged=damaged,
+        checked=checked,
     )
 
 
@@ -231,8 +354,11 @@ def list_backups(directory: Path) -> list[BackupInfo]:
 
 
 def prune(directory: Path, keep: int = KEEP) -> None:
-    files = sorted((p for p in directory.iterdir() if _NAME.match(p.name)), key=lambda p: p.name)
-    for old in files[:-keep] if keep else files:
+    names = [p for p in directory.iterdir() if _NAME.match(p.name)]
+    files = sorted(names, key=lambda p: p.name, reverse=True)
+    daily = [p for p in files if p.name.endswith("-daily.zip")]
+    others = [p for p in files if not p.name.endswith("-daily.zip")]
+    for old in daily[keep:] + others[keep:]:
         try:
             old.unlink()
         except OSError as exc:
@@ -246,7 +372,7 @@ def latest(directory: Path, kind: str | None = None) -> BackupInfo | None:
     for match in sorted(names, key=lambda m: m.string, reverse=True):
         if kind is None or match.group(2) == kind:
             info = _info(directory / match.string)
-            if not info.incomplete:
+            if not info.incomplete and not info.damaged:
                 return info
     return None
 
@@ -306,7 +432,22 @@ def _publish_restore(db: Database, cfg: Config, staged: Path) -> None:
         shutil.rmtree(done, ignore_errors=True)
 
 
-def restore_backup(db: Database, cfg: Config, path: Path) -> None:
+def _refuse_newer(conn: sqlite3.Connection, sets: Sequence[MigrationSet], made_by: str) -> None:
+    """netdeck could not start again with a database it does not understand."""
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "schema_versions" not in tables:
+        return
+    if not newer_modules(dict(conn.execute("SELECT module, version FROM schema_versions")), sets):
+        return
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (VERSION_KEY,)).fetchone()
+    version = json.loads(row[0]) if row else made_by
+    raise BackupError(
+        f"Die Sicherung stammt von netdeck {version}, das ist neuer als {__version__}. "
+        "Aktualisiere netdeck zuerst."
+    )
+
+
+def restore_backup(db: Database, cfg: Config, path: Path, sets: Sequence[MigrationSet]) -> None:
     """Verify the complete backup before publishing on the live filesystem."""
     with tempfile.TemporaryDirectory(dir=cfg.data_dir) as tmp:
         tmpdir = Path(tmp)
@@ -334,6 +475,10 @@ def restore_backup(db: Database, cfg: Config, path: Path) -> None:
                     != sorted(n for n in names if n.startswith("files/"))
                 ):
                     raise BackupError("Dateiliste der Sicherung ist unvollständig.")
+                if manifest.get("damaged"):
+                    raise BackupError(
+                        "Sicherheitskopie einer beschädigten Datenbank, nicht wiederherstellbar."
+                    )
                 if manifest.get("missing_files"):
                     raise BackupError(
                         "Sicherheitskopie unvollständig. Lokale Fotos fehlten bereits."
@@ -348,10 +493,11 @@ def restore_backup(db: Database, cfg: Config, path: Path) -> None:
                             raise BackupError("Bildinhalt der Sicherung ist beschädigt.")
             src = sqlite3.connect(tmpdir / "netdeck.db")
             try:
+                if _damaged(src):
+                    raise BackupError("Die Datenbank in der Sicherung ist beschädigt.")
+                _refuse_newer(src, sets, manifest.get("version", ""))
                 if _missing_photos(src, files):
                     raise BackupError("Ein Foto der Bestandesaufnahme fehlt in der Sicherung.")
-                if src.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                    raise BackupError("Die Datenbank in der Sicherung ist beschädigt.")
             finally:
                 src.close()
             create_backup(

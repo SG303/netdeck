@@ -22,7 +22,9 @@ personal data; English for everything in the repo; talk to me in German.
   with a key whose hash is stored outside the database. Each module registers its tools in
   `modules/<id>/agent.py`. Tools call the JSON API in process, never the
   store directly. Do not add tools that delete records; survey tools are read
-  only. Mark irreversible changes with `tools.final`. Import the MCP SDK only
+  only. Register whatever changes a record with `tools.write` or `tools.final`
+  (irreversible), never with `tools.read`: a key without the right to write gets only the
+  read tools. Import the MCP SDK only
   inside functions (it loads with the first request) and keep record content
   out of the log.
 - `src/netdeck/modules/mac/` and `frontend/src/routes/m/mac/`: offline MAC
@@ -133,7 +135,7 @@ cd frontend && npm ci                     # frontend setup
 npm run check && npm run lint && npm test # svelte-check, ESLint, Vitest
 npm run build                             # UI into src/netdeck/static
 npx playwright install chromium && npm run test:e2e  # needs the built UI and uv
-uv run netdeck serve --dev --port 47810 --dev-host <LAN IP>  # test instance
+uv run netdeck serve --dev --port 47810 --dev-host <LAN IP> --data-dir <test dir>  # test instance
 uv build --wheel                          # wheel with the bundled UI (build the UI first)
 ```
 
@@ -195,5 +197,26 @@ smoke-test the wheel, but never publish.
 
 ## Deviations from baseline
 
+- app-standard, login *(fixed)*: none, because netdeck answers only on loopback of the
+  machine it runs on. Never put it behind a proxy, `tailscale serve` or Funnel; network
+  access would require the standard login first.
+- app-standard, migrations *(fixed)*: one version per module in `schema_versions`, because
+  modules migrate independently; `user_version` counts restores.
+- app-standard, headers *(fixed)*: `frame-ancestors 'self'` and inline styles, because the
+  bandwidth calculator runs in a same-origin frame and Svelte and Excalidraw set styles.
+- app-standard, backup *(fixed)*: a zip with database and files in the data directory and
+  an optional second folder instead of `BACKUP_DIR`, because there is no container.
+- app-standard, operation and configuration: a native program instead of a container, a
+  fixed port, no `.env`, local time in the log, because it runs on Windows and Linux
+  desktops.
+- app-standard, API: `/api/` without `v1` and without published OpenAPI, because only the
+  bundled UI and `/mcp` use it.
+- app-standard, phone: no phone layout and no tab bar, because no phone can reach netdeck.
+  320 and 412 px are no targets; half a PC screen is.
+- app-standard, longer text: notes up to 80 characters per line, because device output is
+  formatted for 80 columns.
+- app-standard, language: the choice will be stored in the browser instead of a cookie,
+  because the server renders no pages. The question library and customer reports stay
+  German.
 - React, only inside `frontend/src/routes/m/sketch/editor.ts`, because
   Excalidraw is a React component (issue #54). Everything else stays Svelte.

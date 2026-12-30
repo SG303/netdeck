@@ -1,10 +1,14 @@
 import asyncio
+import os
 import socket
 import sqlite3
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from netdeck import __version__
 from netdeck.db import Database, Migration, MigrationSet
 from netdeck.registry import modules
 
@@ -62,8 +66,6 @@ def test_migration_runner(tmp_path):
 
 
 def test_failed_migration_rolls_back(tmp_path):
-    import pytest
-
     db = Database(tmp_path / "t.db")
     bad = MigrationSet("demo", (Migration(1, "CREATE TABLE demo_a (x INTEGER); SELECT nope;"),))
     with pytest.raises(sqlite3.OperationalError):
@@ -164,3 +166,112 @@ def test_excel_and_image_support_load_on_first_use():
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.stdout.strip() == "set()", result.stderr
+
+
+def test_health_answers_503_when_the_database_does_not_respond(client, cfg, monkeypatch):
+    core = client.app.state.core
+    assert client.get("/api/health").json()["status"] == "ok"
+    path = core.db.path
+    monkeypatch.setattr(core.db, "path", cfg.data_dir / "missing.db")
+    r = client.get("/api/health")
+    assert r.status_code == 503
+    assert r.json() == {"app": "netdeck", "status": "error", "version": __version__}
+    assert not (cfg.data_dir / "missing.db").exists()
+    broken = cfg.data_dir / "broken.db"
+    broken.write_bytes(b"no database" * 1000)
+    monkeypatch.setattr(core.db, "path", broken)
+    assert client.get("/api/health").status_code == 503
+    # A restore swaps the database; netdeck is busy then, not broken.
+    monkeypatch.setattr(core.db, "restoring", True)
+    assert client.get("/api/health").status_code == 200
+    monkeypatch.setattr(core.db, "restoring", False)
+    monkeypatch.setattr(core.db, "path", path)
+    with core.db.write() as conn:
+        conn.execute("INSERT INTO settings VALUES ('x', '1')")
+        assert client.get("/api/health").status_code == 200
+
+
+def test_a_server_with_a_broken_database_still_counts_as_running(monkeypatch):
+    """Otherwise `netdeck` starts a second one and `netdeck stop` gives up."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import Thread
+
+    from netdeck import lifecycle
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(503)
+            self.end_headers()
+            self.wfile.write(b'{"app": "netdeck", "status": "error"}')
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert lifecycle.is_running(server.server_port)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize("where", ["none", "variable", "normal", "link"])
+def test_development_mode_needs_a_data_directory_of_its_own(where, tmp_path, monkeypatch, capsys):
+    from netdeck import cli
+
+    normal = tmp_path / "normal"
+    normal.mkdir()
+    monkeypatch.setattr(cli, "standard_data_dir", lambda: normal)
+    monkeypatch.setattr(cli, "serve", lambda *a, **k: pytest.fail("started"))
+    args = ["serve", "--dev", "--port", "47999"]
+    if where == "variable":
+        monkeypatch.setenv("NETDECK_DATA_DIR", str(tmp_path / "customer"))
+        args += ["--data-dir", str(tmp_path / "customer")]
+    elif where == "normal":
+        args += ["--data-dir", str(normal)]
+    elif where == "link":
+        try:
+            (tmp_path / "link").symlink_to(normal, target_is_directory=True)
+        except OSError:
+            pytest.skip("no symbolic links here")
+        args += ["--data-dir", str(tmp_path / "link")]
+    with pytest.raises(SystemExit) as exc:
+        cli.main(args)
+    assert exc.value.code == 2 and "--data-dir" in capsys.readouterr().err
+    assert list(normal.iterdir()) == []
+
+
+def test_development_mode_starts_with_its_own_data_directory(tmp_path, monkeypatch):
+    from netdeck import cli
+
+    started = []
+    monkeypatch.setattr(cli, "serve", lambda cfg, open_browser: started.append(cfg) or 0)
+    monkeypatch.setattr(cli, "setup_logging", lambda *a, **k: None)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["serve", "--dev", "--data-dir", str(tmp_path / "test")])
+    assert exc.value.code == 0 and started[0].dev
+    with pytest.raises(SystemExit):  # without --dev nothing changes
+        cli.main(["serve"])
+    assert not started[1].dev
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows protects the user profile")
+def test_the_data_directory_is_private(tmp_path):
+    from netdeck.config import Config
+
+    cfg = Config(data_dir=tmp_path / "data")
+    cfg.data_dir.mkdir(mode=0o775)
+    cfg.data_dir.chmod(0o775)
+    cfg.ensure_dirs()
+    assert cfg.data_dir.stat().st_mode & 0o777 == 0o700
+
+
+def test_a_directory_whose_rights_cannot_change_does_not_stop_the_start(tmp_path, monkeypatch):
+    from netdeck.config import Config
+
+    def refused(*args, **kwargs):
+        raise PermissionError("not the owner")
+
+    monkeypatch.setattr(Path, "chmod", refused)
+    Config(data_dir=tmp_path / "data").ensure_dirs()

@@ -7,19 +7,30 @@
 	import Switch from '#lib/components/Switch.svelte';
 	import { toast } from '#lib/toast.svelte.ts';
 
-	let { enabled, url }: { enabled: boolean; url: string } = $props();
+	let { enabled, write, url }: { enabled: boolean; write: boolean; url: string } = $props();
 
 	let on = $state(untrack(() => enabled));
+	let writing = $state(untrack(() => write));
 	// The server returns a new key once and keeps only its hash.
 	let key = $state<string | null>(null);
 	let replaceOpen = $state(false);
 
 	async function set(next: boolean, done: string) {
 		try {
-			const result = await api.put<{ enabled: boolean; key: string | null }>('/api/system/agent', { enabled: next });
+			const result = await api.put<{ enabled: boolean; write: boolean; key: string | null }>('/api/system/agent', { enabled: next });
 			on = result.enabled;
+			writing = result.write;
 			key = result.key;
 			toast(done);
+		} catch (e) {
+			toast(e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen');
+		}
+	}
+
+	async function allow(next: boolean) {
+		try {
+			writing = (await api.put<{ write: boolean }>('/api/system/agent/write', { write: next })).write;
+			toast(writing ? 'Agenten dürfen schreiben' : 'Agenten dürfen nur noch lesen');
 		} catch (e) {
 			toast(e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen');
 		}
@@ -45,8 +56,7 @@
 		<div>
 			<div class="l">Zugriff für KI-Agenten</div>
 			<div class="d">
-				Agenten auf diesem Gerät lesen alle Module und schreiben in Desk, Ping-Monitor, MAC-Abgleich und
-				Skizzen. Löschen können sie darüber nichts. Was ein Agent liest, geht an den Anbieter seines KI-Modells.
+				Agenten auf diesem Gerät lesen alle Module. Was ein Agent liest, geht an den Anbieter seines KI-Modells.
 			</div>
 		</div>
 		<Switch
@@ -55,6 +65,16 @@
 		/>
 	</div>
 	{#if on}
+		<div class="set">
+			<div>
+				<div class="l">Darf schreiben</div>
+				<div class="d">
+					In Desk, Ping-Monitor, MAC-Abgleich und Skizzen anlegen und ändern. Löschen können Agenten darüber
+					nichts. Nach dem Umschalten im Agenten ein neues Gespräch beginnen.
+				</div>
+			</div>
+			<Switch bind:checked={() => writing, (next) => void allow(next)} label="Darf schreiben" />
+		</div>
 		<div class="set">
 			<div>
 				<div class="l">Adresse</div>
@@ -90,6 +110,7 @@
 
 <Dialog bind:open={replaceOpen} title="Neuen Schlüssel erstellen?">
 	Der bisherige Schlüssel gilt danach nicht mehr. Trage den neuen in jedem Agenten ein, der netdeck verwendet.
+	Er darf zuerst nur lesen.
 	{#snippet actions()}
 		<button type="button" class="btn out" onclick={() => (replaceOpen = false)}>Abbrechen</button>
 		<button type="button" class="btn pri" onclick={replaceKey}>Schlüssel erstellen</button>
