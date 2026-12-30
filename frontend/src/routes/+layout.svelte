@@ -2,12 +2,13 @@
 	import '@fontsource-variable/jetbrains-mono';
 	import '../tokens.css';
 	import '../app.css';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { LayoutProps } from './$types';
 	import { api } from '#lib/api.ts';
+	import { asked, reply } from '#lib/ask.svelte.ts';
 	import Ask from '#lib/components/Ask.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Mark from '#lib/components/Mark.svelte';
@@ -113,7 +114,11 @@
 		};
 	});
 
+	// A question belongs to the page that asked it.
+	afterNavigate(() => reply(false));
+
 	function onKey(event: KeyboardEvent) {
+		if (asked.question) return;
 		const key = event.key.toLowerCase();
 		if (event.ctrlKey && !event.altKey && !event.shiftKey && key === 'b') {
 			event.preventDefault();

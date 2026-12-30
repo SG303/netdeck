@@ -181,6 +181,11 @@
 			conflict = 'deleted';
 			return;
 		}
+		if (automatic && confirmDelete) {
+			// The question was about the version before.
+			confirmDelete = false;
+			toast('Die Notiz wurde gerade anderswo geändert.');
+		}
 		entry = current;
 		fields = current ? fieldsOf(current) : blank();
 		editor?.replace(current?.body ?? '');

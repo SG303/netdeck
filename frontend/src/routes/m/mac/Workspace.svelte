@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import { api, download } from '#lib/api.ts';
-	import { ask } from '#lib/ask.svelte.ts';
+	import { ask, type Question } from '#lib/ask.svelte.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import ReportBrand from '#lib/components/ReportBrand.svelte';
 	import { dayTime, plural } from '#lib/format.ts';
@@ -185,21 +185,30 @@
 		void save({ ...plan, switches });
 	}
 
-	async function remove(index: number) {
-		const { name } = plan.switches[index];
-		if (await ask({ title: 'Switch entfernen?', text: `${name} hat noch keine Erfassungen.`, action: 'Entfernen', danger: true })) {
-			void save({ ...plan, switches: plan.switches.filter((_, i) => i !== index) });
+	/** The answer only counts for the plan the question was about; the page goes on meanwhile. */
+	async function confirmed(question: Question) {
+		const shown = plan;
+		if (!(await ask(question))) return false;
+		if (plan === shown && !busy) return true;
+		error = 'Die Migration wurde inzwischen geändert. Bitte nochmals prüfen.';
+		return false;
+	}
+
+	async function remove(sw: Device) {
+		const text = `${sw.name} hat noch keine Erfassungen.`;
+		if (await confirmed({ title: 'Switch entfernen?', text, action: 'Entfernen', danger: true })) {
+			void save({ ...plan, switches: plan.switches.filter((s) => s !== sw) });
 		}
 	}
 
 	async function reopen() {
 		const text = 'Der eingefrorene Stand wird verworfen und neu ausgewertet.';
-		if (await ask({ title: 'Migration wieder öffnen?', text, action: 'Wieder öffnen' })) void save(plan, 'reopen');
+		if (await confirmed({ title: 'Migration wieder öffnen?', text, action: 'Wieder öffnen' })) void save(plan, 'reopen');
 	}
 
 	async function close() {
 		const text = `${plural(report?.unresolved ?? 0, 'ungeklärter Eintrag', 'ungeklärte Einträge')}, ${plural(report?.warnings.length ?? 0, 'Hinweis', 'Hinweise')}. Der Stand wird eingefroren.`;
-		if (await ask({ title: 'Migration abschliessen?', text, action: 'Abschliessen' })) void save(plan, 'close');
+		if (await confirmed({ title: 'Migration abschliessen?', text, action: 'Abschliessen' })) void save(plan, 'close');
 	}
 
 	function toggleStage(stage: string) {
@@ -344,7 +353,7 @@
 												})}>Vergleich MAC-Adressen erfassen</button>
 											{/if}
 											{#if !sw.captures.length}
-												<button class="link" disabled={busy} onclick={() => remove(i)}>Entfernen</button>
+												<button class="link" disabled={busy} onclick={() => void remove(sw)}>Entfernen</button>
 											{/if}
 										{/if}</td>
 									</tr>

@@ -179,6 +179,11 @@
 			const loaded = await fetchEntry();
 			if (mine !== reloads) return;
 			if (automatic && loaded?.revision === entry?.revision) return;
+			if (automatic && loaded && confirmDelete) {
+				// The question was about the version before.
+				confirmDelete = false;
+				toast('Die Skizze wurde gerade anderswo geändert.');
+			}
 			if (!loaded) conflict = 'deleted';
 			else await show(loaded, () => !automatic || settled());
 		} catch (e) {

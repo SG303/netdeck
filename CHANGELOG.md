@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Going from one ping session to another shows the new one at once and closes open dialogs.
+  Before, a dialog could stay open and then act on the other session.
+- The question before deleting a note or sketch closes when it is changed elsewhere in that
+  moment.
 - A theme that differs from the system no longer flashes in the other one while netdeck loads.
 - A link at the start of every page leads keyboard users past the navigation.
 

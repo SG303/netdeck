@@ -130,7 +130,9 @@ personal data; English for everything in the repo; talk to me in German.
   sizes and colours, because customer reports do not follow the look of the app.
   The page must not move while something is saved: what changes in a header gets
   `.savestate`, and headers wrap only up to 1100 px. Ask before something final with
-  `ask()` from `lib/ask.svelte.ts`, never with `window.confirm`. Everything has to fit at
+  `ask()` from `lib/ask.svelte.ts`, never with `window.confirm`. It does not stop the
+  page: hold on to what the question was about and check after the answer that it is still
+  the same (`e2e/dialogs.spec.ts`). Everything has to fit at
   720 and 960 px (half a screen); `e2e/look.spec.ts` checks both.
 - `scripts/smoke_test.py`: release smoke test of an installed netdeck.
 
