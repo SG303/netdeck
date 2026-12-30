@@ -99,7 +99,7 @@
 	<h1>{tr.mac.comparisonResults}</h1>
 	<div class="toolbar">
 		<button class="vt" class:on={!cumulative} onclick={() => cumulative = false}>{tr.mac.currentState}</button>
-		<button class="vt" class:on={cumulative} onclick={() => cumulative = true}>{tr.mac.sinceTheChangeover}</button>
+		<button class="vt" class:on={cumulative} onclick={() => cumulative = true}>{tr.mac.sinceMigrationStart}</button>
 	</div>
 </div>
 <p class="s">{cumulative ? tr.mac.seenAsExpectedAtLeast : tr.mac.theLatestCaptureOfEach}</p>
@@ -154,7 +154,7 @@
 			<th><input type="checkbox" aria-label={tr.mac.selectAllMatches} checked={!!filtered.length && filtered.every(r => checked.has(r.key))}
 				onchange={e => selected = e.currentTarget.checked ? filtered.map(r => r.key) : []} /></th>
 			<th>{tr.common.current}</th><th>{tr.mac.macAddressIp}</th><th>{tr.mac.before}</th><th>{tr.mac.expected}</th>
-			<th>{cumulative ? tr.mac.allPlacesSinceTheChangeover : tr.mac.after}</th><th>{cumulative ? tr.mac.seenAsExpected : tr.mac.lastSeen}</th><th>{tr.mac.review}</th>
+			<th>{cumulative ? tr.mac.allPlacesSinceMigrationStart : tr.mac.after}</th><th>{cumulative ? tr.mac.seenAsExpected : tr.mac.lastSeen}</th><th>{tr.mac.review}</th>
 		</tr></thead>
 		<tbody>
 			{#each visible as r (r.key)}

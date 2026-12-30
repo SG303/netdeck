@@ -324,7 +324,7 @@
 					{/if}
 				</div>
 				{#if showStages}
-					<p class="s">{tr.mac.stagesSplitTheChangeoverInto}</p>
+					<p class="s">{tr.mac.stagesSplitTheMigrationInto}</p>
 				{/if}
 				{#if !closed}
 					<form class="toolbar" onsubmit={e => { e.preventDefault(); void addDevice(); }}>
@@ -340,7 +340,7 @@
 						{/if}
 						<button class="btn pri" disabled={busy || (showStages && !stage.trim()) || !switchName.trim()}>{tr.mac.addSwitch}</button>
 						{#if stages.length < 2}
-							<label class="s"><input type="checkbox" bind:checked={staged} /> {tr.mac.changeOverInStages}</label>
+							<label class="s"><input type="checkbox" bind:checked={staged} /> {tr.mac.migrateInStages}</label>
 						{/if}
 					</form>
 				{/if}
