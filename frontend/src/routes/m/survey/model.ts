@@ -1,13 +1,14 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 export const base = '/api/m/survey';
-export const states = { prep: 'Vorbereitung', active: 'In Arbeit', pending: 'In Abklärung', closed: 'Abgeschlossen' };
-export const depths = { compact: 'Kompakt', standard: 'Standard', detailed: 'Detailliert' };
+export const states = { get prep() { return tr.common.preparation; }, get active() { return tr.survey.inProgress; }, get pending() { return tr.survey.inClarification; }, get closed() { return tr.survey.completed2; } };
+export const depths = { get compact() { return tr.survey.compact; }, get standard() { return tr.survey.standard; }, get detailed() { return tr.survey.detailed; } };
 export const kinds = {
-	building: 'Gebäude', floor: 'Stockwerk', room: 'Raum', rack: 'Rack', switch: 'Switch', access_point: 'Access Point',
-	device: 'Gerät', interface: 'Schnittstelle', link: 'Verbindung'
+	get building() { return tr.survey.building; }, get floor() { return tr.survey.floor; }, get room() { return tr.survey.room; }, get rack() { return tr.survey.rack; }, get switch() { return tr.common.switch; }, get access_point() { return tr.survey.accessPoint; },
+	get device() { return tr.survey.device; }, get interface() { return tr.survey.interface; }, get link() { return tr.survey.connection; }
 };
-export const phases = { interview: 'Gespräch', technical: 'Technische Aufnahme', review: 'Nachbearbeitung', all: 'Alle Phasen' };
-export const categories = { current_state: 'IST', target_state: 'SOLL', constraint: 'Vorgabe' };
-export const disclosures = { customer: 'Kundenbericht', internal: 'Nur intern', review: 'Vor Export prüfen' };
+export const phases = { get interview() { return tr.survey.interview; }, get technical() { return tr.survey.technicalSurvey; }, get review() { return tr.survey.followUpWork; }, get all() { return tr.survey.allPhases; } };
+export const categories = { current_state: 'IST', target_state: 'SOLL', get constraint() { return tr.survey.constraint; } };
+export const disclosures = { get customer() { return tr.survey.customerReport; }, get internal() { return tr.survey.internalOnly; }, get review() { return tr.survey.checkBeforeExport; } };
 export type Margins = { ports: number; poe: number; space: number };
 export type Plan = { margins: Margins; growth: number; population: string; managed: string; nac_count: number | null; managed_count: number | null; license_model: string; per_license: number };
 export type Correction = { value: number; reason: string };
@@ -60,8 +61,8 @@ export type Answer = {
 	origin: string; priority: string;
 };
 export const empty: Answer = { state: 'unanswered', value: null, comment: '', later: false, visibility: null, origin: '', priority: '' };
-export const statuses = { open: 'Offen', investigating: 'In Abklärung', resolved: 'Erledigt', accepted: 'Bewusst akzeptiert', na: 'Nicht zutreffend' };
-export const owners = { customer: 'Kunde', internal: 'Intern', vendor: 'Hersteller', third_party: 'Drittpartei' };
+export const statuses = { get open() { return tr.common.open; }, get investigating() { return tr.survey.inClarification; }, get resolved() { return tr.common.done; }, get accepted() { return tr.survey.acceptedOnPurpose; }, get na() { return tr.survey.notApplicable; } };
+export const owners = { get customer() { return tr.common.customer; }, get internal() { return tr.survey.internal; }, get vendor() { return tr.survey.vendor; }, get third_party() { return tr.survey.thirdParty; } };
 export type Review = { status: keyof typeof statuses | 'dismissed'; reason: string };
 export type Task = {
 	approved?: boolean;
@@ -104,10 +105,10 @@ export function toggle(items: string[], id: string) {
 export function label(data: Data, id: string) {
 	const object = data.objects[id];
 	if (object) return data.sites[object.site] + ' · ' + object.name;
-	return data.sites[id] ?? 'Projekt';
+	return data.sites[id] ?? tr.common.project;
 }
 export function errorText(e: unknown) {
-	return e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
+	return e instanceof Error ? e.message : tr.common.savingFailed;
 }
 
 // A patch replaces only changed fields or records. Null removes a site override.

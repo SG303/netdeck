@@ -1,3 +1,4 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 import { api, ApiError } from '#lib/api.ts';
 import { base, newId, type Photo, type Question, changes, errorText, merge, type Review, type Task, type Data, type Fields, type Saved, type Answer, type Evaluation } from './model';
 
@@ -72,7 +73,7 @@ export class Session {
 	upload(target: string, files: File[]) {
 		this.photoError = '';
 		for (const file of files) {
-			if (file.size > 20 * 1024 * 1024) { this.photoError = 'Bilder über 20 MiB wurden ausgelassen.'; continue; }
+			if (file.size > 20 * 1024 * 1024) { this.photoError = tr.survey.imagesOver20MibWere; continue; }
 			this.uploads.push({ target, id: newId(), file });
 		}
 		if (this.uploads.length) {
@@ -94,7 +95,7 @@ export class Session {
 			const image = await new Promise<string>((resolve, reject) => {
 				const reader = new FileReader();
 				reader.onload = () => resolve((reader.result as string).split(',')[1]);
-				reader.onerror = () => reject(new ApiError(422, 'Foto konnte nicht gelesen werden.'));
+				reader.onerror = () => reject(new ApiError(422, tr.survey.thePhotoCouldNotBe));
 				reader.readAsDataURL(file);
 			});
 			const { revision, photo } = await api.post<{ revision: number; photo: Photo }>(this.url + '/photos', { revision: this.revision, generation: this.generation, id, target, image });
@@ -140,7 +141,7 @@ export class Session {
 		}
 		if (changed) {
 			this.data = { ...this.data, reviews, tasks };
-			this.notice = 'Ein Hinweis gilt nicht mehr. Zugehörige Bewertungen entfallen. Erfasste Pendenzen bleiben erhalten.';
+			this.notice = tr.survey.aPieceOfAdviceNo;
 		}
 	}
 

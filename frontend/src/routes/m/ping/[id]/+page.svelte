@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/server.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
@@ -96,7 +98,7 @@
 			detail = data;
 			now = new Date();
 			notFound = false;
-			setTitle(`${data.session.name} – netdeck`);
+			setTitle(() => `${data.session.name} – netdeck`);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404) notFound = true;
 		} finally {
@@ -155,10 +157,10 @@
 		busy = true;
 		try {
 			await api.post(`/api/m/ping/sessions/${id}/baseline`);
-			toast('Ausgangslage festgehalten');
+			toast(tr.ping.baselineCaptured);
 			await load();
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.failed);
 		} finally {
 			busy = false;
 		}
@@ -168,9 +170,9 @@
 		busy = true;
 		try {
 			await download(`/api/m/ping/sessions/${id}/export`, 'netdeck-protokoll.xlsx');
-			toast('Protokoll exportiert');
+			toast(tr.ping.reportExported);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Export fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.ping.exportFailed);
 		} finally {
 			busy = false;
 		}
@@ -179,14 +181,14 @@
 	async function closeSession() {
 		confirmClose = false;
 		await api.post(`/api/m/ping/sessions/${id}/close`);
-		toast('Sitzung abgeschlossen');
+		toast(tr.ping.sessionClosed);
 		await Promise.all([load(), loadSummary()]);
 	}
 
 	async function deleteSession() {
 		confirmDelete = false;
 		await api.del(`/api/m/ping/sessions/${id}`);
-		toast('Sitzung gelöscht');
+		toast(tr.ping.sessionDeleted);
 		await loadSummary();
 		await goto('/m/ping');
 	}
@@ -194,9 +196,9 @@
 	async function copyLink() {
 		try {
 			await navigator.clipboard.writeText(`${location.origin}/m/ping/${id}`);
-			toast('Link kopiert');
+			toast(tr.ping.linkCopied);
 		} catch {
-			toast('Kopieren nicht möglich');
+			toast(tr.common.copyingIsNotPossible);
 		}
 	}
 
@@ -220,37 +222,37 @@
 			adding = false;
 			addContent = '';
 			addPreview = null;
-			toast(`${result.added} ${result.added === 1 ? 'Ziel' : 'Ziele'} hinzugefügt`);
+			toast(tr.ping.added(result.added, result.added === 1 ? tr.common.target : tr.common.targets));
 			await Promise.all([load(), loadSummary()]);
 		} catch (e) {
-			addError = e instanceof ApiError ? e.message : 'Fehlgeschlagen';
+			addError = e instanceof ApiError ? e.message : tr.common.failed;
 		}
 	}
 
 	function stateText(t: Target): string {
-		return { up: 'erreichbar', down: 'nicht erreichbar', pending: 'noch offen' }[t.state];
+		return { up: tr.ping.reachable, down: tr.ping.unreachable, pending: tr.ping.stillOpen }[t.state];
 	}
 
 	function eventText(e: PingEvent): string {
-		const words = { up: 'erreichbar', down: 'nicht erreichbar', pending: 'noch offen' };
+		const words = { up: tr.ping.reachable, down: tr.ping.unreachable, pending: tr.ping.stillOpen };
 		if (e.kind === 'state') {
-			if (e.old_state === 'pending') return `erster Zustand: ${words[e.new_state ?? 'pending']}`;
-			return e.new_state === 'up' ? 'wieder erreichbar' : 'nicht mehr erreichbar';
+			if (e.old_state === 'pending') return tr.ping.firstState(words[e.new_state ?? 'pending']);
+			return e.new_state === 'up' ? tr.ping.reachableAgain : tr.ping.noLongerReachable;
 		}
-		if (e.kind === 'baseline') return 'Ausgangslage festgehalten';
-		if (e.kind === 'closed') return 'Sitzung abgeschlossen';
-		if (e.kind === 'added') return `Ziele hinzugefügt (${e.detail})`;
+		if (e.kind === 'baseline') return tr.ping.baselineCaptured;
+		if (e.kind === 'closed') return tr.ping.sessionClosed;
+		if (e.kind === 'added') return tr.ping.targetsAdded(e.detail);
 		return '';
 	}
 
 	function gapReason(reason: string): string {
-		return reason === 'restart' ? 'netdeck lief nicht' : 'Laptop im Ruhezustand oder netdeck angehalten';
+		return reason === 'restart' ? tr.ping.netdeckWasNotRunning : tr.ping.laptopAsleepOrNetdeckStopped;
 	}
 
 	const menuItems = $derived([
-		...(closed ? [] : [{ label: 'Abschliessen…', icon: 'lock', action: () => (confirmClose = true) }]),
-		{ label: 'Link kopieren', icon: 'link', action: copyLink },
-		{ label: 'Löschen…', icon: 'trash', danger: true, action: () => (confirmDelete = true) }
+		...(closed ? [] : [{ label: tr.ping.close, icon: 'lock', action: () => (confirmClose = true) }]),
+		{ label: tr.ping.copyLink, icon: 'link', action: copyLink },
+		{ label: tr.ping.delete, icon: 'trash', danger: true, action: () => (confirmDelete = true) }
 	]);
 
 	const COLS = '8px minmax(0,1.4fr) 130px 70px minmax(0,0.8fr) 168px 96px';
@@ -258,15 +260,15 @@
 </script>
 
 {#snippet crumbs()}
-	<a href="/m/ping">Ping-Monitor</a><Icon name="chevron-right" /><b>{s?.name ?? '…'}</b>
+	<a href="/m/ping">{tr.ping.pingMonitor}</a><Icon name="chevron-right" /><b>{s?.name ?? '…'}</b>
 {/snippet}
 
 {#snippet nameCell(t: Target)}
-	<span class="n" title={t.name || t.address}>{t.name || t.address}{#if t.is_new}<span class="tag">neu</span>{/if}</span>
-	<span class="s" title={[t.address, t.method, t.runtime?.resolve_error || t.resolved_ip].filter(Boolean).join('  ')}>{t.address}</span>
+	<span class="n" title={t.name || t.address}>{t.name || t.address}{#if t.is_new}<span class="tag">{tr.ping.new}</span>{/if}</span>
+	<span class="s" title={[t.address, t.method, serverText(t.runtime?.resolve_error ?? '') || t.resolved_ip].filter(Boolean).join('  ')}>{t.address}</span>
 	<span class="q">{t.method}</span>
-	<span class="q" title={t.runtime?.resolve_error || t.resolved_ip || ''}>
-		{#if t.runtime?.resolve_error}<span class="down">{t.runtime.resolve_error}</span>{:else if t.resolved_ip !== t.address}{t.resolved_ip}{/if}
+	<span class="q" title={serverText(t.runtime?.resolve_error ?? '') || t.resolved_ip || ''}>
+		{#if t.runtime?.resolve_error}<span class="down">{serverText(t.runtime.resolve_error)}</span>{:else if t.resolved_ip !== t.address}{t.resolved_ip}{/if}
 	</span>
 {/snippet}
 
@@ -291,46 +293,46 @@
 	{/each}
 	{#if !all}
 		<button type="button" class="morerow" onclick={() => (expanded[key] = true)}>
-			{list.length - SHOW_FIRST} weitere anzeigen
+			{tr.common.showMore(list.length - SHOW_FIRST)}
 		</button>
 	{/if}
 {/snippet}
 
 {#snippet missingRow(t: Target)}
 	<div class="row" style:grid-template-columns={COLS}>
-		<span class="p down" title="fehlt"></span>
+		<span class="p down" title={tr.ping.missing}></span>
 		{@render nameCell(t)}
-		<span class="tr down">weg seit {clock(t.down_since)}</span>
+		<span class="tr down">{tr.ping.goneSince(clock(t.down_since))}</span>
 		<span class="tr q">{t.down_since ? duration(secondsBetween(t.down_since, end)) : ''}</span>
 	</div>
 {/snippet}
 
 {#snippet backRow(t: Target)}
 	<div class="row" style:grid-template-columns={COLS}>
-		<span class="p up" title="erreichbar"></span>
+		<span class="p up" title={tr.ping.reachable}></span>
 		{@render nameCell(t)}
 		{#if t.back_since}
-			<span class="tr">zurück {clock(t.back_since)}</span>
-			<span class="tr q">{duration(t.downtime_s)} weg</span>
+			<span class="tr">{tr.ping.backLower(clock(t.back_since))}</span>
+			<span class="tr q">{tr.ping.goneFor(duration(t.downtime_s))}</span>
 		{:else}
-			<span class="tr q">nie weg</span><span></span>
+			<span class="tr q">{tr.ping.neverGone}</span><span></span>
 		{/if}
 	</div>
 {/snippet}
 
 {#snippet beforeRow(t: Target)}
 	<div class="row dim" style:grid-template-columns={COLS}>
-		<span class="p off" title="vorher nicht erreichbar"></span>
+		<span class="p off" title={tr.ping.notReachableBefore}></span>
 		{@render nameCell(t)}
-		<span class="tr q">{t.state === 'up' ? 'antwortet jetzt' : 'keine Antwort'}</span><span></span>
+		<span class="tr q">{t.state === 'up' ? tr.ping.respondingNow : tr.ping.noAnswer}</span><span></span>
 	</div>
 {/snippet}
 
 {#snippet openRow(t: Target)}
 	<div class="row" style:grid-template-columns={COLS}>
-		<span class="p unk" title="noch offen"></span>
+		<span class="p unk" title={tr.ping.stillOpen}></span>
 		{@render nameCell(t)}
-		<span class="tr q">wird gemessen</span><span></span>
+		<span class="tr q">{tr.ping.beingMeasured}</span><span></span>
 	</div>
 {/snippet}
 
@@ -340,11 +342,11 @@
 		{@render nameCell(t)}
 		<span class="tr q">
 			{#if t.state === 'up'}
-				antwortet{#if t.runtime?.rtt_ms != null}, {Math.max(1, Math.round(t.runtime.rtt_ms))} ms{/if}
+				{tr.ping.responds}{#if t.runtime?.rtt_ms != null}{tr.ping.ms(Math.max(1, Math.round(t.runtime.rtt_ms)))}{/if}
 			{:else if t.state === 'down'}
-				keine Antwort
+				{tr.ping.noAnswer}
 			{:else}
-				{t.runtime?.misses ?? 0} von 3 ohne Antwort
+				{tr.ping.of3WithoutAnAnswer(t.runtime?.misses ?? 0)}
 			{/if}
 		</span>
 	</div>
@@ -353,21 +355,21 @@
 <PageHeader {crumbs} details={!notFound}>
 	{#snippet actions()}
 		{#if s}
-			<Menu items={menuItems} title={closed ? 'Link kopieren, Löschen' : 'Abschliessen, Link kopieren, Löschen'} />
+			<Menu items={menuItems} title={closed ? tr.ping.copyLinkDelete : tr.ping.closeCopyLinkDelete} />
 			{#if !closed}
-				<button type="button" class="btn out" onclick={() => (adding = true)}><Icon name="plus" />Ziele hinzufügen</button>
+				<button type="button" class="btn out" onclick={() => (adding = true)}><Icon name="plus" />{tr.ping.addTargets}</button>
 			{/if}
 			{#if prep}
 				<button
 					type="button"
 					class="btn pri"
 					disabled={busy || s.rounds < s.rounds_needed}
-					title={s.rounds < s.rounds_needed ? 'Erst nach drei Messrunden möglich' : ''}
-					onclick={captureBaseline}>Ausgangslage festhalten</button
+					title={s.rounds < s.rounds_needed ? tr.ping.onlyAfterThreeRoundsOf : ''}
+					onclick={captureBaseline}>{tr.ping.captureBaseline}</button
 				>
 			{:else}
 				<button type="button" class="btn pri" disabled={busy} onclick={exportProtocol}>
-					<Icon name="download" />Protokoll exportieren
+					<Icon name="download" />{tr.ping.exportReport}
 				</button>
 			{/if}
 		{/if}
@@ -375,96 +377,94 @@
 </PageHeader>
 
 {#if notFound}
-	<div class="empty">Diese Sitzung gibt es nicht mehr. <a href="/m/ping">Zur Übersicht</a></div>
+	<div class="empty">{tr.ping.thisSessionNoLongerExists} <a href="/m/ping">{tr.ping.toTheOverview}</a></div>
 {:else if detail && s}
 	{#if prep}
 		<div class="callout">
 			<div>
-				<div class="t">Halte die Ausgangslage fest, kurz bevor der Umbau beginnt</div>
+				<div class="t">{tr.ping.captureTheBaselineShortlyBefore}</div>
 				<div class="s">
-					Danach zeigt netdeck, was fehlt und was wieder da ist. Die Ausgangslage lässt sich nicht
-					nachträglich ändern.
+					{tr.ping.afterThatNetdeckShowsWhat}
 				</div>
 			</div>
-			<span class="rounds" aria-label="{Math.min(s.rounds, s.rounds_needed)} von {s.rounds_needed} Messrunden">
+			<span class="rounds" aria-label={tr.ping.ofRounds(Math.min(s.rounds, s.rounds_needed), s.rounds_needed)}>
 				{#each { length: s.rounds_needed }, i (i)}<i class:done={i < s.rounds}></i>{/each}
-				{s.rounds >= s.rounds_needed ? `${s.rounds_needed} Messrunden fertig` : `Messrunde ${s.rounds + 1} von ${s.rounds_needed}`}
+				{s.rounds >= s.rounds_needed ? tr.ping.roundsDone(s.rounds_needed) : tr.ping.roundOf(s.rounds + 1, s.rounds_needed)}
 			</span>
 		</div>
 	{/if}
 	{#if closed}
 		<div class="frozen">
-			<Icon name="lock" />Abgeschlossen am {date(s.closed_at)} um {clock(s.closed_at, new Date(s.closed_at ?? ''))}.
-			Die Werte zeigen den Stand beim Abschluss und ändern sich nicht mehr.
+			<Icon name="lock" />{tr.ping.closedOnAt(date(s.closed_at))} {clock(s.closed_at, new Date(s.closed_at ?? ''))}{tr.ping.theValuesShowTheState}
 		</div>
 	{/if}
 	<div class="tbar">
 		{#if prep}
-			<span class="lead">Aktueller Zustand aller {detail.counts.targets} Ziele</span>
+			<span class="lead">{tr.ping.currentStateOfAllTargets(detail.counts.targets)}</span>
 		{:else}
-			<button type="button" class="vt" class:on={tab === 'overview'} onclick={() => setTab('overview')}>Übersicht</button>
-			<button type="button" class="vt" class:on={tab === 'targets'} onclick={() => setTab('targets')}>Ziele</button>
-			<button type="button" class="vt" class:on={tab === 'events'} onclick={() => setTab('events')}>Ereignisse</button>
+			<button type="button" class="vt" class:on={tab === 'overview'} onclick={() => setTab('overview')}>{tr.common.overview}</button>
+			<button type="button" class="vt" class:on={tab === 'targets'} onclick={() => setTab('targets')}>{tr.ping.targets}</button>
+			<button type="button" class="vt" class:on={tab === 'events'} onclick={() => setTab('events')}>{tr.ping.events}</button>
 		{/if}
 		<div class="spacer"></div>
 		{#if filtering || query}
 			<!-- svelte-ignore a11y_autofocus -->
-			<input class="input search" bind:value={query} placeholder="Name, Adresse, Methode" aria-label="Ziele filtern" autofocus />
+			<input class="input search" bind:value={query} placeholder={tr.ping.nameAddressMethod} aria-label={tr.ping.filterTargets} autofocus />
 		{:else}
-			<button type="button" class="btn" onclick={() => (filtering = true)}><Icon name="filter" />Filter</button>
+			<button type="button" class="btn" onclick={() => (filtering = true)}><Icon name="filter" />{tr.ping.filter}</button>
 		{/if}
 	</div>
 	<div class="body" class:noprops={!ui.detailsOpen}>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrolls, so the keyboard has to reach it) -->
-		<div class="list" role="region" aria-label="Liste" tabindex="0">
+		<div class="list" role="region" aria-label={tr.ping.list} tabindex="0">
 			{#if prep}
-				{@render groupHeader('prep_down', 'off', 'Antworten nicht', group('prep_down').length, 'werden als «schon vorher nicht erreichbar» festgehalten')}
+				{@render groupHeader('prep_down', 'off', tr.ping.notResponding, group('prep_down').length, tr.ping.willBeRecordedAsNot)}
 				{#if !collapsed.prep_down}{@render limited('prep_down', group('prep_down'), prepRow)}{/if}
 				{#if group('prep_open').length}
-					{@render groupHeader('prep_open', 'unk', 'Noch offen', group('prep_open').length)}
+					{@render groupHeader('prep_open', 'unk', tr.ping.stillOpen2, group('prep_open').length)}
 					{#if !collapsed.prep_open}{@render limited('prep_open', group('prep_open'), prepRow)}{/if}
 				{/if}
-				{@render groupHeader('prep_up', 'up', 'Antworten', group('prep_up').length)}
+				{@render groupHeader('prep_up', 'up', tr.common.responding, group('prep_up').length)}
 				{#if !collapsed.prep_up}{@render limited('prep_up', group('prep_up'), prepRow)}{/if}
 			{:else if tab === 'overview'}
-				{@render groupHeader('missing', 'down', closed ? 'Fehlte beim Abschluss' : 'Fehlt noch', missing.length, 'nach Ausfallbeginn')}
+				{@render groupHeader('missing', 'down', closed ? tr.ping.missingAtClosing : tr.ping.stillMissing, missing.length, tr.ping.byStartOfOutage)}
 				{#if !collapsed.missing}
 					{#each missing as t (t.id)}{@render missingRow(t)}{/each}
 					{#if missing.length === 0}
-						<div class="none">{closed ? 'Beim Abschluss fehlte nichts.' : 'Alles, was vorher erreichbar war, ist wieder da.'}</div>
+						<div class="none">{closed ? tr.ping.nothingWasMissingAtClosing : tr.ping.everythingThatWasReachableBefore}</div>
 					{/if}
 					{#each gapsSinceBaseline as g (g.start)}
 						<div class="gaprow">
-							<span class="p unk"></span>{clock(g.start)} bis {clock(g.end)} nicht gemessen, {gapReason(g.reason)}. Was in dieser Zeit passiert ist, ist unbekannt.
+							<span class="p unk"></span>{tr.ping.toNotMeasuredWhatHappened(clock(g.start), clock(g.end), gapReason(g.reason))}
 						</div>
 					{/each}
 				{/if}
 				{#if open.length}
-					{@render groupHeader('open', 'unk', 'Noch offen', open.length, 'neu, Ausgangslage folgt')}
+					{@render groupHeader('open', 'unk', tr.ping.stillOpen2, open.length, tr.ping.newBaselineFollows)}
 					{#if !collapsed.open}{#each open as t (t.id)}{@render openRow(t)}{/each}{/if}
 				{/if}
-				{@render groupHeader('back', 'up', 'Wieder da', back.shown.length + back.fresh.length, 'neueste zuerst')}
+				{@render groupHeader('back', 'up', tr.ping.back2, back.shown.length + back.fresh.length, tr.ping.newestFirst)}
 				{#if !collapsed.back}
 					{#if back.fresh.length}
 						<button type="button" class="newrow" onclick={showFresh}>
-							{back.fresh.length} {back.fresh.length === 1 ? 'neuer Eintrag' : 'neue Einträge'} anzeigen
+							{tr.ping.showEntries(back.fresh.length, back.fresh.length === 1 ? tr.ping.newEntry : tr.ping.newEntries)}
 						</button>
 					{/if}
 					{@render limited('back', back.shown, backRow)}
 				{/if}
-				{@render groupHeader('before', 'off', 'Schon vorher nicht erreichbar', before.length)}
+				{@render groupHeader('before', 'off', tr.ping.notReachableBefore2, before.length)}
 				{#if !collapsed.before}{@render limited('before', before, beforeRow)}{/if}
 			{:else if tab === 'targets'}
 				<div class="row head full" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
-					<span></span><span>Name</span><span>Adresse</span><span>Methode</span><span>Aufgelöst</span>
-					<span>Ausgangslage</span><span>Aktuell</span><span class="tr">Ausfall total</span>
+					<span></span><span>{tr.ping.name}</span><span>{tr.common.address}</span><span>{tr.ping.method}</span><span>{tr.ping.resolved}</span>
+					<span>{tr.ping.baseline}</span><span>{tr.common.current}</span><span class="tr">{tr.ping.totalOutage}</span>
 				</div>
 				{#each targets as t (t.id)}
 					<div class="row full" style:grid-template-columns="8px minmax(0,1.4fr) 130px 80px minmax(0,1fr) 120px 130px 110px">
 						<span class="p" class:up={t.state === 'up'} class:down={t.state === 'down' && t.baseline_state === 'up'} class:off={t.state === 'down' && t.baseline_state !== 'up'} class:unk={t.state === 'pending'}></span>
 						{@render nameCell(t)}
-						<span class="s">{t.baseline_state ? { up: 'erreichbar', down: 'nicht erreichbar', pending: '' }[t.baseline_state] : 'folgt'}</span>
-						<span title={t.state_since ? `seit ${dayTime(t.state_since)}` : ''}>{stateText(t)}</span>
+						<span class="s">{t.baseline_state ? { up: tr.ping.reachable, down: tr.ping.unreachable, pending: '' }[t.baseline_state] : tr.ping.toFollow}</span>
+						<span title={t.state_since ? tr.common.since(dayTime(t.state_since)) : ''}>{stateText(t)}</span>
 						<span class="tr q">{t.baseline_state === 'up' && t.outages ? duration(t.downtime_s) : ''}</span>
 					</div>
 				{/each}
@@ -472,7 +472,7 @@
 				{#each filteredEvents.slice(0, eventsLimit) as e (e.id)}
 					{#if e.kind === 'gap'}
 						<div class="gaprow">
-							<span class="p unk"></span>{clock(e.ts)} bis {clock(e.end_ts)} nicht gemessen, {gapReason(e.detail)}.
+							<span class="p unk"></span>{tr.ping.toNotMeasured(clock(e.ts), clock(e.end_ts), gapReason(e.detail))}
 						</div>
 					{:else}
 						{@const t = e.target_id ? targetsById.get(e.target_id) : undefined}
@@ -487,39 +487,39 @@
 				{/each}
 				{#if filteredEvents.length > eventsLimit}
 					<button type="button" class="morerow" onclick={() => (eventsLimit += EVENTS_STEP)}>
-						{filteredEvents.length - eventsLimit} weitere anzeigen
+						{tr.common.showMore(filteredEvents.length - eventsLimit)}
 					</button>
 				{/if}
 			{/if}
 		</div>
 		{#if ui.detailsOpen}
-			<aside class="props" aria-label="Details">
+			<aside class="props" aria-label={tr.ping.details}>
 				<div class="pr">
-					<span class="k">Status</span>
+					<span class="k">{tr.common.status}</span>
 					<span class="v">
-						{#if prep}<span class="ss prep sm"></span>Vorbereitung
-						{:else if closed}<span class="ss done"></span>Abgeschlossen
-						{:else}<span class="p live"></span>Überwachung läuft{/if}
+						{#if prep}<span class="ss prep sm"></span>{tr.common.preparation}
+						{:else if closed}<span class="ss done"></span>{tr.common.closed}
+						{:else}<span class="p live"></span>{tr.ping.monitoring}{/if}
 					</span>
 				</div>
-				{#if s.customer}<div class="pr"><span class="k">Kunde</span><span class="v">{s.customer}</span></div>{/if}
+				{#if s.customer}<div class="pr"><span class="k">{tr.common.customer}</span><span class="v">{s.customer}</span></div>{/if}
 				<div class="pr">
-					<span class="k">Ausgangslage</span>
+					<span class="k">{tr.ping.baseline}</span>
 					{#if s.baseline_at}<span class="v">{closed ? dayTime(s.baseline_at) : clock(s.baseline_at)}</span>
-					{:else}<span class="v dim">noch nicht festgehalten</span>{/if}
+					{:else}<span class="v dim">{tr.ping.notCapturedYet}</span>{/if}
 				</div>
 				{#if closed}
-					<div class="pr"><span class="k">Abgeschlossen</span><span class="v">{dayTime(s.closed_at)}</span></div>
+					<div class="pr"><span class="k">{tr.common.closed}</span><span class="v">{dayTime(s.closed_at)}</span></div>
 					<div class="pr">
-						<span class="k">Dauer</span>
+						<span class="k">{tr.ping.duration}</span>
 						<span class="v dim">{duration(secondsBetween(s.baseline_at ?? s.created_at, s.closed_at ?? undefined))}</span>
 					</div>
 				{:else}
-					<div class="pr"><span class="k">Intervall</span><span class="v">{s.interval_s} s, Timeout {s.timeout_ms / 1000} s</span></div>
+					<div class="pr"><span class="k">{tr.ping.interval}</span><span class="v">{tr.ping.sTimeoutS(s.interval_s, s.timeout_ms / 1000)}</span></div>
 					{#if prep}
-						<div class="pr"><span class="k">Messrunden</span><span class="v">{Math.min(s.rounds, s.rounds_needed)} von {s.rounds_needed}</span></div>
+						<div class="pr"><span class="k">{tr.ping.rounds}</span><span class="v">{tr.ping.of(Math.min(s.rounds, s.rounds_needed), s.rounds_needed)}</span></div>
 					{:else}
-						<div class="pr"><span class="k">Gestartet</span><span class="v dim">{dayTime(s.created_at)}</span></div>
+						<div class="pr"><span class="k">{tr.ping.started}</span><span class="v dim">{dayTime(s.created_at)}</span></div>
 					{/if}
 				{/if}
 				{#if s.baseline_at && detail.timeline.baseline_up > 0}
@@ -527,32 +527,32 @@
 					<TrendChart {detail} />
 				{/if}
 				<div class="hr"></div>
-				<div class="pr"><span class="k">Ziele</span><span class="v">{detail.counts.targets}</span></div>
+				<div class="pr"><span class="k">{tr.ping.targets}</span><span class="v">{detail.counts.targets}</span></div>
 				{#if !prep}
 					<div class="pr">
-						<span class="k">Lücken</span>
+						<span class="k">{tr.ping.gaps}</span>
 						<span class="v dim">
-							{#if detail.counts.gaps}<span class="p unk"></span>{detail.counts.gaps}, total {duration(detail.counts.gap_seconds)}{:else}keine{/if}
+							{#if detail.counts.gaps}<span class="p unk"></span>{tr.ping.inTotal(detail.counts.gaps, duration(detail.counts.gap_seconds))}{:else}{tr.ping.none}{/if}
 						</span>
 					</div>
 				{/if}
 				<div class="hr"></div>
 				{#if closed}
 					<div class="pr">
-						<span class="k">Protokoll</span>
-						<span class="v dim">{s.exported_at ? `exportiert ${dayTime(s.exported_at)}` : 'noch nicht exportiert'}</span>
+						<span class="k">{tr.ping.report}</span>
+						<span class="v dim">{s.exported_at ? tr.ping.exported(dayTime(s.exported_at)) : tr.ping.notExportedYet}</span>
 					</div>
 				{:else}
 					<div class="pr">
-						<span class="k">Ton</span>
+						<span class="k">{tr.ping.sound}</span>
 						<button type="button" class="v toggle" class:dim={!s.sound} aria-pressed={s.sound} onclick={() => toggle('sound')}>
-							<Icon name={s.sound ? 'volume' : 'volume-off'} />{s.sound ? 'An' : 'Aus'}
+							<Icon name={s.sound ? 'volume' : 'volume-off'} />{s.sound ? tr.ping.on : tr.ping.off}
 						</button>
 					</div>
 					<div class="pr">
-						<span class="k">Meldungen</span>
+						<span class="k">{tr.ping.notifications}</span>
 						<button type="button" class="v toggle" class:dim={!s.notify} aria-pressed={s.notify} onclick={() => toggle('notify')}>
-							<Icon name="bell" />{s.notify ? 'An' : 'Aus'}
+							<Icon name="bell" />{s.notify ? tr.ping.on : tr.ping.off}
 						</button>
 					</div>
 				{/if}
@@ -561,25 +561,23 @@
 	</div>
 {/if}
 
-<Dialog bind:open={confirmClose} title="Sitzung abschliessen?">
-	Die Überwachung stoppt. Die Sitzung bleibt lesbar und exportierbar, die Werte ändern sich danach
-	nicht mehr.
+<Dialog bind:open={confirmClose} title={tr.ping.closeSession}>
+	{tr.ping.monitoringStopsTheSessionStays}
 	{#snippet actions()}
-		<button type="button" class="btn out" onclick={() => (confirmClose = false)}>Abbrechen</button>
-		<button type="button" class="btn pri" onclick={closeSession}>Abschliessen</button>
+		<button type="button" class="btn out" onclick={() => (confirmClose = false)}>{tr.common.cancel}</button>
+		<button type="button" class="btn pri" onclick={closeSession}>{tr.common.close}</button>
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={confirmDelete} title="Sitzung löschen?">
-	«{s?.name}» mit allen Zielen und Ereignissen wird gelöscht. Exportiere vorher das Protokoll, wenn du es
-	noch brauchst.
+<Dialog bind:open={confirmDelete} title={tr.ping.deleteSession}>
+	{tr.ping.withAllTargetsAndEvents(s?.name)}
 	{#snippet actions()}
-		<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
-		<button type="button" class="btn danger" onclick={deleteSession}>Löschen</button>
+		<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>{tr.common.cancel}</button>
+		<button type="button" class="btn danger" onclick={deleteSession}>{tr.common.delete}</button>
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={adding} title="Ziele hinzufügen" wide>
+<Dialog bind:open={adding} title={tr.ping.addTargets} wide>
 	<ImportPanel
 		sessionId={id}
 		existing={detail?.counts.targets ?? 0}
@@ -589,11 +587,11 @@
 	/>
 	{#snippet actions()}
 		<span class="hint addhint" class:down={!!addError}>
-			{addError || (s?.baseline_at ? 'Neue Ziele bekommen ihre eigene Ausgangslage und werden als «neu» markiert.' : '')}
+			{addError || (s?.baseline_at ? tr.ping.newTargetsGetABaseline : '')}
 		</span>
-		<button type="button" class="btn out" onclick={() => (adding = false)}>Abbrechen</button>
+		<button type="button" class="btn out" onclick={() => (adding = false)}>{tr.common.cancel}</button>
 		<button type="button" class="btn pri" disabled={!addPreview?.ready} onclick={addTargets}>
-			{addPreview?.ready ?? 0} {addPreview?.ready === 1 ? 'Ziel' : 'Ziele'} hinzufügen{addSkipped ? `, ${addSkipped} ${addSkipped === 1 ? 'Zeile' : 'Zeilen'} auslassen` : ''}
+			{tr.ping.addSome(addPreview?.ready ?? 0, addPreview?.ready === 1 ? tr.common.target : tr.common.targets)}{addSkipped ? tr.ping.skip(addSkipped, addSkipped === 1 ? tr.ping.oneLine : tr.ping.lines) : ''}
 		</button>
 	{/snippet}
 </Dialog>

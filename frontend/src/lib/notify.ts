@@ -1,4 +1,5 @@
 // Optional sound and browser notification per session (off by default).
+import { tr } from '#lib/i18n/index.svelte.ts';
 import type { Session } from './types';
 
 let audio: AudioContext | null = null;
@@ -34,10 +35,10 @@ export async function requestNotificationPermission(): Promise<boolean> {
 export function notifyBack(session: Pick<Session, 'id' | 'name' | 'sound' | 'notify'>, names: string[], allBack: boolean): void {
 	if (session.sound) beep(allBack ? 3 : 1);
 	if (!session.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
-	const title = allBack ? `${session.name}: alle wieder da` : `${session.name}: wieder da`;
+	const title = allBack ? tr.ping.allBack(session.name) : tr.ping.back(session.name);
 	const body = allBack
-		? 'Alle Geräte, die vorher erreichbar waren, antworten wieder.'
-		: names.slice(0, 5).join(', ') + (names.length > 5 ? ` und ${names.length - 5} weitere` : '');
+		? tr.ping.allDevicesThatWereReachable
+		: names.slice(0, 5).join(', ') + (names.length > 5 ? tr.ping.andMore(names.length - 5) : '');
 	const n = new Notification(title, { body, tag: `netdeck-${session.id}`, icon: '/icons/icon-192.png' });
 	n.onclick = () => {
 		window.focus();

@@ -1,5 +1,6 @@
 <script lang="ts">
 	// "KI-Agenten" section of the settings page: the switch and the key for /mcp.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
@@ -23,22 +24,22 @@
 			key = result.key;
 			toast(done);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.savingFailed2);
 		}
 	}
 
 	async function allow(next: boolean) {
 		try {
 			writing = (await api.put<{ write: boolean }>('/api/system/agent/write', { write: next })).write;
-			toast(writing ? 'Agenten dürfen schreiben' : 'Agenten dürfen nur noch lesen');
+			toast(writing ? tr.settings.agentsMayWrite : tr.settings.agentsMayOnlyReadNow);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.savingFailed2);
 		}
 	}
 
 	async function replaceKey() {
 		replaceOpen = false;
-		await set(true, 'Neuer Schlüssel erstellt');
+		await set(true, tr.settings.newKeyCreated);
 	}
 
 	async function copy(text: string, done: string) {
@@ -46,7 +47,7 @@
 			await navigator.clipboard.writeText(text);
 			toast(done);
 		} catch {
-			toast('Kopieren nicht möglich');
+			toast(tr.common.copyingIsNotPossible);
 		}
 	}
 </script>
@@ -54,66 +55,64 @@
 <div class="rows">
 	<div class="set">
 		<div>
-			<div class="l">Zugriff für KI-Agenten</div>
+			<div class="l">{tr.settings.accessForAiAgents}</div>
 			<div class="d">
-				Agenten auf diesem Gerät lesen alle Module. Was ein Agent liest, geht an den Anbieter seines KI-Modells.
+				{tr.settings.agentsOnThisDeviceRead}
 			</div>
 		</div>
 		<Switch
-			bind:checked={() => on, (next) => void set(next, next ? 'Zugriff eingeschaltet' : 'Zugriff ausgeschaltet, Schlüssel gelöscht')}
-			label="Zugriff für KI-Agenten"
+			bind:checked={() => on, (next) => void set(next, next ? tr.settings.accessSwitchedOn : tr.settings.accessSwitchedOffKeyDeleted)}
+			label={tr.settings.accessForAiAgents}
 		/>
 	</div>
 	{#if on}
 		<div class="set">
 			<div>
-				<div class="l">Darf schreiben</div>
+				<div class="l">{tr.settings.mayWrite}</div>
 				<div class="d">
-					In Desk, Ping-Monitor, MAC-Abgleich und Skizzen anlegen und ändern. Löschen können Agenten darüber
-					nichts. Nach dem Umschalten im Agenten ein neues Gespräch beginnen.
+					{tr.settings.createAndChangeEntriesIn}
 				</div>
 			</div>
-			<Switch bind:checked={() => writing, (next) => void allow(next)} label="Darf schreiben" />
+			<Switch bind:checked={() => writing, (next) => void allow(next)} label={tr.settings.mayWrite} />
 		</div>
 		<div class="set">
 			<div>
-				<div class="l">Adresse</div>
-				<div class="d">Im Agenten als MCP-Server vom Typ HTTP eintragen.</div>
+				<div class="l">{tr.common.address}</div>
+				<div class="d">{tr.settings.enterInTheAgentAs}</div>
 			</div>
 			<span class="val">
 				<code>{url}</code>
-				<button type="button" class="btn sq" title="Adresse kopieren" aria-label="Adresse kopieren" onclick={() => copy(url, 'Adresse kopiert')}><Icon name="copy" /></button>
+				<button type="button" class="btn sq" title={tr.settings.copyAddress} aria-label={tr.settings.copyAddress} onclick={() => copy(url, tr.settings.addressCopied)}><Icon name="copy" /></button>
 			</span>
 		</div>
 		<div class="set">
 			<div>
-				<div class="l">Schlüssel</div>
+				<div class="l">{tr.settings.key}</div>
 				<div class="d">
 					{#if key}
-						Jetzt kopieren, er wird nur einmal angezeigt. Im Agenten als geheimen Header «Authorization» eintragen.
+						{tr.settings.copyItNowItIs}
 					{:else}
-						Eingerichtet. Geht er verloren, erstelle einen neuen.
+						{tr.settings.setUpIfYouLose}
 					{/if}
 				</div>
 			</div>
 			{#if !key}
-				<button type="button" class="btn out" onclick={() => (replaceOpen = true)}>Neuer Schlüssel…</button>
+				<button type="button" class="btn out" onclick={() => (replaceOpen = true)}>{tr.settings.newKey}</button>
 			{:else}
 				<span class="val key">
 					<code>Bearer {key}</code>
-					<button type="button" class="btn out" onclick={() => copy(`Bearer ${key}`, 'Schlüssel kopiert')}>Kopieren</button>
+					<button type="button" class="btn out" onclick={() => copy(`Bearer ${key}`, tr.settings.keyCopied)}>{tr.common.copy}</button>
 				</span>
 			{/if}
 		</div>
 	{/if}
 </div>
 
-<Dialog bind:open={replaceOpen} title="Neuen Schlüssel erstellen?">
-	Der bisherige Schlüssel gilt danach nicht mehr. Trage den neuen in jedem Agenten ein, der netdeck verwendet.
-	Er darf zuerst nur lesen.
+<Dialog bind:open={replaceOpen} title={tr.settings.createANewKey}>
+	{tr.settings.theCurrentKeyStopsWorking}
 	{#snippet actions()}
-		<button type="button" class="btn out" onclick={() => (replaceOpen = false)}>Abbrechen</button>
-		<button type="button" class="btn pri" onclick={replaceKey}>Schlüssel erstellen</button>
+		<button type="button" class="btn out" onclick={() => (replaceOpen = false)}>{tr.common.cancel}</button>
+		<button type="button" class="btn pri" onclick={replaceKey}>{tr.settings.createKey}</button>
 	{/snippet}
 </Dialog>
 

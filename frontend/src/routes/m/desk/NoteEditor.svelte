@@ -1,6 +1,7 @@
 <script lang="ts">
 	// One note in the editor: autosave, conflicts and live updates
 	// (issue #25, decisions 16 to 18). Markdown is never reformatted here.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -116,7 +117,7 @@
 				dirtySince = started || Date.now();
 				if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 				else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
-				else failure = e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen.';
+				else failure = e instanceof ApiError ? e.message : tr.common.savingFailed;
 			} finally {
 				saving = null;
 			}
@@ -184,7 +185,7 @@
 		if (automatic && confirmDelete) {
 			// The question was about the version before.
 			confirmDelete = false;
-			toast('Die Notiz wurde gerade anderswo geändert.');
+			toast(tr.desk.theNoteWasJustChanged);
 		}
 		entry = current;
 		fields = current ? fieldsOf(current) : blank();
@@ -293,13 +294,13 @@
 			await api.del(`/api/m/desk/entries/${entry.id}?revision=${entry.revision}&client=${CLIENT}`);
 			confirmDelete = false;
 			leaving = true;
-			toast('Notiz gelöscht');
+			toast(tr.desk.noteDeleted);
 			await goto('/m/desk/notes');
 		} catch (e) {
 			confirmDelete = false;
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
-			else toast(e instanceof ApiError ? e.message : 'Löschen fehlgeschlagen');
+			else toast(e instanceof ApiError ? e.message : tr.common.deletingFailed);
 		}
 	}
 
@@ -310,7 +311,7 @@
 		sketch = {
 			id,
 			customer: fields.customer,
-			back: day ? 'Zurück zur Tagesnotiz' : 'Zurück zur Notiz',
+			back: day ? tr.desk.backToTheDailyNote : tr.desk.backToTheNote,
 			oncreated: (created) => editor?.insertBlock(sketchMarkdown(created)),
 			onclosed: () => void tick().then(() => editor?.focus())
 		};
@@ -366,7 +367,7 @@
 					else if (day && page.url.searchParams.get('focus') === 'daily') created.focus();
 					else if (!loaded) titleInput?.focus();
 				})
-				.catch((e: unknown) => (failure = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.'));
+				.catch((e: unknown) => (failure = e instanceof ApiError ? e.message : tr.common.loadingFailed));
 		});
 		return () => {
 			gone = true;
@@ -391,7 +392,7 @@
 		};
 	});
 
-	$effect(() => setTitle(day ? 'Dashboard – Desk' : `${fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')} – Desk`));
+	$effect(() => setTitle(() => day ? tr.desk.dashboardDesk : `${fields.title.trim() || (entry ? tr.common.untitled : tr.desk.newNote)} – Desk`));
 
 	// In-app navigation waits for a pending save (decision 16).
 	beforeNavigate((nav) => {
@@ -428,12 +429,12 @@
 
 {#snippet sketchMenu()}
 	<Menu
-		title="Skizze einfügen"
+		title={tr.desk.insertSketch}
 		icon="sketch"
-		label="Skizze"
+		label={tr.common.sketch}
 		items={[
-			{ label: 'Neu zeichnen', icon: 'plus', action: () => openSketch(null) },
-			{ label: 'Bestehende wählen …', icon: 'search', action: () => (picking = true) }
+			{ label: tr.desk.drawANewOne, icon: 'plus', action: () => openSketch(null) },
+			{ label: tr.desk.chooseAnExistingOne, icon: 'search', action: () => (picking = true) }
 		]}
 	/>
 {/snippet}
@@ -451,10 +452,10 @@
 			{#if from}
 				<button type="button" class="back" onclick={() => goBack(from)}>{backLabel(from)}</button>
 			{:else}
-				<a href="/m/desk/notes">Notizen</a>
+				<a href="/m/desk/notes">{tr.common.notes}</a>
 			{/if}
 			<span class="sep">›</span>
-			<b>{fields.title.trim() || (entry ? 'Ohne Titel' : 'Neue Notiz')}</b>
+			<b>{fields.title.trim() || (entry ? tr.common.untitled : tr.desk.newNote)}</b>
 		{/snippet}
 		{#snippet tools()}
 			{#if failure}<span class="err" role="alert">{failure}</span>{/if}
@@ -462,8 +463,8 @@
 			{#if editor && !conflict}{@render sketchMenu()}{/if}
 			{#if entry}
 				<Menu
-					title="Weitere Aktionen"
-					items={[{ label: 'Löschen', icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
+					title={tr.common.moreActions}
+					items={[{ label: tr.common.delete, icon: 'trash', danger: true, action: () => (confirmDelete = true) }]}
 				/>
 			{/if}
 		{/snippet}
@@ -473,13 +474,13 @@
 {#if conflict}
 	<div class="banner" role="alert">
 		{#if conflict === 'changed'}
-			<span>Diese Notiz wurde anderswo geändert.</span>
-			<button type="button" class="btn out" onclick={() => reload()}>Neu laden</button>
-			<button type="button" class="btn pri" onclick={keepMine}>Meine Version behalten</button>
+			<span>{tr.desk.thisNoteWasChangedElsewhere}</span>
+			<button type="button" class="btn out" onclick={() => reload()}>{tr.common.reload}</button>
+			<button type="button" class="btn pri" onclick={keepMine}>{tr.desk.keepMyVersion}</button>
 		{:else}
-			<span>Diese Notiz wurde anderswo gelöscht.</span>
-			<button type="button" class="btn out" onclick={() => day ? reload() : discard()}>Verwerfen</button>
-			<button type="button" class="btn pri" onclick={saveAsNew}>Als neue Notiz speichern</button>
+			<span>{tr.desk.thisNoteWasDeletedElsewhere}</span>
+			<button type="button" class="btn out" onclick={() => day ? reload() : discard()}>{tr.common.discard}</button>
+			<button type="button" class="btn pri" onclick={saveAsNew}>{tr.desk.saveAsANewNote}</button>
 		{/if}
 	</div>
 {/if}
@@ -489,9 +490,9 @@
 {:else if missing}
 	<div class="page">
 		<div class="gone">
-			<h1>Notiz nicht gefunden</h1>
-			<p class="s">Sie wurde gelöscht oder der Link ist falsch.</p>
-			<a class="btn out" href="/m/desk/notes">Zu den Notizen</a>
+			<h1>{tr.desk.noteNotFound}</h1>
+			<p class="s">{tr.common.itWasDeletedOrThe}</p>
+			<a class="btn out" href="/m/desk/notes">{tr.desk.goToNotes}</a>
 		</div>
 	</div>
 {:else}
@@ -508,8 +509,8 @@
 						editor?.focus();
 					}
 				}}
-				placeholder="Titel"
-				aria-label="Titel"
+				placeholder={tr.common.title}
+				aria-label={tr.common.title}
 				maxlength="300"
 				spellcheck="false"
 			/>
@@ -530,15 +531,14 @@
 
 <SketchPicker bind:open={picking} onpick={(chosen: SketchCard) => editor?.insertBlock(sketchMarkdown(chosen))} />
 
-<Dialog bind:open={confirmDelete} title="Notiz löschen?">
-	{@const name = fields.title.trim() || 'Ohne Titel'}
+<Dialog bind:open={confirmDelete} title={tr.desk.deleteNote}>
+	{@const name = fields.title.trim() || tr.common.untitled}
 	<p class="s">
-		«{name}» wird endgültig gelöscht. Ältere Sicherungen enthalten sie, bis
-		sie ersetzt werden.
+		{tr.desk.willBeDeletedPermanentlyOlder(name)}
 	</p>
 	{#snippet actions()}
-		<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
-		<button type="button" class="btn danger" onclick={remove}>Löschen</button>
+		<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>{tr.common.cancel}</button>
+		<button type="button" class="btn danger" onclick={remove}>{tr.common.delete}</button>
 	{/snippet}
 </Dialog>
 

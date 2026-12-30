@@ -1,4 +1,5 @@
 // Dates as the Desk mockups show them.
+import { tr } from '#lib/i18n/index.svelte.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -42,7 +43,7 @@ export function localTime(d: Date): string {
 export function changedAt(iso: string, now: Date = new Date()): string {
 	const d = new Date(iso);
 	const time = localTime(d);
-	if (d.toDateString() === now.toDateString()) return `Heute, ${time}`;
+	if (d.toDateString() === now.toDateString()) return tr.desk.today2(time);
 	const day = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`;
 	return d.getFullYear() === now.getFullYear() ? `${day}, ${time}` : `${day}${d.getFullYear()}`;
 }
@@ -79,20 +80,20 @@ export function dayLabel(day: string, now: Date = new Date()): string {
 export function dueLabel(day: string, now: Date = new Date()): string {
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	const days = Math.round((parseDay(day).getTime() - today.getTime()) / 86_400_000);
-	if (days === 0) return 'Heute';
-	if (days === 1) return 'Morgen';
-	if (days === -1) return 'Seit gestern';
-	return days < 0 ? `Seit ${dayLabel(day, now)}` : dayLabel(day, now);
+	if (days === 0) return tr.desk.today;
+	if (days === 1) return tr.desk.tomorrow;
+	if (days === -1) return tr.desk.sinceYesterday;
+	return days < 0 ? tr.desk.since(dayLabel(day, now)) : dayLabel(day, now);
 }
 
 /** Suggestions for the task menu by date; the first label wins when two fall on one day. */
 export function quickDates(now: Date = new Date()): { label: string; day: string }[] {
 	const plus = (n: number) => isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));
 	const all = [
-		{ label: 'Morgen', day: plus(1) },
-		{ label: 'Nächsten Montag', day: plus((8 - now.getDay()) % 7 || 7) },
-		{ label: 'In 3 Arbeitstagen', day: addWorkingDays(now, 3) },
-		{ label: 'In 2 Wochen', day: plus(14) }
+		{ label: tr.desk.tomorrow, day: plus(1) },
+		{ label: tr.desk.nextMonday, day: plus((8 - now.getDay()) % 7 || 7) },
+		{ label: tr.desk.in3WorkingDays, day: addWorkingDays(now, 3) },
+		{ label: tr.desk.in2Weeks, day: plus(14) }
 	];
 	return all
 		.filter((choice, index) => all.findIndex((other) => other.day === choice.day) === index)
@@ -100,7 +101,7 @@ export function quickDates(now: Date = new Date()): { label: string; day: string
 }
 
 /** Open tasks of a project that its own plan does not count. */
-export const relatedLabel = (n: number) => `${n} offen in ${n === 1 ? 'einer zugehörigen Notiz' : 'zugehörigen Notizen'}`;
+export const relatedLabel = (n: number) => tr.desk.openIn(n, n === 1 ? tr.desk.aRelatedNote : tr.desk.relatedNotes);
 
 /** The one run of lines that differs between two texts, at a 0-based line of the first. */
 export function changedLines(before: string, after: string): { at: number; removed: string[]; added: string[] } {

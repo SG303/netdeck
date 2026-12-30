@@ -1,6 +1,7 @@
 // UI layout state that persists across restarts (browser storage of this origin).
 
 export type Theme = 'system' | 'light' | 'dark';
+export type Language = 'de' | 'en';
 
 const KEY = 'netdeck.ui';
 export const SIDEBAR_DEFAULT = 248;
@@ -21,6 +22,14 @@ interface UiState {
 	deskPlanned: boolean;
 	deskRecent: boolean;
 	theme: Theme;
+	language: Language;
+}
+
+/** Without a stored choice: installations from before there was a choice stay German, new ones
+ *  follow the browser. The server marks them in the page (`data-language="browser"`). */
+function defaultLanguage(stored: boolean): Language {
+	if (stored || document.documentElement.dataset.language !== 'browser') return 'de';
+	return navigator.language.toLowerCase().startsWith('en') ? 'en' : 'de';
 }
 
 function load(): UiState {
@@ -32,11 +41,13 @@ function load(): UiState {
 		deskTasks: false,
 		deskPlanned: false,
 		deskRecent: false,
-		theme: 'system'
+		theme: 'system',
+		language: 'de'
 	};
 	try {
 		const raw = localStorage.getItem(KEY);
-		return raw ? { ...fallback, ...(JSON.parse(raw) as Partial<UiState>) } : fallback;
+		const stored = raw ? (JSON.parse(raw) as Partial<UiState>) : {};
+		return { ...fallback, language: defaultLanguage(raw !== null), ...stored };
 	} catch {
 		return fallback;
 	}
@@ -50,6 +61,10 @@ export function saveUi(): void {
 	} catch {
 		// storage unavailable: keep the state for this session only
 	}
+}
+
+export function applyLanguage(): void {
+	document.documentElement.lang = ui.language === 'de' ? 'de-CH' : 'en';
 }
 
 export function applyTheme(): void {

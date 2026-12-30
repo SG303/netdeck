@@ -1,4 +1,5 @@
 // Shapes of the Desk API and the labels shown for them.
+import { tr } from '#lib/i18n/index.svelte.ts';
 
 export type Kind = 'note' | 'task' | 'daily';
 
@@ -67,21 +68,21 @@ export interface DeskSettings {
 	vim: boolean;
 }
 
-export const KIND: Record<Kind, string> = { note: 'Notiz', task: 'Task-Notiz', daily: 'Tagesnotiz' };
+export const KIND: Record<Kind, string> = { get note() { return tr.desk.note; }, get task() { return tr.desk.taskNote; }, get daily() { return tr.common.dailyNote; } };
 
 /** Filter choices for the kind of an entry. */
 export const KINDS = [
-	{ value: 'note', label: 'Notizen' },
-	{ value: 'task', label: 'Task-Notizen' },
-	{ value: 'daily', label: 'Tagesnotizen' }
+	{ value: 'note', get label() { return tr.common.notes; } },
+	{ value: 'task', get label() { return tr.desk.taskNotes; } },
+	{ value: 'daily', get label() { return tr.desk.dailyNotes; } }
 ];
 
 export const STATUS: Record<string, string> = {
-	active: 'Aktiv',
-	closed: 'Abgeschlossen',
-	open: 'Offen',
-	waiting: 'Wartend',
-	done: 'Erledigt'
+	get active() { return tr.desk.active; },
+	get closed() { return tr.common.closed; },
+	get open() { return tr.common.open; },
+	get waiting() { return tr.desk.waiting; },
+	get done() { return tr.common.done; }
 };
 
 export const STATUSES: Record<'note' | 'task', string[]> = {
@@ -154,7 +155,7 @@ export function linkMarkdown(choice: Pick<LinkChoice, 'id' | 'title'>): string {
 
 /** Shows a sketch in a note. The title is for readers of the Markdown; Desk shows the current one. */
 export function sketchMarkdown(sketch: { id: string; title: string }): string {
-	return `![${escaped(sketch.title || 'Skizze')}](sketch:${sketch.id})`;
+	return `![${escaped(sketch.title || tr.common.sketch)}](sketch:${sketch.id})`;
 }
 
 /** Identifies this tab in live events, so it can skip its own changes (decision 18). */

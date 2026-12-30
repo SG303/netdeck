@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Right-hand properties of a note (issue #25, decisions 3 to 5 and 3a).
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Switch from '#lib/components/Switch.svelte';
 	import { addWorkingDays, changedAt } from './format';
@@ -52,23 +53,23 @@
 	}
 </script>
 
-<aside class="props" aria-label="Eigenschaften">
-	<h2>Eigenschaften</h2>
+<aside class="props" aria-label={tr.desk.properties}>
+	<h2>{tr.desk.properties}</h2>
 	<div class="grid">
 		{#if kind === 'note'}
-			<label for="desk-type">Typ</label>
+			<label for="desk-type">{tr.common.type}</label>
 			<select
 				id="desk-type"
 				class="input"
 				value={fields.type}
 				onchange={(e) => onfield('type', e.currentTarget.value)}
 			>
-				<option value="">Kein Typ</option>
+				<option value="">{tr.desk.noType}</option>
 				{#each typeChoices as name (name)}<option value={name}>{name}</option>{/each}
 			</select>
 		{/if}
 
-		<label for="desk-customer">Kunde</label>
+		<label for="desk-customer">{tr.common.customer}</label>
 		<input
 			id="desk-customer"
 			class="input"
@@ -82,7 +83,7 @@
 			{#each customers as name (name)}<option value={name}></option>{/each}
 		</datalist>
 
-		<label for="desk-ticket">Ticket</label>
+		<label for="desk-ticket">{tr.desk.ticket}</label>
 		<input
 			id="desk-ticket"
 			class="input"
@@ -93,7 +94,7 @@
 			spellcheck="false"
 		/>
 
-		<label for="desk-person">Person</label>
+		<label for="desk-person">{tr.desk.person}</label>
 		<input
 			id="desk-person"
 			class="input"
@@ -103,7 +104,7 @@
 			autocomplete="off"
 		/>
 
-		<label for="desk-status">Status</label>
+		<label for="desk-status">{tr.common.status}</label>
 		<select
 			id="desk-status"
 			class="input"
@@ -115,7 +116,7 @@
 
 		{#if kind === 'task'}
 			{#if fields.status === 'waiting'}
-				<label for="desk-follow-up">Nachfassen</label>
+				<label for="desk-follow-up">{tr.desk.followUp}</label>
 				<input
 					id="desk-follow-up"
 					class="input"
@@ -124,18 +125,18 @@
 					onchange={(e) => onfield('follow_up', e.currentTarget.value || null)}
 				/>
 			{/if}
-			<span class="lbl">Fokus</span>
-			<span><Switch checked={fields.starred} label="Fokus" onchange={(on: boolean) => onfield('starred', on)} /></span>
+			<span class="lbl">{tr.desk.focus}</span>
+			<span><Switch checked={fields.starred} label={tr.desk.focus} onchange={(on: boolean) => onfield('starred', on)} /></span>
 		{:else}
-			<span class="lbl">Ist Projekt</span>
-			<span><Switch checked={fields.project} label="Ist Projekt" onchange={setProject} /></span>
+			<span class="lbl">{tr.desk.isAProject}</span>
+			<span><Switch checked={fields.project} label={tr.desk.isAProject} onchange={setProject} /></span>
 		{/if}
 
 		{#if !fields.project}
 			<label for="desk-parent">
-				Projekt
+				{tr.common.project}
 				{#if fields.in_project}
-					<a class="open" href="/m/desk/note/{fields.in_project}" title="Projekt öffnen" aria-label="Projekt öffnen"
+					<a class="open" href="/m/desk/note/{fields.in_project}" title={tr.desk.openProject} aria-label={tr.desk.openProject}
 						><Icon name="external" /></a
 					>
 				{/if}
@@ -146,7 +147,7 @@
 				value={fields.in_project ?? ''}
 				onchange={(e) => chooseProject(e.currentTarget.value)}
 			>
-				<option value="">Kein Projekt</option>
+				<option value="">{tr.desk.noProject}</option>
 				{#each projectChoices as p (p.id)}<option value={p.id}>{p.title}</option>{/each}
 			</select>
 		{/if}
@@ -154,7 +155,7 @@
 
 	{#if fields.project && entry}
 		<section class="members">
-			<h3>Zugehörige Notizen <span class="q">{entry.members.length}</span></h3>
+			<h3>{tr.desk.relatedNotes2} <span class="q">{entry.members.length}</span></h3>
 			{#each entry.members as member (member.id)}
 				<a class="member" href="/m/desk/note/{member.id}">
 					<Icon name={member.kind === 'task' ? 'check' : 'note'} />
@@ -163,16 +164,16 @@
 					<span class="meta when">{changedAt(member.modified)}</span>
 				</a>
 			{:else}
-				<p class="hint">Wähle dieses Projekt in einer anderen Notiz unter «Projekt», damit sie hier erscheint.</p>
+				<p class="hint">{tr.desk.chooseThisProjectUnderProject}</p>
 			{/each}
 		</section>
 	{/if}
 
 	{#if entry}
 		<dl class="dates">
-			<dt>Erstellt</dt>
+			<dt>{tr.desk.created}</dt>
 			<dd>{changedAt(entry.created)}</dd>
-			<dt>Geändert</dt>
+			<dt>{tr.common.changed}</dt>
 			<dd>{changedAt(entry.modified)}</dd>
 		</dl>
 	{/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/server.ts';
 	import { api, ApiError } from '../api';
 	import type { ParsePreview } from '../types';
 	import Icon from './Icon.svelte';
@@ -29,11 +31,11 @@
 	let dragOver = $state(false);
 	let fileInput = $state<HTMLInputElement>();
 
-	const tabs: { id: Format; label: string }[] = [
-		{ id: 'paste', label: 'Einfügen' },
+	const tabs = $derived<{ id: Format; label: string }[]>([
+		{ id: 'paste', label: tr.ping.paste },
 		{ id: 'csv', label: 'CSV-Datei' },
 		{ id: 'sshawk', label: 'sshawk-JSON' }
-	];
+	]);
 
 	$effect(() => {
 		content = format === 'paste' ? pasted : fileContent;
@@ -53,7 +55,7 @@
 				error = '';
 			} catch (e) {
 				preview = null;
-				error = e instanceof ApiError ? e.message : 'Prüfung fehlgeschlagen.';
+				error = e instanceof ApiError ? e.message : tr.ping.checkFailed;
 			}
 		};
 		const timer = setTimeout(() => void check(), 250);
@@ -71,7 +73,7 @@
 	async function readFile(file: File | undefined) {
 		if (!file) return;
 		if (file.size > MAX_FILE) {
-			error = 'Die Datei ist zu gross (höchstens 1 MB).';
+			error = tr.ping.theFileIsTooLarge;
 			return;
 		}
 		if (format === 'paste') format = file.name.toLowerCase().endsWith('.json') ? 'sshawk' : 'csv';
@@ -96,14 +98,13 @@
 			</button>
 		{/each}
 		<div class="spacer"></div>
-		<span class="hint" class:down={total > max}>{total} von {max} Zielen pro Sitzung</span>
+		<span class="hint" class:down={total > max}>{tr.ping.ofTargetsPerSession(total, max)}</span>
 	</div>
 	<div class="ib">
 		<div class="paste">
 			{#if format === 'paste'}
 				<label class="hint" for="paste-targets">
-					Eine Zeile pro Ziel: Adresse, optional Name und TCP-Port. Bereiche wie 192.0.2.10-50 und
-					Netze bis /22 gehen auch.
+					{tr.ping.oneLinePerTargetAddress}
 				</label>
 				<textarea
 					id="paste-targets"
@@ -114,11 +115,10 @@
 				></textarea>
 			{:else if format === 'csv'}
 				<p class="hint">
-					Spalten Adresse, Name und Port, getrennt mit Komma, Semikolon oder Tab. Eine Kopfzeile
-					(z. B. «IP;Name;Port») wird erkannt.
+					{tr.ping.columnsAddressNameAndPort}
 				</p>
 			{:else}
-				<p class="hint">Ergebnisdatei von sshawk (JSON). Übernommen werden Adresse und Hostname jedes Geräts.</p>
+				<p class="hint">{tr.ping.resultFileOfSshawkJson}</p>
 			{/if}
 			<button
 				type="button"
@@ -133,7 +133,7 @@
 				onclick={() => fileInput?.click()}
 			>
 				<Icon name="upload" />
-				{fileName || 'Datei hierher ziehen oder auswählen'}
+				{fileName || tr.ping.dropAFileHereOr}
 			</button>
 			<input
 				bind:this={fileInput}
@@ -148,13 +148,13 @@
 				<div class="psum"><span class="down">{error}</span></div>
 			{:else if preview}
 				<div class="psum">
-					<b>{preview.ready} {preview.ready === 1 ? 'Ziel' : 'Ziele'} bereit</b>
-					{#if preview.invalid}<span class="down">{preview.invalid} ungültig</span>{/if}
-					{#if preview.duplicates}<span class="warnc">{preview.duplicates} doppelt</span>{/if}
+					<b>{preview.ready} {preview.ready === 1 ? tr.common.target : tr.common.targets} {tr.ping.ready}</b>
+					{#if preview.invalid}<span class="down">{tr.ping.invalid(preview.invalid)}</span>{/if}
+					{#if preview.duplicates}<span class="warnc">{tr.ping.duplicate(preview.duplicates)}</span>{/if}
 				</div>
-				<div class="prow head"><span>Zeile</span><span>Prüfung</span><span>Adresse</span><span>Name</span><span>Methode</span></div>
+				<div class="prow head"><span>{tr.ping.line}</span><span>{tr.common.check}</span><span>{tr.common.address}</span><span>{tr.ping.name}</span><span>{tr.ping.method}</span></div>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrolls, so the keyboard has to reach it) -->
-				<div class="plist" role="region" aria-label="Geprüfte Zeilen" tabindex="0">
+				<div class="plist" role="region" aria-label={tr.ping.checkedLines} tabindex="0">
 					{#each preview.rows as row (row.line)}
 						<div class="prow">
 							<span class="q">{row.line}</span>
@@ -163,7 +163,7 @@
 								class:bad={row.status === 'invalid'}
 								class:warn={row.status === 'duplicate'}
 								class:info={row.status === 'range'}
-								title={row.message}
+								title={serverText(row.message)}
 							>
 								<span
 									class="p"
@@ -171,7 +171,7 @@
 									class:warn={row.status === 'duplicate'}
 									class:info={row.status === 'range'}
 									class:up={row.status === 'ok'}
-								></span>{row.message}
+								></span>{serverText(row.message)}
 							</span>
 							<span title={row.address}>{row.address}</span>
 							<span class="s" title={row.name}>{row.name}</span>
@@ -180,8 +180,8 @@
 					{/each}
 				</div>
 			{:else}
-				<div class="psum"><span>Noch keine Ziele</span></div>
-				<p class="empty">Die Prüfung erscheint hier, sobald Ziele eingegeben sind.</p>
+				<div class="psum"><span>{tr.ping.noTargetsYet}</span></div>
+				<p class="empty">{tr.ping.theCheckAppearsHereOnce}</p>
 			{/if}
 		</div>
 	</div>

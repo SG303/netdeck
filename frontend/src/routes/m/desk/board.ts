@@ -1,5 +1,6 @@
 // Arranges the server's task rows for the Tasks view (issue #25, decisions 26 and 3a).
 // The server finds and places the tasks; this only groups, filters and counts rows.
+import { locale, tr } from '#lib/i18n/index.svelte.ts';
 import { isoDay } from './format';
 import type { Board, BoardEntry, Row } from './model';
 
@@ -34,7 +35,7 @@ export interface Phase {
 
 /** The server's name for the lines above the first heading. */
 const GENERAL = 'Allgemein'; // stays German
-export const phaseName = (name: string) => (name === GENERAL ? 'Allgemein' : name);
+export const phaseName = (name: string) => (name === GENERAL ? tr.common.general : name);
 export const isGeneral = (name: string) => name === GENERAL;
 
 export interface Group {
@@ -45,7 +46,7 @@ export interface Group {
 
 /** Sorted last and shown as "Ohne Kunde". */
 const NO_CUSTOMER = '\u0000';
-export const customerName = (customer: string) => (customer === NO_CUSTOMER ? 'Ohne Kunde' : customer);
+export const customerName = (customer: string) => (customer === NO_CUSTOMER ? tr.desk.noCustomer : customer);
 
 const byCustomer = (a: string, b: string) =>
 	a === NO_CUSTOMER ? 1 : b === NO_CUSTOMER ? -1 : a.localeCompare(b, locale(), { sensitivity: 'base' });
@@ -53,7 +54,7 @@ const byCustomer = (a: string, b: string) =>
 export function entryTitle(entry: BoardEntry): string {
 	if (entry.kind !== 'daily' || !entry.date) return entry.title;
 	const [y, m, d] = entry.date.split('-');
-	return `Tagesnotiz ${d}.${m}.${y}`;
+	return tr.desk.dailyNote(d, m, y);
 }
 
 /** Where a task can move: a note, or the daily note of a day (which may not exist yet). */
@@ -242,7 +243,7 @@ export class Arrangement {
 			.filter((e) => e.kind === 'note' && e.status === 'active' && e.id !== item.host.id)
 			.sort((a, b) => rank(a) - rank(b) || b.modified.localeCompare(a.modified))
 			.map(({ id, title, customer, project }) => ({ id, day: null, title, customer, project }));
-		const daily = { id: null, day: today, title: 'Heutige Tagesnotiz', customer: '', project: false };
+		const daily = { id: null, day: today, title: tr.desk.todaysDailyNote, customer: '', project: false };
 		return item.host.date === today ? notes : [daily, ...notes];
 	}
 

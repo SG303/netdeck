@@ -1,5 +1,6 @@
 <script lang="ts">
 	// One sketch on the canvas: autosave, versions, conflicts and live updates (issue #54).
+	import { locale, tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, ApiError } from '#lib/api.ts';
@@ -122,7 +123,7 @@
 			known = {};
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
-			else failure = e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen.';
+			else failure = e instanceof ApiError ? e.message : tr.common.savingFailed;
 		}
 	}
 
@@ -182,12 +183,12 @@
 			if (automatic && loaded && confirmDelete) {
 				// The question was about the version before.
 				confirmDelete = false;
-				toast('Die Skizze wurde gerade anderswo geändert.');
+				toast(tr.sketch.theSketchWasJustChanged);
 			}
 			if (!loaded) conflict = 'deleted';
 			else await show(loaded, () => !automatic || settled());
 		} catch (e) {
-			failure = e instanceof Error ? e.message : 'Laden fehlgeschlagen.';
+			failure = e instanceof Error ? e.message : tr.common.loadingFailed;
 		}
 	}
 
@@ -199,12 +200,12 @@
 		conflict = '';
 		if (copy) {
 			own = newId();
-			title = `${title.trim() || 'Ohne Titel'} (Kopie)`;
+			title = tr.sketch.copy(title.trim() || tr.common.untitled);
 		}
 		if (pad) announce = false;
 		status = 'unsaved';
 		await save();
-		if (settled()) toast(copy ? 'Als Kopie gespeichert' : 'Skizze behalten');
+		if (settled()) toast(copy ? tr.sketch.savedAsACopy : tr.sketch.keepSketch);
 	}
 
 	async function discard() {
@@ -235,7 +236,7 @@
 				await api.post('/api/m/sketch/entries', { ...body, id: own });
 				(pad?.oncreated ?? oncreated)?.({ id: own, title });
 			}
-		})().catch(() => toast(`«${fields.title}» konnte nicht gespeichert werden`));
+		})().catch(() => toast(tr.sketch.couldNotBeSaved(fields.title)));
 	}
 
 	async function loadNotes() {
@@ -251,10 +252,10 @@
 			if (!(await settle()) || !entry) return;
 			const body = { version, revision: entry.revision, client: CLIENT };
 			await show(await api.post<Entry>(`/api/m/sketch/entries/${entry.id}/restore`, body));
-			toast('Stand wiederhergestellt');
+			toast(tr.sketch.stateRestored);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
-			else toast(e instanceof ApiError ? e.message : 'Wiederherstellen fehlgeschlagen');
+			else toast(e instanceof ApiError ? e.message : tr.sketch.restoringFailed);
 		} finally {
 			restoring = false;
 			editor?.lock(false);
@@ -268,12 +269,12 @@
 		while (saving) await saving;
 		try {
 			await api.del(`/api/m/sketch/entries/${entry.id}?revision=${entry.revision}&client=${CLIENT}`);
-			toast('Skizze gelöscht');
+			toast(tr.common.sketchDeleted);
 			await discard();
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 409) conflict = 'changed';
 			else if (e instanceof ApiError && e.status === 404) conflict = 'deleted';
-			else toast(e instanceof ApiError ? e.message : 'Löschen fehlgeschlagen');
+			else toast(e instanceof ApiError ? e.message : tr.common.deletingFailed);
 		}
 	}
 
@@ -309,9 +310,9 @@
 		try {
 			await api.put('/api/m/sketch/style', reset ? {} : editor.style());
 			if (reset) editor?.resetStyle();
-			toast(reset ? 'Standard zurückgesetzt' : 'Zeichenstil als Standard gespeichert');
+			toast(reset ? tr.sketch.defaultReset : tr.sketch.drawingStyleSavedAsDefault);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Standard konnte nicht gespeichert werden');
+			toast(e instanceof ApiError ? e.message : tr.sketch.theDefaultCouldNotBe);
 		} finally {
 			savingStyle = false;
 		}
@@ -355,7 +356,7 @@
 				onlibrary: (items) =>
 					void api
 						.put('/api/m/sketch/library', { items, client: CLIENT })
-						.catch((e: unknown) => toast(e instanceof ApiError ? e.message : 'Bibliothek nicht gespeichert'))
+						.catch((e: unknown) => toast(e instanceof ApiError ? e.message : tr.sketch.libraryNotSaved))
 			});
 			if (gone) {
 				created.destroy();
@@ -368,7 +369,7 @@
 		untrack(() => {
 			void loadCustomers().catch(() => {});
 			void loadNotes();
-			open().catch((e: unknown) => (failure = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'));
+			open().catch((e: unknown) => (failure = e instanceof Error ? e.message : tr.common.loadingFailed));
 		});
 		return () => {
 			gone = true;
@@ -400,7 +401,7 @@
 
 	$effect(() => editor?.update(theme(), fileName(title)));
 	$effect(() => {
-		if (!pad) setTitle(`${title.trim() || 'Ohne Titel'} – Skizzen`);
+		if (!pad) setTitle(() => tr.sketch.sketches2(title.trim() || tr.common.untitled));
 	});
 
 	// Leaving waits for a pending save, so a quick click away loses nothing.
@@ -460,7 +461,7 @@
 		{#if pad}
 			<button type="button" class="back" onclick={() => void close()}>{pad.back}</button>
 		{:else}
-			<a href="/m/sketch">Skizzen</a>
+			<a href="/m/sketch">{tr.common.sketches}</a>
 		{/if}
 		<span class="sep">›</span>
 		{#if !missing}
@@ -470,8 +471,8 @@
 				oninput={edited}
 				readonly={restoring}
 				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
-				placeholder="Ohne Titel"
-				aria-label="Titel"
+				placeholder={tr.common.untitled}
+				aria-label={tr.common.title}
 				maxlength="300"
 				spellcheck="false"
 			/>
@@ -482,8 +483,8 @@
 				readonly={restoring}
 				onkeydown={(e) => e.key === 'Enter' && editor?.focus()}
 				list="sketch-customers"
-				placeholder="Kunde"
-				aria-label="Kunde"
+				placeholder={tr.common.customer}
+				aria-label={tr.common.customer}
 				maxlength="200"
 				spellcheck="false"
 			/>
@@ -496,16 +497,16 @@
 		{#if !missing}
 			{#if failure}
 				<span class="err" role="alert">{failure}</span>
-				{#if editor}<button type="button" class="btn out" onclick={() => ((failure = ''), void save())}>Nochmals</button>{/if}
+				{#if editor}<button type="button" class="btn out" onclick={() => ((failure = ''), void save())}>{tr.sketch.tryAgain}</button>{/if}
 			{/if}
 			{#if entry || status !== 'saved'}
 				<span class="state savestate" class:dirty={status !== 'saved'} role="status">{saveLabel(status)}</span>
 			{/if}
 			{#if !pad && entry && notes.length}
 				<Menu
-					title="Notizen mit dieser Skizze"
+					title={tr.sketch.notesWithThisSketch}
 					icon="note"
-					label={plural(notes.length, 'Notiz', 'Notizen')}
+					label={plural(notes.length, tr.sketch.note, tr.sketch.notes)}
 					items={notes.map((note) => ({
 						label: note.title,
 						icon: note.kind === 'task' ? 'check' : note.date ? 'calendar' : 'note',
@@ -517,27 +518,27 @@
 				type="button"
 				class="btn"
 				class:sel={versionsOpen}
-				title="Ältere Stände"
-				aria-label="Ältere Stände"
+				title={tr.sketch.earlierVersions}
+				aria-label={tr.sketch.earlierVersions}
 				aria-pressed={versionsOpen}
 				onclick={() => (versionsOpen = !versionsOpen)}
 			>
-				<Icon name="clock" /><span class="wide">Ältere Stände</span>
+				<Icon name="clock" /><span class="wide">{tr.sketch.earlierVersions}</span>
 			</button>
 			<Menu
-				title="Exportieren"
+				title={tr.common.export}
 				icon="download"
 				items={[
-					{ label: 'Bild (PNG, SVG) …', icon: 'image', action: () => editor?.exportImage() },
-					{ label: 'Excalidraw-Datei', icon: 'sketch', action: saveFile }
+					{ label: tr.sketch.imagePngSvg, icon: 'image', action: () => editor?.exportImage() },
+					{ label: tr.sketch.excalidrawFile, icon: 'sketch', action: saveFile }
 				]}
 			/>
 			<Menu
-				title="Weitere Aktionen"
+				title={tr.common.moreActions}
 				items={[
-					{ label: 'Als Standard speichern', icon: 'sketch', action: () => void saveStyle(false) },
-					{ label: 'Standard zurücksetzen', icon: 'refresh', action: () => void saveStyle(true) },
-					...(entry ? [{ label: 'Löschen', icon: 'trash', danger: true, action: () => void loadNotes().then(() => (confirmDelete = true)) }] : [])
+					{ label: tr.sketch.saveAsDefault, icon: 'sketch', action: () => void saveStyle(false) },
+					{ label: tr.sketch.resetDefault, icon: 'refresh', action: () => void saveStyle(true) },
+					...(entry ? [{ label: tr.common.delete, icon: 'trash', danger: true, action: () => void loadNotes().then(() => (confirmDelete = true)) }] : [])
 				]}
 			/>
 		{/if}
@@ -547,13 +548,13 @@
 {#if conflict}
 	<div class="banner" role="alert">
 		{#if conflict === 'changed'}
-			<span>Diese Skizze wurde anderswo geändert. Deine Änderungen sind noch nicht gespeichert.</span>
-			<button type="button" class="btn out" onclick={() => void reload()}>Neue Version laden</button>
-			<button type="button" class="btn pri" onclick={() => void saveAsNew(true)}>Meine als Kopie speichern</button>
+			<span>{tr.sketch.thisSketchWasChangedElsewhere}</span>
+			<button type="button" class="btn out" onclick={() => void reload()}>{tr.sketch.loadNewVersion}</button>
+			<button type="button" class="btn pri" onclick={() => void saveAsNew(true)}>{tr.sketch.saveMineAsACopy}</button>
 		{:else}
-			<span>Diese Skizze wurde anderswo gelöscht.</span>
-			<button type="button" class="btn out" onclick={() => void discard()}>Verwerfen</button>
-			<button type="button" class="btn pri" onclick={() => void saveAsNew(false)}>Skizze behalten</button>
+			<span>{tr.sketch.thisSketchWasDeletedElsewhere}</span>
+			<button type="button" class="btn out" onclick={() => void discard()}>{tr.common.discard}</button>
+			<button type="button" class="btn pri" onclick={() => void saveAsNew(false)}>{tr.sketch.keepSketch}</button>
 		{/if}
 	</div>
 {/if}
@@ -561,9 +562,9 @@
 {#if missing}
 	<div class="page">
 		<div class="gone">
-			<h1>Skizze nicht gefunden</h1>
-			<p class="s">Sie wurde gelöscht oder der Link ist falsch.</p>
-			<a class="btn out" href="/m/sketch">Zu den Skizzen</a>
+			<h1>{tr.sketch.sketchNotFound}</h1>
+			<p class="s">{tr.common.itWasDeletedOrThe}</p>
+			<a class="btn out" href="/m/sketch">{tr.sketch.goToSketches}</a>
 		</div>
 	</div>
 {:else}
@@ -584,21 +585,20 @@
 <!-- Keys pressed in the dialog are not for the canvas behind it. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div onkeydown={(event) => event.stopPropagation()}>
-	<Dialog bind:open={confirmDelete} title="Skizze löschen?">
-		{@const name = title.trim() || 'Ohne Titel'}
+	<Dialog bind:open={confirmDelete} title={tr.sketch.deleteSketch}>
+		{@const name = title.trim() || tr.common.untitled}
 		<p class="s">
-			«{name}» wird mit allen älteren Ständen endgültig gelöscht. Ältere Sicherungen
-			enthalten sie, bis sie ersetzt werden.
+			{tr.sketch.andAllItsEarlierVersions(name)}
 		</p>
 		{#if notes.length}
-			<p class="s used">In {notes.length === 1 ? 'dieser Notiz' : 'diesen Notizen'} steht danach «Skizze gelöscht»:</p>
+			<p class="s used">{tr.sketch.in} {notes.length === 1 ? tr.sketch.thisNote : tr.sketch.theseNotes} {tr.sketch.itThenSaysSketchDeleted}</p>
 			<ul class="s">
 				{#each notes as note (note.id)}<li>{note.title}</li>{/each}
 			</ul>
 		{/if}
 		{#snippet actions()}
-			<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>Abbrechen</button>
-			<button type="button" class="btn danger" onclick={() => void remove()}>Löschen</button>
+			<button type="button" class="btn out" onclick={() => (confirmDelete = false)}>{tr.common.cancel}</button>
+			<button type="button" class="btn danger" onclick={() => void remove()}>{tr.common.delete}</button>
 		{/snippet}
 	</Dialog>
 </div>

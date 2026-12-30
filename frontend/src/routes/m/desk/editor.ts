@@ -1,3 +1,4 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
@@ -53,7 +54,7 @@ const timeShortcut = (onerror: (text: string) => void) => Prec.highest(EditorVie
 		const line = doc.lineAt(selection.main.head);
 		const stamp = stampTime(line.text, localTime(new Date()));
 		if (!stamp) {
-			onerror('Diese Zeile verweist auf eine Task-Notiz und bleibt ohne Uhrzeit.');
+			onerror(tr.desk.thisLineRefersToA);
 			return true;
 		}
 		const { from, to, insert } = stamp;
@@ -86,7 +87,7 @@ const taskShortcut = (onerror: (text: string) => void) => Prec.highest(EditorVie
 		if (lines.length > 1) lines = lines.filter((line) => line.text.trim());
 		const own = lines.filter((line) => !isReference(line.text));
 		if (!own.length) {
-			if (lines.length) onerror('Verweise auf Task-Notizen bleiben unverändert.');
+			if (lines.length) onerror(tr.desk.referencesToTaskNotesStay);
 			return true;
 		}
 		const add = own.some((line) => !hasCheckbox(line.text));
@@ -134,7 +135,7 @@ export function createEditor(options: EditorOptions) {
 				drawSelection(),
 				dropCursor(),
 				EditorView.lineWrapping,
-				EditorView.contentAttributes.of({ 'aria-label': options.daily ? 'Tagesnotiz' : 'Notiz' }),
+				EditorView.contentAttributes.of({ 'aria-label': options.daily ? tr.common.dailyNote : tr.desk.note }),
 				markdown({
 					// Headings are ATX only, as in the task grammar (issue #25, decision 7).
 					extensions: [GFM, { remove: ['SetextHeading'] }],

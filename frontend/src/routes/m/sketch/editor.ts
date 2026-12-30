@@ -1,4 +1,5 @@
 // The only file that knows Excalidraw and React. Load it through load.ts.
+import { tr } from '#lib/i18n/index.svelte.ts';
 import '@excalidraw/excalidraw/index.css';
 import {
 	CaptureUpdateAction,
@@ -119,7 +120,7 @@ function dataUrl(blob: Blob): Promise<string> {
 	return new Promise((ok, fail) => {
 		const reader = new FileReader();
 		reader.onload = () => ok(reader.result as string);
-		reader.onerror = () => fail(new Error('Bild konnte nicht gelesen werden.'));
+		reader.onerror = () => fail(new Error(tr.sketch.theImageCouldNotBe));
 		reader.readAsDataURL(blob);
 	});
 }
@@ -130,7 +131,7 @@ async function loadImages(scene: Scene): Promise<BinaryFileData[]> {
 	return Promise.all(
 		Object.entries(scene.files).map(async ([id, { name, type }]) => {
 			const response = await fetch(`/api/m/sketch/images/${name}`);
-			if (!response.ok) throw new Error('Ein Bild der Skizze konnte nicht geladen werden.');
+			if (!response.ok) throw new Error(tr.sketch.anImageOfTheSketch);
 			return { id, mimeType: type, dataURL: await dataUrl(await response.blob()), created: Date.now() };
 		})
 	) as Promise<unknown> as Promise<BinaryFileData[]>;

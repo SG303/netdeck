@@ -1,4 +1,5 @@
 // [[ opens a list of notes and sketches; the choice becomes a regular Markdown link (decision 14b).
+import { tr } from '#lib/i18n/index.svelte.ts';
 import {
 	acceptCompletion,
 	autocompletion,
@@ -36,8 +37,8 @@ async function suggest(context: CompletionContext): Promise<CompletionResult | n
 				apply: linkMarkdown(choice)
 			})),
 			...sketches.map((sketch) => ({
-				label: sketch.title || 'Ohne Titel',
-				detail: [sketch.customer, 'Skizze'].filter(Boolean).join('  '),
+				label: sketch.title || tr.common.untitled,
+				detail: [sketch.customer, tr.common.sketch].filter(Boolean).join('  '),
 				apply: sketchMarkdown(sketch)
 			}))
 		]

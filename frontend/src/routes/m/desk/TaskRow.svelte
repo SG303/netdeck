@@ -1,9 +1,10 @@
 <script lang="ts">
 	// One task: checkbox and star act in place, the text opens the note at its line,
 	// a right click or ⋯ opens the menu (decisions 9, 11a and 26b).
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Item } from './board';
-	import { entryTitle, rowKey, sameTask } from './board';
+	import { entryTitle, isGeneral, rowKey, sameTask } from './board';
 	import { dueLabel } from './format';
 
 	let {
@@ -66,7 +67,7 @@
 	const where = $derived(
 		[
 			(task ?? item.host).customer || item.host.customer,
-			own ? item.host.ticket || 'Task-Notiz' : entryTitle(item.host),
+			own ? item.host.ticket || tr.desk.taskNote : entryTitle(item.host),
 			!own && !isGeneral(item.row.phase) ? item.row.phase : ''
 		]
 			.filter(Boolean)
@@ -91,19 +92,19 @@
 		type="checkbox"
 		class="tick"
 		checked={item.done}
-		aria-label="Erledigt: {item.text}"
+		aria-label={tr.desk.done(item.text)}
 		onchange={(e) => {
 			e.currentTarget.checked = item.done;
 			ontoggle(item);
 		}}
 	/>
 	{#if edited}
-		<input type="text" class="input text" maxlength={task ? 300 : 2000} aria-label="Text bearbeiten" {@attach field} />
+		<input type="text" class="input text" maxlength={task ? 300 : 2000} aria-label={tr.desk.editText} {@attach field} />
 	{:else}
-		<button type="button" class="text" data-key={rowKey(item)} title="In der Notiz öffnen" onclick={() => onopen(item)}>{item.text}</button>
+		<button type="button" class="text" data-key={rowKey(item)} title={tr.desk.openInTheNote} onclick={() => onopen(item)}>{item.text}</button>
 	{/if}
 	<span class="meta">
-		{#if task && !compact}<span class="badge"><Icon name="check" />Task-Notiz</span>{/if}
+		{#if task && !compact}<span class="badge"><Icon name="check" />{tr.desk.taskNote}</span>{/if}
 		{#if linkedProject}<span class="badge"><Icon name="folder" />{linkedProject}</span>{/if}
 		{#if context && where}<span class="where">{where}</span>{/if}
 	</span>
@@ -111,9 +112,9 @@
 		{#if item.row.date}
 			<span class="badge when" class:due={item.row.group === 'due'}><Icon name="clock" />{dueLabel(item.row.date)}</span>
 		{:else if task?.status === 'waiting'}
-			<span class="badge when"><Icon name="clock" />Wartend</span>
+			<span class="badge when"><Icon name="clock" />{tr.desk.waiting}</span>
 		{:else if item.row.group === 'stale'}
-			<span class="badge when" title="Seit {item.row.days} Tagen unverändert">{item.row.days} Tage</span>
+			<span class="badge when" title={tr.desk.unchangedForDays(item.row.days)}>{tr.desk.days(item.row.days)}</span>
 		{/if}
 	{/if}
 	<button
@@ -121,15 +122,15 @@
 		class="star"
 		class:on={item.starred}
 		aria-pressed={item.starred}
-		aria-label="Fokus: {item.text}"
-		title={item.starred ? 'Aus dem Fokus nehmen' : 'In den Fokus'}
+		aria-label={tr.desk.focus2(item.text)}
+		title={item.starred ? tr.desk.removeFromFocus : tr.desk.addToFocus}
 		onclick={() => onstar(item)}>{item.starred ? '★' : '☆'}</button
 	>
 	<button
 		type="button"
 		class="btn sq dots"
-		title="Weitere Aktionen (Rechtsklick)"
-		aria-label="Weitere Aktionen: {item.text}"
+		title={tr.desk.moreActionsRightClick}
+		aria-label={tr.desk.moreActions(item.text)}
 		aria-haspopup="menu"
 		aria-expanded={active === item}
 		onclick={(event) => {

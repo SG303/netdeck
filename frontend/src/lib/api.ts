@@ -1,6 +1,8 @@
 // Typed client for the netdeck JSON API. Every state-changing request sends
 // JSON, which the server requires (together with the Origin header the browser
 // adds) as protection against cross-site requests.
+import { tr } from '#lib/i18n/index.svelte.ts';
+import { serverText } from '#lib/i18n/server.ts';
 
 export class ApiError extends Error {
 	constructor(
@@ -21,7 +23,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 	try {
 		response = await fetch(path, init);
 	} catch {
-		throw new ApiError(0, 'netdeck antwortet nicht.');
+		throw new ApiError(0, tr.app.netdeckDoesNotRespond);
 	}
 	if (!response.ok) {
 		throw new ApiError(response.status, await errorText(response));
@@ -32,12 +34,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 async function errorText(response: Response): Promise<string> {
 	try {
 		const data = (await response.json()) as { detail?: unknown };
-		if (typeof data.detail === 'string') return data.detail;
-		if (Array.isArray(data.detail)) return 'Ungültige Eingabe.';
+		if (typeof data.detail === 'string') return serverText(data.detail);
+		if (Array.isArray(data.detail)) return tr.app.invalidInput;
 	} catch {
 		// not JSON
 	}
-	return `Fehler ${response.status}`;
+	return tr.app.error(response.status);
 }
 
 export const api = {

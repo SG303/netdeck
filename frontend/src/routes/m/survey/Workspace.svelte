@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { onMount, untrack, tick } from 'svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -40,7 +41,7 @@
 	async function addQuestion() {
 		savingQuestion = true;
 		try { await session.addQuestion($state.snapshot(extra), publish); }
-		catch (e) { addingError = e instanceof Error ? e.message : 'Frage prüfen.'; savingQuestion = false; }
+		catch (e) { addingError = e instanceof Error ? e.message : tr.survey.checkTheQuestion; savingQuestion = false; }
 	}
 	let reporting = $state(untrack(() => fields.status === 'closed'));
 	async function showReports() {
@@ -160,33 +161,33 @@
 		next?.querySelector<HTMLElement>('input,textarea,select,button')?.focus();
 		next?.scrollIntoView({ block: 'start' });
 	}
-	const fieldNames: Record<string, string> = {
-		name: 'Projektname', customer: 'Kunde', contacts: 'Kontaktpersonen', goals: 'Ziele',
-		constraints: 'Rahmenbedingungen', notes: 'Notizen', appointment: 'Termin', status: 'Status', scope: 'Umfang'
-	};
+	const fieldNames = $derived<Record<string, string>>({
+		name: tr.common.projectName, customer: tr.common.customer, contacts: tr.survey.contacts, goals: tr.survey.goals,
+		constraints: tr.survey.constraints, notes: tr.common.notes, appointment: tr.survey.appointment, status: tr.common.status, scope: tr.survey.scope2
+	});
 	function display(value: unknown, key: string) {
-		if (value === null) return 'Kein eigener Wert';
+		if (value === null) return tr.survey.noValueOfItsOwn;
 		if (key === 'status') return states[value as keyof typeof states];
-		if (typeof value === 'string') return value || 'Leer';
+		if (typeof value === 'string') return value || tr.survey.empty;
 		if (!key.includes(':')) return JSON.stringify(value);
 		const q = qs[key.split(':')[1]];
 		const a = value as Answer;
 		const spec = q.answer;
-		const statesByAnswer = { unanswered: 'Offen', unknown: 'Unbekannt', clarify: 'Abklären', na: 'Nicht zutreffend', answered: '' };
+		const statesByAnswer = { unanswered: tr.common.open, unknown: tr.survey.unknown, clarify: tr.survey.clarify, na: tr.survey.notApplicable, answered: '' };
 		function format(v: unknown): string {
 			if (Array.isArray(v)) return v.map(format).join(' · ');
-			if (typeof v === 'boolean') return v ? 'Ja' : 'Nein';
+			if (typeof v === 'boolean') return v ? tr.survey.yes : tr.survey.no;
 			if (typeof v === 'string') {
 				if (spec.type === 'object_reference') return data.objects[v]?.name ?? v;
-				if (spec.type === 'document_request') return v === 'available' ? 'Vorhanden' : 'Ausstehend';
+				if (spec.type === 'document_request') return v === 'available' ? tr.survey.available2 : tr.common.pending2;
 				return spec.choices?.find(c => c.id === v)?.label ?? v;
 			}
 			if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) =>
 				(spec.columns?.find(c => c.id === k)?.label ?? k) + ' ' + format(x)).join(', ');
 			return typeof v === 'number' ? String(v) : '';
 		}
-		return [statesByAnswer[a.state], format(a.value), a.comment, a.later ? 'Später' : '',
-		lib.metadata.origins[a.origin], ({ must: 'Muss', should: 'Soll', optional: 'Optional' } as Record<string, string>)[a.priority],
+		return [statesByAnswer[a.state], format(a.value), a.comment, a.later ? tr.survey.later : '',
+		lib.metadata.origins[a.origin], ({ must: tr.survey.must, should: tr.survey.should, optional: tr.survey.optional } as Record<string, string>)[a.priority],
 		disclosures[a.visibility ?? q.visibility]].filter(Boolean).join(' · ');
 	}
 	beforeNavigate(({ cancel, to, willUnload }) => {
@@ -205,48 +206,48 @@
 {:else}
 <PageHeader>
 	{#snippet crumbs()}
-		<a href="/m/survey">Bestandesaufnahme</a><Icon name="chevron-right"/><b>{fields.customer} · {fields.name}</b>
+		<a href="/m/survey">{tr.survey.siteAssessment}</a><Icon name="chevron-right"/><b>{fields.customer} · {fields.name}</b>
 	{/snippet}
 	{#snippet actions()}
-		<button class="btn savestate survey-saved" title="Jetzt speichern · Ctrl+S" onclick={()=>void session.flush()}>
-			{#if session.error}<span class="down">Nicht gespeichert</span>
-			{:else if session.pending}Wird gespeichert …
-			{:else}<Icon name="check"/>Gespeichert{/if}
+		<button class="btn savestate survey-saved" title={tr.survey.saveNowCtrlS} onclick={()=>void session.flush()}>
+			{#if session.error}<span class="down">{tr.common.notSaved}</span>
+			{:else if session.pending}{tr.survey.saving}
+			{:else}<Icon name="check"/>{tr.common.saved}{/if}
 		</button>
-		<button class="btn out" onclick={()=>settings('project')}>Projekt</button>
-		<button class="btn out" onclick={()=>settings('scope')}><Icon name="settings"/>Umfang</button>
-		<button class="btn out" class:sel={notes} aria-pressed={notes} onclick={()=>{leaveInventory();overview=false;notes=!notes;}}>Notizen</button>
+		<button class="btn out" onclick={()=>settings('project')}>{tr.common.project}</button>
+		<button class="btn out" onclick={()=>settings('scope')}><Icon name="settings"/>{tr.survey.scope2}</button>
+		<button class="btn out" class:sel={notes} aria-pressed={notes} onclick={()=>{leaveInventory();overview=false;notes=!notes;}}>{tr.common.notes}</button>
 		<button class="btn out" class:sel={ui.detailsOpen&&!notes&&!overview&&!infra} aria-pressed={ui.detailsOpen&&!notes&&!overview&&!infra}
-			onclick={()=>{if(infra||notes||overview){leaveInventory();notes=false;overview=false;ui.detailsOpen=true;saveUi();}else toggleAdvisor();}}>Fachberater{openFindings?' · '+openFindings:''}</button>
-        <button class="btn pri" onclick={()=>void showReports()}>Abschluss & Berichte</button>
+			onclick={()=>{if(infra||notes||overview){leaveInventory();notes=false;overview=false;ui.detailsOpen=true;saveUi();}else toggleAdvisor();}}>{tr.survey.advisor}{openFindings?' · '+openFindings:''}</button>
+        <button class="btn pri" onclick={()=>void showReports()}>{tr.survey.completionReports}</button>
     {/snippet}
 </PageHeader>
 {#if session.notice}
-	<div role="status" class="survey-alert">{session.notice} <button class="btn out" onclick={()=>session.notice=''}>Schliessen</button></div>
+	<div role="status" class="survey-alert">{session.notice} <button class="btn out" onclick={()=>session.notice=''}>{tr.common.close2}</button></div>
 {/if}
 {#if session.error}
 	<div role="alert" class="survey-alert">
 		<div class="survey-line"><b>{session.error}</b>
 			{#if session.conflict}
-				<button class="btn out" onclick={()=>void session.compare()}>Änderungen vergleichen</button>
-			{:else}<button class="btn out" onclick={()=>void session.flush()}>Erneut speichern</button>{/if}
+				<button class="btn out" onclick={()=>void session.compare()}>{tr.survey.compareChanges}</button>
+			{:else}<button class="btn out" onclick={()=>void session.flush()}>{tr.survey.saveAgain}</button>{/if}
 		</div>
 		{#if session.remote && session.remote.generation!==session.generation}
-			<p>Die Sicherung wurde wiederhergestellt. Lokale Änderungen gehören zum vorherigen Stand.</p>
-			<button class="btn out" onclick={()=>session.resolve(false)}>Neu laden und lokale Änderungen verwerfen</button>
+			<p>{tr.survey.theBackupWasRestoredLocal}</p>
+			<button class="btn out" onclick={()=>session.resolve(false)}>{tr.survey.reloadAndDiscardLocalChanges}</button>
 		{:else if session.remote?.data.fields.status==='closed'}
-			<p>Die Aufnahme wurde in einem anderen Tab abgeschlossen. Lokale Änderungen sind noch nicht gespeichert.</p>
-			<button class="btn out" onclick={()=>session.resolve(false)}>Abschluss laden und lokale Änderungen verwerfen</button>
+			<p>{tr.survey.theAssessmentWasCompletedIn}</p>
+			<button class="btn out" onclick={()=>session.resolve(false)}>{tr.survey.loadCompletedVersionAndDiscard}</button>
 		{:else if session.remote}
 			{#each session.differences() as item (item.group+item.key)}
 				{@const [context,question]=item.key.split(':')}
 				<p><b>{question?label(data,context)+' · '+qs[question].title:fieldNames[item.key]??label(data,item.key)}</b></p>
-				<p>Eigene Eingabe · {display(item.local,item.key)}</p><p>Gespeichert · {display(item.remote,item.key)}</p>
-			{:else}<p>Die Änderungen betreffen unterschiedliche Felder.</p>{/each}
-			<p>Beim Übernehmen haben deine Eingaben für die gezeigten Felder Vorrang. Beim Laden werden alle lokalen Änderungen verworfen.</p>
+				<p>{tr.survey.ownInput(display(item.local,item.key))}</p><p>{tr.survey.saved(display(item.remote,item.key))}</p>
+			{:else}<p>{tr.survey.theChangesAffectDifferentFields}</p>{/each}
+			<p>{tr.survey.ifYouKeepYoursYour}</p>
 			<div class="survey-line">
-				<button class="btn pri" onclick={()=>session.resolve(true)}>Eigene Änderungen übernehmen</button>
-				<button class="btn out" onclick={()=>session.resolve(false)}>Gespeicherten Stand laden</button>
+				<button class="btn pri" onclick={()=>session.resolve(true)}>{tr.survey.keepMyChanges}</button>
+				<button class="btn out" onclick={()=>session.resolve(false)}>{tr.survey.loadSavedState}</button>
 			</div>
 		{/if}
 	</div>
@@ -255,14 +256,14 @@
 	{#each Object.entries(phases) as [key,name] (key)}
 		<button class="vt" class:on={!infra&&!overview&&pos.view===key&&!query&&!filter} onclick={()=>move({view:key as Position['view']})}>{name}</button>
 	{/each}
-	<button class="vt" class:on={infra} onclick={()=>inventory(selected)}>Infrastruktur</button>
+	<button class="vt" class:on={infra} onclick={()=>inventory(selected)}>{tr.survey.infrastructure}</button>
 	<div class="spacer"></div>
-	<button class="btn out" onclick={()=>showPhotos('project')}>Fotos · {Object.keys(data.photos).length}</button>
+	<button class="btn out" onclick={()=>showPhotos('project')}>{tr.survey.photos2(Object.keys(data.photos).length)}</button>
 	{#if !infra}
-		<input type="search" class="input" aria-label="Aufnahme durchsuchen" placeholder="Aufnahme durchsuchen" bind:value={search} oninput={()=>overview=false}/>
-		<select class="input" aria-label="Fragen filtern" bind:value={filter} onchange={()=>overview=false}>
-			<option value="">Kein Filter</option><option value="open">Unbeantwortet</option><option value="required">Pflicht offen</option>
-			<option value="later">Später</option><option value="clarify">Zu klären</option>
+		<input type="search" class="input" aria-label={tr.survey.searchAssessment} placeholder={tr.survey.searchAssessment} bind:value={search} oninput={()=>overview=false}/>
+		<select class="input" aria-label={tr.survey.filterQuestions} bind:value={filter} onchange={()=>overview=false}>
+			<option value="">{tr.survey.noFilter}</option><option value="open">{tr.survey.unanswered}</option><option value="required">{tr.survey.mandatoryOpen2}</option>
+			<option value="later">{tr.survey.later}</option><option value="clarify">{tr.survey.toClarify}</option>
 		</select>
 	{/if}
 </div>
@@ -271,21 +272,21 @@
 {:else}
 	<div class="survey survey-work">
 		<aside class="survey-rail">
-			<div class="survey-line"><b>Gesamtfortschritt</b><span class="spacer"></span>{ev.done} / {ev.total}</div>
+			<div class="survey-line"><b>{tr.survey.overallProgress}</b><span class="spacer"></span>{ev.done} / {ev.total}</div>
 			<progress value={ev.done} max={ev.total||1}></progress>
 			<div class="survey-line">
-				<button onclick={()=>{overview=false;filter='required';}}>{ev.required} Pflicht offen</button>·
-				<button onclick={()=>{overview=false;filter='later';}}>{ev.later} später</button>
+				<button onclick={()=>{overview=false;filter='required';}}>{tr.survey.mandatoryOpen(ev.required)}</button>·
+				<button onclick={()=>{overview=false;filter='later';}}>{tr.survey.later2(ev.later)}</button>
 			</div>
-			<button class="btn out" class:sel={overview} onclick={()=>overview=!overview}>{overview?'Zur Erfassung':'Übersicht & Pendenzen'}</button>
-			{#if waiting}<button class="btn out" onclick={()=>overview=true}>{waiting} zu bestätigen</button>{/if}
-			<h2>Arbeitsbereich</h2>
-			<select class="input" aria-label="Arbeitsbereich" value={pos.context} onchange={e=>{
+			<button class="btn out" class:sel={overview} onclick={()=>overview=!overview}>{overview?tr.survey.backToTheQuestions2:tr.survey.overviewActionItems}</button>
+			{#if waiting}<button class="btn out" onclick={()=>overview=true}>{tr.survey.toConfirm(waiting)}</button>{/if}
+			<h2>{tr.survey.workspace}</h2>
+			<select class="input" aria-label={tr.survey.workspace} value={pos.context} onchange={e=>{
 				const context=e.currentTarget.value;
 				move({context,view:context in data.objects||context==='all'?'all':pos.view});
 			}}>
-				<option value="project">Projektwerte</option>
-				<option value="all">Gesamte Aufnahme</option>
+				<option value="project">{tr.survey.projectValues}</option>
+				<option value="all">{tr.survey.wholeAssessment}</option>
 				{#each Object.entries(data.sites) as [key,name] (key)}
 					<optgroup label={name}>
 						<option value={key}>{name}</option>
@@ -295,38 +296,38 @@
 					</optgroup>
 				{/each}
 			</select>
-			<button class="btn out" onclick={()=>settings('sites')}><Icon name="plus"/>Standorte & Objekte</button>
-			<button class="btn out" onclick={startQuestion}>+ Eigene Frage</button>
-   <h2>Themen</h2>
+			<button class="btn out" onclick={()=>settings('sites')}><Icon name="plus"/>{tr.survey.sitesObjects}</button>
+			<button class="btn out" onclick={startQuestion}>{tr.survey.ownQuestion}</button>
+   <h2>{tr.survey.topics}</h2>
 			{#if query||filter}
-				<button class="btn out" onclick={()=>search=filter=''}>Zurück zur Auswahl</button>
+				<button class="btn out" onclick={()=>search=filter=''}>{tr.survey.backToTheSelection}</button>
 			{:else}
-				<button class="survey-topic" class:current={!activeTopic} onclick={()=>move({})}>Alle Themen<span>{rows.length}</span></button>
+				<button class="survey-topic" class:current={!activeTopic} onclick={()=>move({})}>{tr.survey.allTopics}<span>{rows.length}</span></button>
 				{#each groups as [topic,count] (topic)}
 					<button class="survey-topic" class:current={activeTopic===topic} onclick={()=>move({topic})}>{topics[topic]}<span>{count.done}/{count.total}</span></button>
 				{/each}
 			{/if}
-			<p class="hint survey-keys">Alt + ↑ / ↓ · Frage wechseln<br/>Ctrl + S · Speichern</p>
+			<p class="hint survey-keys">{tr.survey.altChangeQuestion}<br/>{tr.survey.ctrlSSave}</p>
 		</aside>
 		<div class="survey-list" hidden={overview} bind:this={content} onfocusin={location} onfocusout={e=>{if(!content?.contains(e.relatedTarget as Node))editing='';}}>
 			<div class="survey-sheet">
 				{#if query||filter}
 					<div class="survey-summary">
-						<b>Gesamte Aufnahme · {matches.length} Fragen</b>
-						{#if projectMatch}<button class="btn out" onclick={()=>settings('project')}>Treffer in Projektangaben</button>{/if}
-						{#if noteMatch}<button class="btn out" onclick={()=>notes=true}>Treffer in Notizen</button>{/if}
+						<b>{tr.survey.wholeAssessmentQuestions(matches.length)}</b>
+						{#if projectMatch}<button class="btn out" onclick={()=>settings('project')}>{tr.survey.matchesInProjectDetails}</button>{/if}
+						{#if noteMatch}<button class="btn out" onclick={()=>notes=true}>{tr.survey.matchesInNotes}</button>{/if}
 					</div>
 				{:else if pos.context==='project' && pos.view!=='interview'}
-					<p class="survey-summary s">Objektfragen erscheinen im jeweiligen Arbeitsbereich. Lege dafür unter «Standorte & Objekte» z. B. ein Rack an.</p>
+					<p class="survey-summary s">{tr.survey.questionsAboutObjectsAppearIn}</p>
 				{/if}
 				{#each matches as row (row.context+':'+row.id)}
 					<Question {session} {showPhotos} {knowledge} {sources} {photoTargets} {lib} {row} {qs} {jump} {editTask} q={qs[row.id]} topic={topics[qs[row.id].topic]} context={row.context}/>
 				{:else}
 					<div class="survey-empty">
-						<h3>Keine passenden Fragen</h3>
-						<p>Prüfe Arbeitsbereich, Phase oder Umfang.</p>
-						<button class="btn out" onclick={()=>move({context:'all',view:'all'})}>Gesamte Aufnahme anzeigen</button>
-						<button class="btn out" onclick={()=>settings('scope')}>Umfang anpassen</button>
+						<h3>{tr.survey.noMatchingQuestions2}</h3>
+						<p>{tr.survey.checkWorkspacePhaseOrScope}</p>
+						<button class="btn out" onclick={()=>move({context:'all',view:'all'})}>{tr.survey.showWholeAssessment}</button>
+						<button class="btn out" onclick={()=>settings('scope')}>{tr.survey.adjustScope}</button>
 					</div>
 				{/each}
 			</div>
@@ -336,8 +337,8 @@
 				close={()=>{if(overview)overview=false;else toggleAdvisor();}}/>
 		{:else if notes}
 			<aside class="survey-notes">
-				<div class="survey-line"><b>Interne Notizen</b><div class="spacer"></div><button class="btn sq" aria-label="Notizen schliessen" onclick={()=>notes=false}>×</button></div>
-				<textarea class="input" aria-label="Interne Notizen" placeholder="Fragen und Beobachtungen …" maxlength="32000" value={fields.notes} oninput={e=>session.fields({notes:e.currentTarget.value})}></textarea>
+				<div class="survey-line"><b>{tr.common.internalNotes}</b><div class="spacer"></div><button class="btn sq" aria-label={tr.survey.closeNotes} onclick={()=>notes=false}>×</button></div>
+				<textarea class="input" aria-label={tr.common.internalNotes} placeholder={tr.survey.questionsAndObservations} maxlength="32000" value={fields.notes} oninput={e=>session.fields({notes:e.currentTarget.value})}></textarea>
 			</aside>
 		{/if}
 	</div>
@@ -345,22 +346,22 @@
 {#if gallery}<Gallery bind:open={gallery} {session} {target} {qs} {topics}/>{/if}
 {#if open}<Settings bind:open {panel} {session} {lib}/>{/if}
 {#if editingTask && task}
-	<TaskEditor bind:open={editingTask} {session} initial={task} id={taskId} q={qs[task.question]} topic={task.question?topics[qs[task.question].topic]:'Infrastruktur'}/>
+	<TaskEditor bind:open={editingTask} {session} initial={task} id={taskId} q={qs[task.question]} topic={task.question?topics[qs[task.question].topic]:tr.survey.infrastructure}/>
 {/if}
 
 {#if adding}
- <Dialog bind:open={adding} title="Eigene Frage" wide>
+ <Dialog bind:open={adding} title={tr.survey.ownQuestion2} wide>
   <div class="survey survey-dialog">
    <div class="survey-form">
     <QuestionForm bind:q={extra} {lib} quick/>
-    <label><input type="checkbox" bind:checked={publish}/> Auch in die persönliche Bibliothek aufnehmen</label>
-    <small>Nur den Fragetext und die Definition übernehmen. Keine Kundendaten in den Fragetext schreiben.</small>
+    <label><input type="checkbox" bind:checked={publish}/> {tr.survey.alsoAddToThePersonal}</label>
+    <small>{tr.survey.takesOverOnlyTheQuestion}</small>
     {#if addingError}<p role="alert" class="down">{addingError}</p>{/if}
    </div>
   </div>
   {#snippet actions()}
-   <button class="btn" disabled={savingQuestion} onclick={()=>adding=false}>Abbrechen</button>
-   <button class="btn pri" disabled={savingQuestion||!extra.title.trim().endsWith('?')} onclick={()=>void addQuestion()}>Frage hinzufügen</button>
+   <button class="btn" disabled={savingQuestion} onclick={()=>adding=false}>{tr.common.cancel}</button>
+   <button class="btn pri" disabled={savingQuestion||!extra.title.trim().endsWith('?')} onclick={()=>void addQuestion()}>{tr.survey.addQuestion3}</button>
   {/snippet}
  </Dialog>
 {/if}

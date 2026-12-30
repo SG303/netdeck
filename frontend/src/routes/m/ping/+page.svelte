@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import { ago, clock, dayTime, plural } from '#lib/format.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -14,7 +15,7 @@
 	let collapsed = $state<Record<string, boolean>>({});
 
 	onMount(() => {
-		setTitle('Ping-Monitor – netdeck');
+		setTitle(() => tr.ping.pingMonitorNetdeck);
 		void loadSummary();
 	});
 
@@ -29,9 +30,9 @@
 	);
 	const groups = $derived(
 		[
-			{ id: 'running', label: 'Läuft', glyph: 'run' },
-			{ id: 'prep', label: 'Vorbereitung', glyph: 'prep' },
-			{ id: 'closed', label: 'Abgeschlossen', glyph: 'done' }
+			{ id: 'running', label: tr.ping.running, glyph: 'run' },
+			{ id: 'prep', label: tr.common.preparation, glyph: 'prep' },
+			{ id: 'closed', label: tr.common.closed, glyph: 'done' }
 		].map((g) => ({ ...g, sessions: visible.filter((s) => s.status === g.id) }))
 	);
 	const usage = $derived(summary ? summary.active_targets / summary.max_active_targets : 0);
@@ -43,37 +44,37 @@
 </script>
 
 <PageHeader>
-	{#snippet crumbs()}<b>Ping-Monitor</b>{/snippet}
+	{#snippet crumbs()}<b>{tr.ping.pingMonitor}</b>{/snippet}
 	{#snippet actions()}
-		<a class="btn pri" href="/m/ping/new"><Icon name="plus" />Neue Sitzung</a>
+		<a class="btn pri" href="/m/ping/new"><Icon name="plus" />{tr.ping.newSession}</a>
 	{/snippet}
 </PageHeader>
 
 <div class="tbar">
-	<button type="button" class="vt" class:on={view === 'open'} onclick={() => (view = 'open')}>Offen</button>
-	<button type="button" class="vt" class:on={view === 'closed'} onclick={() => (view = 'closed')}>Abgeschlossen</button>
-	<button type="button" class="vt" class:on={view === 'all'} onclick={() => (view = 'all')}>Alle</button>
+	<button type="button" class="vt" class:on={view === 'open'} onclick={() => (view = 'open')}>{tr.common.open}</button>
+	<button type="button" class="vt" class:on={view === 'closed'} onclick={() => (view = 'closed')}>{tr.common.closed}</button>
+	<button type="button" class="vt" class:on={view === 'all'} onclick={() => (view = 'all')}>{tr.common.all}</button>
 	<div class="spacer"></div>
 	{#if summary}
 		<span class="cap">
-			{summary.active_targets} von {summary.max_active_targets} Zielen aktiv
-			<span class="meter" role="img" aria-label="{Math.round(usage * 100)} Prozent">
+			{tr.ping.ofTargetsActive(summary.active_targets, summary.max_active_targets)}
+			<span class="meter" role="img" aria-label={tr.ping.percent(Math.round(usage * 100))}>
 				<i style:width="{Math.min(100, usage * 100)}%"></i>
 			</span>
 		</span>
 	{/if}
 	{#if searching}
 		<!-- svelte-ignore a11y_autofocus -->
-		<input class="input search" bind:value={query} placeholder="Sitzung suchen" aria-label="Sitzung suchen" autofocus />
+		<input class="input search" bind:value={query} placeholder={tr.ping.searchSessions} aria-label={tr.ping.searchSessions} autofocus />
 	{:else}
-		<button type="button" class="btn" onclick={() => (searching = true)}><Icon name="search" />Suchen</button>
+		<button type="button" class="btn" onclick={() => (searching = true)}><Icon name="search" />{tr.ping.search}</button>
 	{/if}
 </div>
 
 <div class="colh">
-	<span></span><span>Sitzung</span><span class="tr">Ziele</span><span class="tr">Fehlt noch</span>
-	<span class="tr">Wieder da</span><span class="tr">Vorher nicht</span><span>Ausgangslage</span>
-	<span class="tr">Letzte Messung</span>
+	<span></span><span>{tr.ping.session}</span><span class="tr">{tr.ping.targets}</span><span class="tr">{tr.ping.stillMissing}</span>
+	<span class="tr">{tr.ping.back2}</span><span class="tr">{tr.ping.notBefore}</span><span>{tr.ping.baseline}</span>
+	<span class="tr">{tr.ping.lastMeasurement}</span>
 </div>
 <div class="list">
 	{#each groups as g (g.id)}
@@ -95,13 +96,13 @@
 							<span class="s">{baseline(s)}</span>
 						{:else}
 							<span class="tr q">–</span><span class="tr q">–</span><span class="tr q">–</span>
-							<span class="warnc">fehlt</span>
+							<span class="warnc">{tr.ping.missing}</span>
 						{/if}
 						<!-- The same numbers for a narrow window, where the columns do not fit. -->
 						<span class="counts s">
-							{plural(s.counts.targets, 'Ziel', 'Ziele')}{#if s.baseline_at},
-								<b class:down={s.counts.missing > 0}>{s.counts.missing} fehlen</b>, {s.counts.back} wieder da, {s.counts.before} vorher nicht{:else},
-								<span class="warnc">Ausgangslage fehlt</span>{/if}
+							{plural(s.counts.targets, tr.common.target, tr.common.targets)}{#if s.baseline_at},
+								<b class:down={s.counts.missing > 0}>{tr.common.missing(s.counts.missing)}</b>{tr.ping.backNotBefore(s.counts.back, s.counts.before)}{:else},
+								<span class="warnc">{tr.common.baselineMissing}</span>{/if}
 						</span>
 						<span class="tr q">
 							{s.status === 'closed' ? dayTime(s.closed_at).replace(/^heute /, '') : ago(s.last_measurement)}
@@ -112,11 +113,11 @@
 		{/if}
 	{/each}
 	{#if summary && visible.length === 0 && summary.sessions.length > 0}
-		<div class="empty">Keine Sitzung passt zur Auswahl.</div>
+		<div class="empty">{tr.ping.noSessionMatchesTheSelection}</div>
 	{:else if summary && summary.sessions.length === 0}
 		<div class="empty">
-			Noch keine Sitzungen. Lege eine an, kurz bevor du mit der Vorbereitung der Migration beginnst.
-			<div class="cta"><a class="btn pri" href="/m/ping/new"><Icon name="plus" />Neue Sitzung</a></div>
+			{tr.ping.noSessionsYetCreateOne}
+			<div class="cta"><a class="btn pri" href="/m/ping/new"><Icon name="plus" />{tr.ping.newSession}</a></div>
 		</div>
 	{/if}
 </div>

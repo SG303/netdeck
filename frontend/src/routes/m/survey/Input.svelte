@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { toggle, type Question, type TableRow, type Value, type Item } from './model';
 
 	let { q, value, objects, context, change }: {
@@ -41,7 +42,7 @@
 	<div class="survey-line">
 		{#each [true, false] as option (option)}
 			<button class="btn out" class:sel={value===option} aria-pressed={value===option}
-				onclick={() => change(value===option ? null : option)}>{option?'Ja':'Nein'}</button>
+				onclick={() => change(value===option ? null : option)}>{option?tr.survey.yes:tr.survey.no}</button>
 		{/each}
 	</div>
 {:else if spec.type === 'multiple_choice'}
@@ -52,15 +53,15 @@
 	</div>
 {:else if ['single_choice','object_reference','document_request'].includes(spec.type)}
 	<select aria-label={q.title} class="input" value={text} onchange={e=>change(e.currentTarget.value || null)}>
-		<option value="">Auswählen …</option>
+		<option value="">{tr.survey.choose}</option>
 		{#if spec.type==='object_reference'}
 			{#each Object.entries(objects).filter(([,o])=>o.kind==='room' && o.site===objects[context]?.site) as [id,o] (id)}
 				<option value={id}>{o.name}</option>
 			{:else}
-				<option disabled>Unter «Standorte & Objekte» einen Raum anlegen</option>
+				<option disabled>{tr.survey.createARoomUnderSites}</option>
 			{/each}
 		{:else if spec.type==='document_request'}
-			<option value="available">Vorhanden</option><option value="outstanding">Ausstehend</option>
+			<option value="available">{tr.survey.available2}</option><option value="outstanding">{tr.common.pending2}</option>
 		{:else}
 			{#each spec.choices ?? [] as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
 		{/if}
@@ -88,22 +89,22 @@
 								{/if}
 							</td>
 						{/each}
-						<td><button class="btn sq" aria-label="Zeile {i+1} entfernen" disabled={!rows[i]&&!adding}
+						<td><button class="btn sq" aria-label={tr.survey.removeRow(i+1)} disabled={!rows[i]&&!adding}
 							onclick={()=>{if(!rows[i])adding=false;else change(rows.length===1?null:rows.filter((_,j)=>j!==i));}}>×</button></td>
 					</tr>
 				{/each}
 			</tbody>
 		</table>
 	</div>
-	<button class="btn out" disabled={!rows.length || adding || rows.length>=1000} onclick={()=>adding=true}>+ Zeile hinzufügen</button>
+	<button class="btn out" disabled={!rows.length || adding || rows.length>=1000} onclick={()=>adding=true}>{tr.survey.addRow}</button>
 {:else if spec.type==='range'}
 	<div class="survey-line">
-		{#each ['Von','Bis'] as name,i (name)}
+		{#each [tr.survey.from,tr.survey.to] as name,i (name)}
 			<label>{name}<input class="input" type="number" step="any" min={spec.minimum} value={range[i]??''} oninput={e=>endpoint(i,e.currentTarget.valueAsNumber)}/></label>
 		{/each}
 		{spec.unit}
 	</div>
-	{#if value && range.includes(null)}<small>Bereich noch unvollständig</small>{/if}
+	{#if value && range.includes(null)}<small>{tr.survey.rangeStillIncomplete}</small>{/if}
 {:else if spec.type==='number'}
 	<div class="survey-line">
 		<input aria-label={q.title} class="input" type="number" step="any" min={spec.minimum} value={typeof value==='number'?value:''}

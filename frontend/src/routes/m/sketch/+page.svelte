@@ -1,5 +1,6 @@
 <script lang="ts">
 	// All sketches as pictures, newest change first (issue #54).
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { goto, snapshot } from '$app/navigation';
 	import { api, ApiError } from '#lib/api.ts';
@@ -60,7 +61,7 @@
 				scroll = null;
 			}
 		} catch (e) {
-			if (mine === sequence) error = e instanceof ApiError ? e.message : 'Laden fehlgeschlagen.';
+			if (mine === sequence) error = e instanceof ApiError ? e.message : tr.common.loadingFailed;
 		} finally {
 			if (mine === sequence) loaded = true;
 		}
@@ -75,12 +76,12 @@
 		importError = '';
 		importing = true;
 		try {
-			if (file.size > IMPORT_LIMIT) throw new ApiError(413, 'Datei grösser als 50 MB.');
+			if (file.size > IMPORT_LIMIT) throw new ApiError(413, tr.sketch.fileLargerThan50Mb);
 			const { readFile } = await loadEditor();
 			const drawing = await readFile(file).catch(() => {
-				throw new ApiError(422, `«${file.name}» ist keine lesbare Excalidraw-Datei.`);
+				throw new ApiError(422, tr.sketch.isNotAReadableExcalidraw(file.name));
 			});
-			if (!drawing.elements.length) throw new ApiError(422, `«${file.name}» enthält keine Zeichnung.`);
+			if (!drawing.elements.length) throw new ApiError(422, tr.sketch.containsNoDrawing(file.name));
 			const title = file.name.replace(/\.(excalidraw|json)$/i, '');
 			const created = await api.post<Saved>('/api/m/sketch/entries', {
 				id: newId(),
@@ -90,14 +91,14 @@
 			});
 			await goto(`/m/sketch/${created.id}`);
 		} catch (e) {
-			importError = e instanceof ApiError ? e.message : 'Import fehlgeschlagen.';
+			importError = e instanceof ApiError ? e.message : tr.sketch.importFailed;
 		} finally {
 			importing = false;
 		}
 	}
 
 	onMount(() => {
-		setTitle('Skizzen – netdeck');
+		setTitle(() => tr.sketch.sketchesNetdeck);
 		void load();
 		search?.focus();
 		const off = subscribe(['sketch.changed'], later);
@@ -111,14 +112,14 @@
 </script>
 
 <PageHeader>
-	{#snippet crumbs()}<b>Skizzen</b>{/snippet}
+	{#snippet crumbs()}<b>{tr.common.sketches}</b>{/snippet}
 	{#snippet actions()}
 		<input
 			bind:this={picker}
 			type="file"
 			accept=".excalidraw,.json"
 			hidden
-			aria-label="Excalidraw-Datei"
+			aria-label={tr.sketch.excalidrawFile}
 			onchange={(e) => {
 				const file = e.currentTarget.files?.[0];
 				e.currentTarget.value = '';
@@ -126,9 +127,9 @@
 			}}
 		/>
 		<button type="button" class="btn out" disabled={importing} onclick={() => picker?.click()}>
-			<Icon name="upload" />{importing ? 'Importiert …' : 'Importieren'}
+			<Icon name="upload" />{importing ? tr.sketch.importing : tr.common.import}
 		</button>
-		<a class="btn pri" href="/m/sketch/new"><Icon name="plus" />Neue Skizze</a>
+		<a class="btn pri" href="/m/sketch/new"><Icon name="plus" />{tr.sketch.newSketch}</a>
 	{/snippet}
 </PageHeader>
 
@@ -142,19 +143,19 @@
 					bind:value={q}
 					oninput={later}
 					onkeydown={(e) => e.key === 'Escape' && q && ((q = ''), void load())}
-					placeholder="Suchen: Titel, Kunde, Text in der Skizze …"
-					aria-label="Skizzen durchsuchen"
+					placeholder={tr.common.searchTitleCustomerTextIn}
+					aria-label={tr.common.searchSketches}
 					spellcheck="false"
 				/>
 			</label>
 			{#if customers.length}
-				<select class="input" bind:value={customer} onchange={() => void load()} aria-label="Kunde">
-					<option value="">Alle Kunden</option>
+				<select class="input" bind:value={customer} onchange={() => void load()} aria-label={tr.common.customer}>
+					<option value="">{tr.common.allCustomers}</option>
 					{#each customers as name (name)}<option value={name}>{name}</option>{/each}
 				</select>
 			{/if}
 			{#if loaded && !error && items.length}
-				<span class="count">{plural(items.length, 'Skizze', 'Skizzen')}</span>
+				<span class="count">{plural(items.length, tr.sketch.sketch, tr.sketch.sketches)}</span>
 			{/if}
 		</div>
 
@@ -164,19 +165,19 @@
 		{:else if loaded && !items.length}
 			<div class="blank">
 				{#if filtered}
-					<p>Keine Skizze passt zur Suche.</p>
+					<p>{tr.common.noSketchMatchesTheSearch}</p>
 				{:else}
-					<p>Noch keine Skizzen. Zeichne die erste, zum Beispiel eine Topologie oder einen Umbauschritt.</p>
-					<a class="btn pri" href="/m/sketch/new"><Icon name="plus" />Neue Skizze</a>
+					<p>{tr.sketch.noSketchesYetDrawThe}</p>
+					<a class="btn pri" href="/m/sketch/new"><Icon name="plus" />{tr.sketch.newSketch}</a>
 				{/if}
 			</div>
 		{:else}
-			<ul class="sheets" aria-label="Skizzen">
+			<ul class="sheets" aria-label={tr.common.sketches}>
 				{#each items as item, i (item.id)}
 					<li>
 						<a href="/m/sketch/{item.id}">
 							<SketchThumb src={previewOf(item)} images={item.images} eager={i < 12} />
-							<span class="title">{item.title || 'Ohne Titel'}</span>
+							<span class="title">{item.title || tr.common.untitled}</span>
 							<span class="meta">
 								<span>{dayTime(item.modified)}</span>
 								{#if item.customer}<span class="customer">{item.customer}</span>{/if}

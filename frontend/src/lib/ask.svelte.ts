@@ -1,5 +1,6 @@
 // The question before something that cannot be undone. One dialog in the shell
 // (components/Ask.svelte) shows it, so that pages only wait for the answer.
+import { tr } from '#lib/i18n/index.svelte.ts';
 export interface Question {
 	title: string;
 	text?: string;
@@ -27,8 +28,8 @@ export function reply(yes: boolean): void {
 
 export const askDiscard = () =>
 	ask({
-		title: 'Änderungen verwerfen?',
-		text: 'Was noch nicht gespeichert ist, geht verloren.',
-		action: 'Verwerfen',
+		title: tr.app.discardChanges,
+		text: tr.app.anythingNotSavedYetWill,
+		action: tr.common.discard,
 		danger: true
 	});

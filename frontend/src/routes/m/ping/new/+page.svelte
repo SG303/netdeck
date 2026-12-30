@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
@@ -22,7 +23,7 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	onMount(() => setTitle('Neue Sitzung – netdeck'));
+	onMount(() => setTitle(() => tr.ping.newSessionNetdeck));
 
 	const skipped = $derived((preview?.invalid ?? 0) + (preview?.duplicates ?? 0));
 	const ready = $derived(preview?.ready ?? 0);
@@ -30,8 +31,8 @@
 	const intervalOk = $derived(Number.isInteger(interval) && interval >= 1 && interval <= 60);
 	const canCreate = $derived(name.trim() !== '' && ready > 0 && ready <= max && intervalOk && !busy);
 	const label = $derived(
-		`Sitzung mit ${ready} ${ready === 1 ? 'Ziel' : 'Zielen'} erstellen` +
-			(skipped ? `, ${skipped} ${skipped === 1 ? 'Zeile' : 'Zeilen'} auslassen` : '')
+		tr.ping.createSessionWith(ready, ready === 1 ? tr.common.target : tr.ping.targetsLower) +
+			(skipped ? tr.ping.skip(skipped, skipped === 1 ? tr.ping.oneLine : tr.ping.lines) : '')
 	);
 
 	async function create() {
@@ -51,7 +52,7 @@
 			await loadSummary();
 			await goto(`/m/ping/${id}`);
 		} catch (e) {
-			error = e instanceof ApiError ? e.message : 'Die Sitzung konnte nicht erstellt werden.';
+			error = e instanceof ApiError ? e.message : tr.ping.theSessionCouldNotBe;
 		} finally {
 			busy = false;
 		}
@@ -60,44 +61,44 @@
 
 <PageHeader>
 	{#snippet crumbs()}
-		<a href="/m/ping">Ping-Monitor</a><Icon name="chevron-right" /><b>Neue Sitzung</b>
+		<a href="/m/ping">{tr.ping.pingMonitor}</a><Icon name="chevron-right" /><b>{tr.ping.newSession}</b>
 	{/snippet}
 </PageHeader>
 
 <div class="ns">
 	<div class="form">
-		<input class="title-in" bind:value={name} placeholder="Name der Sitzung" aria-label="Name der Sitzung" maxlength="120" />
-		<input class="note-in" bind:value={customer} placeholder="Kunde, Standort" aria-label="Kunde und Standort" maxlength="120" />
+		<input class="title-in" bind:value={name} placeholder={tr.ping.nameOfTheSession} aria-label={tr.ping.nameOfTheSession} maxlength="120" />
+		<input class="note-in" bind:value={customer} placeholder={tr.ping.customerSite} aria-label={tr.ping.customerAndSite} maxlength="120" />
 		<div class="fl">
-			<label for="interval">Intervall</label>
+			<label for="interval">{tr.ping.interval}</label>
 			<div class="input with-unit" class:bad={!intervalOk}>
 				<input id="interval" type="number" min="1" max="60" step="1" bind:value={interval} />
-				<span>Sekunden</span><span class="hint">1 bis 60 s</span>
+				<span>{tr.ping.seconds}</span><span class="hint">{tr.ping.n1To60S}</span>
 			</div>
-			<span class="hint">Ein Ziel gilt nach 3 verpassten Antworten als nicht erreichbar. Timeout 1 s.</span>
+			<span class="hint">{tr.ping.aTargetCountsAsUnreachable}</span>
 		</div>
-		<div class="tg2"><span>Ton, wenn ein Gerät zurück ist</span><Switch bind:checked={sound} label="Ton" /></div>
+		<div class="tg2"><span>{tr.ping.soundWhenADeviceIs}</span><Switch bind:checked={sound} label={tr.ping.sound} /></div>
 		<div class="tg2">
-			<span>Systemmeldung</span>
+			<span>{tr.ping.systemNotification}</span>
 			<Switch
 				bind:checked={notify}
-				label="Systemmeldung"
+				label={tr.ping.systemNotification}
 				onchange={async (on) => {
 					if (on) notify = await requestNotificationPermission();
 				}}
 			/>
 		</div>
 		<div class="hint bottom-note">
-			Die Messung startet sofort. Die Ausgangslage hältst du fest, kurz bevor der Umbau beginnt.
+			{tr.ping.measuringStartsAtOnceCapture}
 		</div>
 	</div>
 	<ImportPanel {max} bind:format bind:content bind:preview />
 </div>
 <div class="bottom">
 	<span class="hint" class:down={!!error}>
-		{error || 'Ungültige und doppelte Zeilen lässt netdeck nur aus, wenn du es so bestätigst.'}
+		{error || tr.ping.netdeckOnlySkipsInvalidAnd}
 	</span>
-	<a class="btn out" href="/m/ping">Abbrechen</a>
+	<a class="btn out" href="/m/ping">{tr.common.cancel}</a>
 	<button type="button" class="btn pri" disabled={!canCreate} onclick={create}>{label}</button>
 </div>
 

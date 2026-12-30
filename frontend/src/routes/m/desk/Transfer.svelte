@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { locale, tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/server.ts';
 	import { onDestroy } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
@@ -75,7 +77,7 @@
 		busy = true;
 		try {
 			if (zip && zip.size > 50 * 1024 * 1024) {
-				error = 'Die ZIP-Datei ist grösser als 50 MB.';
+				error = tr.desk.theZipFileIsLarger;
 				return;
 			}
 			const result = zip
@@ -85,7 +87,7 @@
 			else if ('entries' in result) snapshot = result;
 			else preview = result;
 		} catch (e) {
-			if (current === generation) error = e instanceof ApiError ? e.message : 'Datei konnte nicht verarbeitet werden.';
+			if (current === generation) error = e instanceof ApiError ? e.message : tr.desk.theFileCouldNotBeProcessed;
 		} finally {
 			if (current === generation) busy = false;
 		}
@@ -97,7 +99,7 @@
 		busy = true;
 		try {
 			const result = await api.post<{ imported: number }>(`${base}/import/${preview.id}`, { client: CLIENT });
-			toast(`Importiert: ${result.imported} Einträge`);
+			toast(tr.desk.importedEntries(result.imported));
 			if (current === generation) {
 				preview = undefined;
 				snapshot = undefined;
@@ -105,7 +107,7 @@
 			}
 		} catch (e) {
 			if (current !== generation) return;
-			error = e instanceof ApiError ? e.message : 'Übertragung fehlgeschlagen.';
+			error = e instanceof ApiError ? e.message : tr.desk.transferFailed;
 			preview = undefined;
 			snapshot = undefined;
 		} finally {
@@ -116,23 +118,23 @@
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(instructions);
-			toast('Anleitung kopiert');
+			toast(tr.desk.instructionsCopied);
 		} catch {
 			manual = true;
 		}
 	}
 </script>
 
-<button type="button" class="btn out" onclick={() => start(true)}><Icon name="upload" />Importieren</button>
-<button type="button" class="btn out" onclick={() => start(false)}><Icon name="download" />Exportieren</button>
+<button type="button" class="btn out" onclick={() => start(true)}><Icon name="upload" />{tr.common.import}</button>
+<button type="button" class="btn out" onclick={() => start(false)}><Icon name="download" />{tr.common.export}</button>
 
-<Dialog bind:open title={importing ? 'Desk importieren' : 'Desk exportieren'}>
+<Dialog bind:open title={importing ? tr.desk.importIntoDesk : tr.desk.exportFromDesk}>
 	{#if importing}
-		<p>Wähle eine ZIP-Datei bis 50 MB. Desk prüft sie zuerst. Bestehende Einträge bleiben erhalten.</p>
+		<p>{tr.desk.chooseAZipFileUp}</p>
 		<label class="picker">
-			<span class="btn out"><Icon name="upload" />ZIP wählen</span>
-			<span>{file || 'Keine Datei gewählt'}</span>
-			<input type="file" accept=".zip,application/zip" aria-label="ZIP wählen" disabled={busy}
+			<span class="btn out"><Icon name="upload" />{tr.desk.chooseZip}</span>
+			<span>{file || tr.desk.noFileChosen}</span>
+			<input type="file" accept=".zip,application/zip" aria-label={tr.desk.chooseZip} disabled={busy}
 				onchange={(event) => {
 					const input = event.currentTarget;
 					const zip = input.files?.[0];
@@ -141,59 +143,58 @@
 				}} />
 		</label>
 		{#if preview}
-			<h4>Vorschau · {preview.native ? 'Desk-ZIP' : 'Konvertierung'}</h4>
+			<h4>{tr.desk.preview} {preview.native ? tr.desk.deskZip : tr.desk.conversion}</h4>
 			<div class="issues">
-				{#each preview.errors as problem, i (i)}<p class="error">{problem}</p>{/each}
-				{#each preview.conflicts as conflict, i (i)}<p class="warnc">{conflict}</p>{/each}
-				{#each preview.warnings as warning, i (i)}<p>{warning}</p>{/each}
+				{#each preview.errors as problem, i (i)}<p class="error">{serverText(problem)}</p>{/each}
+				{#each preview.conflicts as conflict, i (i)}<p class="warnc">{serverText(conflict)}</p>{/each}
+				{#each preview.warnings as warning, i (i)}<p>{serverText(warning)}</p>{/each}
 			</div>
 			{#if preview.errors.length}
-				<p class="error">Bitte korrigiere die Dateien und wähle das ZIP erneut.</p>
+				<p class="error">{tr.desk.pleaseCorrectTheFilesAnd}</p>
 			{:else}
 				<dl>
-					<dt>Neue Einträge</dt><dd>{preview.new}</dd>
-					<dt>Zugehörige Bilder</dt><dd>{preview.images}</dd>
-					<dt>Identisch, übersprungen</dt><dd>{preview.identical}</dd>
-					<dt>Konflikte, übersprungen</dt><dd>{preview.conflicts.length}</dd>
+					<dt>{tr.desk.newEntries}</dt><dd>{preview.new}</dd>
+					<dt>{tr.desk.relatedImages}</dt><dd>{preview.images}</dd>
+					<dt>{tr.desk.identicalSkipped}</dt><dd>{preview.identical}</dd>
+					<dt>{tr.desk.conflictsSkipped}</dt><dd>{preview.conflicts.length}</dd>
 				</dl>
 			{/if}
 		{:else}
 			<div class="help">
-				<h4>Notizen aus anderen Apps</h4>
-				<p>Die englische Anleitung beschreibt das ZIP-Format für die Konvertierung. Bei Cloud-KI verlassen Kundendaten deinen Rechner.</p>
-				<button class="btn out" type="button" onclick={copy}><Icon name="clipboard" />Anleitung kopieren</button>
+				<h4>{tr.desk.notesFromOtherApps}</h4>
+				<p>{tr.desk.theInstructionsDescribeTheZip}</p>
+				<button class="btn out" type="button" onclick={copy}><Icon name="clipboard" />{tr.desk.copyInstructions}</button>
 				{#if manual}
-					<textarea readonly aria-label="Anleitung zum manuellen Kopieren" onfocus={(e) => e.currentTarget.select()} value={instructions}></textarea>
+					<textarea readonly aria-label={tr.desk.instructionsForCopyingByHand} onfocus={(e) => e.currentTarget.select()} value={instructions}></textarea>
 				{/if}
 			</div>
 		{/if}
 	{:else if snapshot}
-		<p>Alle Notizen, Tasks und Tagesnotizen mit ihren Bildern als Markdown-ZIP herunterladen. Filter haben keinen Einfluss.</p>
+		<p>{tr.desk.downloadAllNotesTasksAnd}</p>
 		<div class="issues">
-			{#each snapshot.warnings as warning, i (i)}<p class="warnc">{warning}</p>{/each}
+			{#each snapshot.warnings as warning, i (i)}<p class="warnc">{serverText(warning)}</p>{/each}
 		</div>
 		{#if snapshot.sketches}
 			<p class="warnc">
-				{snapshot.sketches === 1 ? '1 Skizze ist' : `${snapshot.sketches} Skizzen sind`} nicht enthalten. Im ZIP
-				bleiben nur die Links dazu.
+				{snapshot.sketches === 1 ? tr.desk.n1SketchIs : tr.desk.sketchesAre(snapshot.sketches)} {tr.desk.notIncludedTheZipOnly}
 			</p>
 		{/if}
 		<dl>
-			<dt>Einträge</dt><dd>{snapshot.entries}</dd>
-			<dt>Bilder</dt><dd>{snapshot.images}</dd>
-			<dt>ZIP-Grösse</dt><dd>{(snapshot.size / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} KB</dd>
+			<dt>{tr.desk.entries2}</dt><dd>{snapshot.entries}</dd>
+			<dt>{tr.desk.images}</dt><dd>{snapshot.images}</dd>
+			<dt>{tr.desk.zipSize}</dt><dd>{(snapshot.size / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} KB</dd>
 		</dl>
-		<p>Für eine vollständige Wiederherstellung verwende die netdeck-Sicherung.</p>
+		<p>{tr.desk.useTheNetdeckBackupFor}</p>
 	{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
-	{#if busy}<p role="status">{preview ? 'Import läuft …' : importing ? 'ZIP wird geprüft …' : 'ZIP wird erstellt …'}</p>{/if}
+	{#if busy}<p role="status">{preview ? tr.common.importing : importing ? tr.desk.checkingZip : tr.desk.creatingZip}</p>{/if}
 	{#snippet actions()}
-		<button type="button" class="btn out" disabled={busy && !!preview} onclick={() => (open = false)}>Abbrechen</button>
+		<button type="button" class="btn out" disabled={busy && !!preview} onclick={() => (open = false)}>{tr.common.cancel}</button>
 		{#if importing}
-			<button type="button" class="btn pri" disabled={busy || !preview?.id || !preview.new} onclick={confirm}>Jetzt importieren</button>
+			<button type="button" class="btn pri" disabled={busy || !preview?.id || !preview.new} onclick={confirm}>{tr.desk.importNow}</button>
 		{:else if snapshot}
 			<a class="btn pri" href={`${base}/export/${snapshot.id}`} download
-				onclick={() => { snapshot = undefined; open = false; }}>ZIP herunterladen</a>
+				onclick={() => { snapshot = undefined; open = false; }}>{tr.desk.downloadZip}</a>
 		{/if}
 	{/snippet}
 </Dialog>

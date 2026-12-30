@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localModule, tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { clock, dayTime, plural } from '#lib/format.ts';
@@ -14,15 +15,16 @@
 	let desk = $state<Counts>();
 	watchDashboard<Counts>(true, (counts) => (desk = counts));
 
-	let modules = $state<ModuleInfo[]>([]);
+	let served = $state.raw<ModuleInfo[]>([]);
+	const modules = $derived(served.map(localModule));
 	let system = $state<SystemInfo | null>(null);
 	const sessions = $derived(openSessions());
 
 	const unsaved = $derived(
 		system?.backup.failed
-			? 'Die letzte Sicherung ist fehlgeschlagen.'
+			? tr.app.theLastBackupFailed
 			: system?.backup.second?.message
-				? 'Die Kopie an den zweiten Sicherungsort ist fehlgeschlagen.'
+				? tr.app.theCopyToTheSecond
 				: ''
 	);
 
@@ -31,43 +33,43 @@
 	}
 
 	onMount(() => {
-		setTitle('netdeck');
+		setTitle(() => 'netdeck');
 		void loadSystem();
-		void api.get<ModuleInfo[]>('/api/modules').then((list) => (modules = list));
+		void api.get<ModuleInfo[]>('/api/modules').then((list) => (served = list));
 		return subscribe(['core.backups'], () => void loadSystem());
 	});
 </script>
 
 <PageHeader>
-	{#snippet crumbs()}<b>Start</b>{/snippet}
+	{#snippet crumbs()}<b>{tr.app.home}</b>{/snippet}
 </PageHeader>
 
 <div class="page">
 	<div class="wrap">
 		{#if unsaved}
-			<p class="unsaved" role="status"><Icon name="alert" /><span>{unsaved} <a href="/settings#backups">Einstellungen öffnen</a></span></p>
+			<p class="unsaved" role="status"><Icon name="alert" /><span>{unsaved} <a href="/settings#backups">{tr.app.openSettings}</a></span></p>
 		{/if}
 		<section class="blk first">
-			<h2>Offene Sitzungen</h2>
+			<h2>{tr.app.openSessions}</h2>
 			<div class="rows">
 				{#each sessions as s (s.id)}
 					<a class="lrow run" href="/m/ping/{s.id}">
 						<span class="ss" class:run={s.status === 'running'} class:prep={s.status === 'prep'}></span>
 						<span class="title"><span class="n">{s.name}</span> <span class="q">{s.customer}</span></span>
 						{#if s.status === 'prep'}
-							<span class="warnc strong">Ausgangslage fehlt</span>
-							<span class="tr q">{plural(s.counts.targets, 'Ziel', 'Ziele')}</span>
+							<span class="warnc strong">{tr.common.baselineMissing}</span>
+							<span class="tr q">{plural(s.counts.targets, tr.common.target, tr.common.targets)}</span>
 						{:else if s.counts.missing > 0}
-							<span class="down strong"><span class="p down lead"></span>{s.counts.missing} fehlen noch</span>
-							<span class="tr q">seit {clock(s.baseline_at)}</span>
+							<span class="down strong"><span class="p down lead"></span>{tr.app.stillMissing(s.counts.missing)}</span>
+							<span class="tr q">{tr.common.since(clock(s.baseline_at))}</span>
 						{:else}
-							<span class="okc strong"><span class="p up lead"></span>alle da</span>
-							<span class="tr q">seit {clock(s.baseline_at)}</span>
+							<span class="okc strong"><span class="p up lead"></span>{tr.app.allThere}</span>
+							<span class="tr q">{tr.common.since(clock(s.baseline_at))}</span>
 						{/if}
 					</a>
 				{:else}
 					<div class="none">
-						Keine offenen Sitzungen. <a href="/m/ping/new">Neue Ping-Sitzung anlegen</a>
+						{tr.app.noOpenSessions2} <a href="/m/ping/new">{tr.app.createANewPingSession}</a>
 					</div>
 				{/each}
 			</div>
@@ -75,20 +77,20 @@
 
 		{#if desk}
 			<section class="blk">
-				<h2>Desk</h2>
+				<h2>{tr.common.desk}</h2>
 				<div class="rows">
 					<a class="lrow desk" href="/m/desk">
-						<span>{desk.pending} offene Tasks</span>
-						<span>{desk.focus} im Fokus</span>
-						<span class:warnc={desk.due > 0}>{desk.due} fällig</span>
-						<span class="tr"><span class="kbd">Alt+Q</span> Tagesnotiz</span>
+						<span>{tr.app.openTasks(desk.pending)}</span>
+						<span>{tr.app.inFocus(desk.focus)}</span>
+						<span class:warnc={desk.due > 0}>{tr.app.due(desk.due)}</span>
+						<span class="tr"><span class="kbd">Alt+Q</span> {tr.common.dailyNote}</span>
 					</a>
 				</div>
 			</section>
 		{/if}
 
 		<section class="blk">
-			<h2>Werkzeuge</h2>
+			<h2>{tr.app.tools}</h2>
 			<div class="rows">
 				{#each modules as module, index (module.id)}
 					<a class="lrow tool" href={module.path}>
@@ -103,8 +105,8 @@
 
 		{#if system}
 			<div class="foot2">
-				<span>Letzte Sicherung <b>{system.backup.last ? dayTime(system.backup.last.created_at) : 'noch keine'}</b></span>
-				<span>Version <b>{system.version}</b></span>
+				<span>{tr.common.lastBackup} <b>{system.backup.last ? dayTime(system.backup.last.created_at) : tr.app.noneYet}</b></span>
+				<span>{tr.common.version2} <b>{system.version}</b></span>
 			</div>
 		{/if}
 	</div>

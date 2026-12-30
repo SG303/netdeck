@@ -1,5 +1,6 @@
 <script lang="ts">
 	// "Desk" section of the settings page: editor, note types and ZIP transfer.
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -20,12 +21,12 @@
 			settings = await api.put<DeskSettings>('/api/m/desk/settings', next);
 			toast(done);
 		} catch (e) {
-			toast(e instanceof ApiError ? e.message : 'Speichern fehlgeschlagen');
+			toast(e instanceof ApiError ? e.message : tr.common.savingFailed2);
 		}
 	}
 
 	function setVim(vim: boolean) {
-		if (settings) void store({ ...settings, vim }, vim ? 'Vim-Modus eingeschaltet' : 'Vim-Modus ausgeschaltet');
+		if (settings) void store({ ...settings, vim }, vim ? tr.desk.vimModeOn : tr.desk.vimModeOff);
 	}
 
 	function addType(event: SubmitEvent) {
@@ -33,7 +34,7 @@
 		const name = draft.trim();
 		if (!settings || !name) return;
 		draft = '';
-		void store({ ...settings, types: [...settings.types, name] }, `Typ ${name} hinzugefügt`);
+		void store({ ...settings, types: [...settings.types, name] }, tr.desk.typeAdded(name));
 	}
 </script>
 
@@ -41,19 +42,19 @@
 	<div class="rows">
 		<div class="set">
 			<div>
-				<div class="l">Vim-Modus im Editor</div>
-				<div class="d">Gilt für alle Desk-Editoren. Mit jj oder Esc in den Normalmodus.</div>
+				<div class="l">{tr.desk.vimModeInTheEditor}</div>
+				<div class="d">{tr.desk.forAllDeskEditorsPress}</div>
 			</div>
 			<Switch
 				checked={settings.vim}
-				label="Vim-Modus im Editor"
+				label={tr.desk.vimModeInTheEditor}
 				onchange={setVim}
 			/>
 		</div>
 		<div class="set types">
 			<div>
-				<div class="l">Typen</div>
-				<div class="d">Auswahl im Feld «Typ». Bestehende Notizen behalten ihren Typ.</div>
+				<div class="l">{tr.desk.types}</div>
+				<div class="d">{tr.desk.choicesInTheTypeField}</div>
 			</div>
 			<div class="chips">
 				{#each settings.types as name (name)}
@@ -61,25 +62,25 @@
 						{name}
 						<button
 							type="button"
-							aria-label="Typ {name} entfernen"
+							aria-label={tr.desk.removeType(name)}
 							onclick={() =>
 								settings &&
 								void store(
 									{ ...settings, types: settings.types.filter((t) => t !== name) },
-									`Typ ${name} entfernt`
+									tr.desk.typeRemoved(name)
 								)}><Icon name="x" /></button
 						>
 					</span>
 				{/each}
 				<form onsubmit={addType}>
-					<input class="input" bind:value={draft} placeholder="Neuer Typ" aria-label="Neuer Typ" maxlength="60" />
+					<input class="input" bind:value={draft} placeholder={tr.desk.newType} aria-label={tr.desk.newType} maxlength="60" />
 				</form>
 			</div>
 		</div>
 		<div class="set">
 			<div>
-				<div class="l">Import und Export</div>
-				<div class="d">Notizen, Tasks und Bilder als Markdown-ZIP übertragen.</div>
+				<div class="l">{tr.desk.importAndExport}</div>
+				<div class="d">{tr.desk.moveNotesTasksAndImages}</div>
 			</div>
 			<div class="chips"><Transfer /></div>
 		</div>

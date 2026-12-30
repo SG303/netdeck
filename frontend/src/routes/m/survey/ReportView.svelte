@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { tick, untrack } from 'svelte';
 	import { download } from '#lib/api.ts';
 	import { toast } from '#lib/toast.svelte.ts';
@@ -19,7 +20,7 @@
 		error = '';
 		try {
 			await copyReport(clipboard(name ? { [name]: tables[name] } : tables, name ? '' : title), formatted);
-			toast((name || title) + ' kopiert');
+			toast((name || title) + tr.survey.copied);
 		} catch (e) { error = errorText(e); }
 	}
 	async function print() {
@@ -29,7 +30,7 @@
 			await Promise.all(Array.from(paper!.querySelectorAll('img'), image => image.decode()));
 			await document.fonts.ready;
 			window.print();
-		} catch { error = 'Ein Bild konnte nicht geladen werden. Fotoanhang oder Logo prüfen.'; }
+		} catch { error = tr.survey.anImageCouldNotBe; }
 		finally { busy = false; }
 	}
 	async function excel(kind: 'internal' | 'customer' | 'requests') {
@@ -44,30 +45,30 @@
 
 <div class="survey report-layout">
  <aside>
- <h2>Ausgabe</h2>
- <label><input type="radio" bind:group={requests} value={false}/> Kundenbericht</label>
- <label><input type="radio" bind:group={requests} value={true}/> Kundenanfragen · {report.public['Pendenzen'].length-1}</label>
+ <h2>{tr.survey.output}</h2>
+ <label><input type="radio" bind:group={requests} value={false}/> {tr.survey.customerReport}</label>
+ <label><input type="radio" bind:group={requests} value={true}/> {tr.survey.customerRequests} {report.public['Pendenzen'].length-1}</label>
  {#if !requests}
- <h2>Kapitel</h2>
+ <h2>{tr.survey.chapters}</h2>
  {#each available as name (name)}
  <label><input type="checkbox" checked={selected.includes(name)} onchange={()=>selected=toggle(selected,name)}/>{name}</label>
  {/each}
- {#if report.photos.length}<label><input type="checkbox" bind:checked={appendix}/> Fotoanhang · {report.photos.length}</label>{/if}
+ {#if report.photos.length}<label><input type="checkbox" bind:checked={appendix}/> {tr.survey.photoAppendix(report.photos.length)}</label>{/if}
  {/if}
- {#if Object.values(brand).some(Boolean)}<label><input type="checkbox" bind:checked={branding}/> Berichtsvorlage verwenden</label>{/if}
- <button class="btn pri" disabled={busy||!hasTables} onclick={()=>void print()}>PDF drucken</button>
- <h2>Zwischenablage</h2>
- <select class="input" aria-label="Kopierformat" bind:value={formatted}><option value={true}>Formatiert</option><option value={false}>Nur Text</option></select>
- <button class="btn out" disabled={!hasTables} onclick={()=>void copy()}>Auswahl kopieren</button>
- <small>Überschriften und Tabellen ohne Bilder. Einzelne Kapitel direkt in der Vorschau kopieren.</small>
- <h2>Excel</h2>
+ {#if Object.values(brand).some(Boolean)}<label><input type="checkbox" bind:checked={branding}/> {tr.survey.useReportBranding}</label>{/if}
+ <button class="btn pri" disabled={busy||!hasTables} onclick={()=>void print()}>{tr.common.printPdf}</button>
+ <h2>{tr.survey.clipboard}</h2>
+ <select class="input" aria-label={tr.survey.copyFormat} bind:value={formatted}><option value={true}>{tr.survey.formatted}</option><option value={false}>{tr.survey.textOnly}</option></select>
+ <button class="btn out" disabled={!hasTables} onclick={()=>void copy()}>{tr.survey.copySelection}</button>
+ <small>{tr.survey.headingsAndTablesWithoutImages}</small>
+ <h2>{tr.survey.excel}</h2>
  {#if requests}
- <button class="btn out" disabled={busy} onclick={()=>void excel('requests')}>Kundenanfragen als Excel</button>
+ <button class="btn out" disabled={busy} onclick={()=>void excel('requests')}>{tr.survey.customerRequestsAsExcel}</button>
  {:else}
- <small>Alle Tabellen unabhängig von der Kapitelauswahl, ohne Fotos.</small>
- <button class="btn out" disabled={busy} onclick={()=>void excel('customer')}>Excel für Kunden</button>
- <details><summary>Interne Ausgabe</summary><small>Enthält auch private Notizen, Befunde und interne Pendenzen.</small>
- <button class="btn out" disabled={busy} onclick={()=>void excel('internal')}>Excel intern</button></details>
+ <small>{tr.survey.allTablesRegardlessOfThe}</small>
+ <button class="btn out" disabled={busy} onclick={()=>void excel('customer')}>{tr.survey.excelForCustomers}</button>
+ <details><summary>{tr.survey.internalOutput}</summary><small>{tr.survey.alsoContainsPrivateNotesFindings}</small>
+ <button class="btn out" disabled={busy} onclick={()=>void excel('internal')}>{tr.survey.internalExcel}</button></details>
  {/if}
  {#if error}<p class="down" role="alert">{error}</p>{/if}
  </aside>
@@ -81,7 +82,7 @@
  </header>
  {#each Object.entries(tables) as [name,rows] (name)}
  <section>
- <div class="survey-line"><h2>{name}</h2><div class="spacer"></div><button class="btn" aria-label="{name} kopieren" onclick={()=>void copy(name)}>Kopieren</button></div>
+ <div class="survey-line"><h2>{name}</h2><div class="spacer"></div><button class="btn" aria-label={tr.survey.copy(name)} onclick={()=>void copy(name)}>{tr.common.copy}</button></div>
  {#if rows.length===1}
  <p>Keine offenen Kundenanfragen.</p>
  {:else}
@@ -93,7 +94,7 @@
  </table>
  {/if}
  </section>
- {:else}<p>Wähle mindestens ein Kapitel.</p>{/each}
+ {:else}<p>{tr.survey.chooseAtLeastOneChapter}</p>{/each}
  {#if !requests&&appendix&&report.photos.length}
  <section class="images">
  <h2>Fotoanhang</h2>

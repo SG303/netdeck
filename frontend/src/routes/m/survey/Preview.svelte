@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
@@ -33,15 +34,15 @@
 	}
 	onMount(() => { void simulate(); });
 </script>
-<Dialog bind:open title="Vorschau mit Testantworten" wide>
+<Dialog bind:open title={tr.survey.previewWithTestAnswers} wide>
  <div class="survey survey-dialog">
  <div class="survey-line">
- <select class="input" aria-label="Testvorlage" bind:value={template} onchange={()=>{answers={};accepted=[];void simulate();}}>
+ <select class="input" aria-label={tr.survey.testTemplate} bind:value={template} onchange={()=>{answers={};accepted=[];void simulate();}}>
  {#each lib.templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
  </select>
- <button class="btn out" onclick={()=>{answers={};accepted=[];void simulate();}}>Antworten leeren</button>
+ <button class="btn out" onclick={()=>{answers={};accepted=[];void simulate();}}>{tr.survey.clearAnswers}</button>
  </div>
- <small>Ein Beispielstandort · keine Speicherung{focus.length?' · Auslöser und Folgefragen im Fokus':''}</small>
+ <small>{tr.survey.oneExampleSiteNothingIs}{focus.length?tr.survey.triggersAndFollowUpQuestions:''}</small>
  {#if error}<p role="alert" class="down">{error}</p>{/if}
  {#if result}
  {#if section==='knowledge'}
@@ -56,30 +57,30 @@
  <section class="survey-question">
  <small>{lib.topics.find(t=>t.id===q.topic)?.title}{row.required?' · Pflicht':''}</small>
  <h3>{q.title}</h3>
- {#each row.reasons as why (why.rule)}<small>Aktiv durch «{why.title}»</small>{/each}
+ {#each row.reasons as why (why.rule)}<small>{tr.survey.activeBecauseOf(why.title)}</small>{/each}
  <Input {q} objects={result.objects} context={row.context} value={answers[key]?.value??null} change={(value:Value,partial?:boolean)=>change(key,value,partial)}/>
- <select aria-label="Teststatus" class="input" value={answers[key]?.state??'unanswered'} onchange={e=>change(key,null,false,e.currentTarget.value as Answer['state'])}>
- <option value="unanswered">Offen</option><option disabled value="answered">Erfasst</option><option value="unknown">Unbekannt</option><option value="na">Nicht zutreffend</option><option value="clarify">Abklären</option>
+ <select aria-label={tr.survey.testStatus} class="input" value={answers[key]?.state??'unanswered'} onchange={e=>change(key,null,false,e.currentTarget.value as Answer['state'])}>
+ <option value="unanswered">{tr.common.open}</option><option disabled value="answered">{tr.survey.recorded}</option><option value="unknown">{tr.survey.unknown}</option><option value="na">{tr.survey.notApplicable}</option><option value="clarify">{tr.survey.clarify}</option>
  </select>
  </section>
  {/each}
  </div>
  <aside>
- <h3>Auswirkungen{busy?' …':''}</h3>
- <p>{rows.length} sichtbare Fragen · {rows.filter(r=>r.required).length} Pflichtfragen</p>
+ <h3>{tr.survey.effects}{busy?' …':''}</h3>
+ <p>{tr.survey.visibleQuestionsMandatoryQuestions(rows.length, rows.filter(r=>r.required).length)}</p>
  {#each rows.filter(row=>row.reasons.length) as row (row.context+row.id)}
- <p><b>{row.required?'Pflichtfrage':'Folgefrage'}</b><br/>{qs[row.id].title}</p>
+ <p><b>{row.required?tr.survey.mandatoryQuestion:tr.survey.followUpQuestion}</b><br/>{qs[row.id].title}</p>
  {/each}
  {#each result.entries as entry (entry.id)}<p><b>{descriptions[entry.type]}</b><br/>{message(entry)}</p>
  {#if entry.type==='activate_topic'||entry.type==='suggest_depth'}
- <button class="btn out" onclick={()=>{accepted=toggle(accepted,entry.id);void simulate();}}>{accepted.includes(entry.id)?'Zurücknehmen':'Testweise übernehmen'}</button>
+ <button class="btn out" onclick={()=>{accepted=toggle(accepted,entry.id);void simulate();}}>{accepted.includes(entry.id)?tr.survey.takeBack:tr.survey.applyAsATest}</button>
  {/if}{/each}
  </aside>
  </div>
  {/if}
- {:else if busy}<p>Bibliothek wird geprüft …</p>{/if}
+ {:else if busy}<p>{tr.survey.checkingLibrary}</p>{/if}
  </div>
- {#snippet actions()}<button class="btn pri" onclick={()=>open=false}>Vorschau schliessen</button>{/snippet}
+ {#snippet actions()}<button class="btn pri" onclick={()=>open=false}>{tr.survey.closePreview}</button>{/snippet}
 </Dialog>
 <style>
  .simulation{display:grid;grid-template-columns:minmax(0,2fr) minmax(200px,1fr);gap:24px}

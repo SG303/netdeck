@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/server.ts';
 	import { api } from '#lib/api.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import { errorText, type Plan, type Report, type Review, type Row } from './model';
@@ -94,18 +96,18 @@
 </script>
 
 <div class="toolbar spread">
-	<h1>Vergleichsergebnisse</h1>
+	<h1>{tr.mac.comparisonResults}</h1>
 	<div class="toolbar">
-		<button class="vt" class:on={!cumulative} onclick={() => cumulative = false}>Aktueller Stand</button>
-		<button class="vt" class:on={cumulative} onclick={() => cumulative = true}>Seit Umbau</button>
+		<button class="vt" class:on={!cumulative} onclick={() => cumulative = false}>{tr.mac.currentState}</button>
+		<button class="vt" class:on={cumulative} onclick={() => cumulative = true}>{tr.mac.sinceTheChangeover}</button>
 	</div>
 </div>
-<p class="s">{cumulative ? 'Mindestens einmal wie erwartet gesehen. Spätere Abweichungen bleiben unter «Aktuell» sichtbar.' : 'Je Switch zählt die letzte Erfassung. Fehlende Einträge belegen keinen Ausfall.'}</p>
+<p class="s">{cumulative ? tr.mac.seenAsExpectedAtLeast : tr.mac.theLatestCaptureOfEach}</p>
 {#if report.rows.some(r => r.status === 'Vorhanden')}
-	<p class="s">Vorhanden · nur Präsenz geprüft, kein vollständiger VLAN-Abgleich möglich.</p>
+	<p class="s">{tr.mac.presentOnlyPresenceCheckedNo}</p>
 {/if}
 <div class="toolbar filters">
-	<button class="vt" class:on={!status} onclick={() => { status = ''; offset = 0; }}>Alle · {scoped.length}</button>
+	<button class="vt" class:on={!status} onclick={() => { status = ''; offset = 0; }}>{tr.common.all2(scoped.length)}</button>
 	{#each Object.entries(colors) as [label,color] (label)}
 		{#if counts[label] || status === label}
 			<button class="vt" class:on={status === label} onclick={() => { status = label; offset = 0; }}>
@@ -115,33 +117,33 @@
 	{/each}
 </div>
 <div class="toolbar">
-	<input class="input" type="search" placeholder="MAC, IP, Hersteller, VLAN, Port …" aria-label="Einträge suchen" bind:value={query} oninput={() => offset = 0} />
-	<select class="input" aria-label="Bearbeitungsstand" bind:value={reviewState} onchange={() => offset = 0}>
-		<option value="">Alle Bearbeitungsstände</option>
+	<input class="input" type="search" placeholder={tr.mac.macIpVendorVlanPort} aria-label={tr.mac.searchEntries} bind:value={query} oninput={() => offset = 0} />
+	<select class="input" aria-label={tr.common.reviewStatus} bind:value={reviewState} onchange={() => offset = 0}>
+		<option value="">{tr.mac.anyReviewStatus}</option>
 		{#each reviewStates as name (name)}<option value={name}>{serverText(name)}</option>{/each}
 	</select>
 	{#if names.length > 1}
 		<details class="picker" bind:this={picker}>
-			<summary class="input">{picked.length ? `Switches · ${picked.length} gewählt` : 'Alle Switches'}</summary>
-			<div class="menu" role="group" aria-label="Switches filtern">
+			<summary class="input">{picked.length ? tr.mac.switchesSelected(picked.length) : tr.mac.allSwitches}</summary>
+			<div class="menu" role="group" aria-label={tr.mac.filterSwitches}>
 				{#each names as name (name)}
 					<label><input type="checkbox" value={name} bind:group={picked} onchange={() => offset = 0} /> {name}</label>
 				{/each}
-				<button class="link" disabled={!picked.length} onclick={() => { picked = []; offset = 0; }}>Alle anzeigen</button>
+				<button class="link" disabled={!picked.length} onclick={() => { picked = []; offset = 0; }}>{tr.mac.showAll}</button>
 			</div>
 		</details>
 	{/if}
 	<div class="spacer"></div>
 	{#if selected.length}
-		<button class="btn" onclick={() => selected = []}>Auswahl aufheben ({selected.length})</button>
-		{#if !closed}<button class="btn out" onclick={() => edit()}>Auswahl bearbeiten</button>{/if}
+		<button class="btn" onclick={() => selected = []}>{tr.mac.clearSelection(selected.length)}</button>
+		{#if !closed}<button class="btn out" onclick={() => edit()}>{tr.mac.editSelection}</button>{/if}
 	{/if}
 	{#if addresses.length}
 		<button class="btn out" onclick={() => {
 			targets = addresses.join('\n'); pingName = plan.name; error = ''; ping = true;
-		}}>Ping-Sitzung erstellen ({addresses.length})</button>
+		}}>{tr.mac.createPingSession(addresses.length)}</button>
 	{/if}
-	{#if pingId}<a href="/m/ping/{pingId}" class="link" target="_blank" rel="noreferrer">Ping-Sitzung öffnen ↗</a>{/if}
+	{#if pingId}<a href="/m/ping/{pingId}" class="link" target="_blank" rel="noreferrer">{tr.mac.openPingSession}</a>{/if}
 </div>
 <svelte:window onclick={(e: MouseEvent) => {
 	if (picker?.open && !picker.contains(e.target as Node)) picker.open = false;
@@ -149,69 +151,69 @@
 <div class="scroller">
 	<table>
 		<thead><tr>
-			<th><input type="checkbox" aria-label="Alle Treffer auswählen" checked={!!filtered.length && filtered.every(r => checked.has(r.key))}
+			<th><input type="checkbox" aria-label={tr.mac.selectAllMatches} checked={!!filtered.length && filtered.every(r => checked.has(r.key))}
 				onchange={e => selected = e.currentTarget.checked ? filtered.map(r => r.key) : []} /></th>
-			<th>Aktuell</th><th>MAC-Adresse / IP</th><th>Vorher</th><th>Erwartet</th>
-			<th>{cumulative ? 'Alle Orte seit Umbau' : 'Nachher'}</th><th>{cumulative ? 'Wie erwartet gesehen' : 'Zuletzt gesehen'}</th><th>Bearbeitung</th>
+			<th>{tr.common.current}</th><th>{tr.mac.macAddressIp}</th><th>{tr.mac.before}</th><th>{tr.mac.expected}</th>
+			<th>{cumulative ? tr.mac.allPlacesSinceTheChangeover : tr.mac.after}</th><th>{cumulative ? tr.mac.seenAsExpected : tr.mac.lastSeen}</th><th>{tr.mac.review}</th>
 		</tr></thead>
 		<tbody>
 			{#each visible as r (r.key)}
 				<tr>
-					<td><input type="checkbox" aria-label="Auswählen {r.key}" value={r.key} bind:group={selected} /></td>
+					<td><input type="checkbox" aria-label={tr.mac.select(r.key)} value={r.key} bind:group={selected} /></td>
 					<td><span class="p {colors[r.status]}"></span> {serverText(r.status)}</td>
 					<td><b class="mono">{r.mac}</b><span class="muted">{r.vendor}</span>
-						{#if r.ips.length > 1}<span class="warnc">Zuordnung prüfen</span>{/if}
+						{#if r.ips.length > 1}<span class="warnc">{tr.mac.checkTheAssignment}</span>{/if}
 						<span class="muted">{r.ips.join(', ')}</span>
 					</td>
 					<td>{r.old || '–'}<span class="muted">{r.lastBefore}</span></td>
 					<td>{r.expected ? 'VLAN ' + r.expected : '–'}<span class="muted">{r.port}</span></td>
 					<td>{(cumulative ? r.history : r.now) || '–'}</td>
 					<td>{cumulative ? serverText(r.cumulative) : r.last || '–'}
-						{#if cumulative && r.first}<span class="muted">Wieder da ab {r.first}</span>{/if}
+						{#if cumulative && r.first}<span class="muted">{tr.mac.backSince(r.first)}</span>{/if}
 					</td>
 					<td>
-						{#if closed}{serverText(r.state)}{:else}<button class="link" onclick={() => edit(r)}>{serverText(r.state) || 'Kommentieren'}</button>{/if}
+						{#if closed}{serverText(r.state)}{:else}<button class="link" onclick={() => edit(r)}>{serverText(r.state) || tr.mac.comment}</button>{/if}
 						<span class="muted">{r.comment}</span>
-						{#if r.changed}<span class="warnc">Befund geändert · erneut prüfen</span>{/if}
-						{#if plan.reviews[r.key]?.note}<span class="muted">Intern · {plan.reviews[r.key].note}</span>{/if}
+						{#if r.changed}<span class="warnc">{tr.mac.findingChangedCheckAgain}</span>{/if}
+						{#if plan.reviews[r.key]?.note}<span class="muted">{tr.mac.internal(plan.reviews[r.key].note)}</span>{/if}
 					</td>
 				</tr>
 			{:else}
-				<tr><td colspan="8">Keine Treffer</td></tr>
+				<tr><td colspan="8">{tr.common.noMatches}</td></tr>
 			{/each}
 		</tbody>
 	</table>
 </div>
 <div class="toolbar">
-	<span class="s">{filtered.length ? offset+1 : 0}–{offset + visible.length} von {filtered.length}</span>
-	<button class="btn out" disabled={offset === 0} onclick={() => offset -= limit}>Zurück</button>
-	<button class="btn out" disabled={offset + limit >= filtered.length} onclick={() => offset += limit}>Weiter</button>
+	<span class="s">{tr.mac.of(filtered.length ? offset+1 : 0, offset + visible.length, filtered.length)}</span>
+	<button class="btn out" disabled={offset === 0} onclick={() => offset -= limit}>{tr.common.back}</button>
+	<button class="btn out" disabled={offset + limit >= filtered.length} onclick={() => offset += limit}>{tr.mac.next}</button>
 </div>
 
-<Dialog bind:open={editing} title="Bearbeitung · {selected.length} Einträge">
-	{#if selected.length > 1}<p class="s">Leere Texte behalten bestehende Kommentare und Notizen bei.</p>{/if}
+<Dialog bind:open={editing} title={tr.mac.reviewEntries(selected.length)}>
+	{#if selected.length > 1}<p class="s">{tr.mac.emptyTextsKeepExistingComments}</p>{/if}
 	<div class="fields">
-		<label>Bearbeitungsstand<select class="input" bind:value={review.state}>
+		<label>{tr.common.reviewStatus}<select class="input" bind:value={review.state}>
 			{#each reviewStates as name (name)}<option value={name}>{serverText(name)}</option>{/each}
 		</select></label>
-		<label>Protokollkommentar<textarea class="input" bind:value={review.comment} maxlength="500"></textarea></label>
-		<label>Interne Notiz<textarea class="input" bind:value={review.note} maxlength="500"></textarea></label>
+		<label>{tr.mac.commentForTheReport}<textarea class="input" bind:value={review.comment} maxlength="500"></textarea></label>
+		<label>{tr.mac.internalNote}<textarea class="input" bind:value={review.note} maxlength="500"></textarea></label>
 	</div>
 	{#snippet actions()}
-		<button class="btn" onclick={() => editing = false}>Abbrechen</button>
-		<button class="btn pri" onclick={applyReview}>Übernehmen</button>
+		<button class="btn" onclick={() => editing = false}>{tr.common.cancel}</button>
+		<button class="btn pri" onclick={applyReview}>{tr.common.apply}</button>
 	{/snippet}
 </Dialog>
-<Dialog bind:open={ping} title="Ping-Sitzung erstellen">
-	<p class="s">Ziele vor dem Start prüfen. Der Ping-Monitor startet sofort.</p>
+<Dialog bind:open={ping} title={tr.mac.createPingSession2}>
+	<p class="s">{tr.mac.checkTheTargetsBeforeThe}</p>
 	<div class="fields">
-		<label>Sitzungsname<input class="input" bind:value={pingName} maxlength="120" /></label>
-		<label>IP-Adressen<textarea class="input" bind:value={targets}></textarea></label>
+		<label>{tr.mac.sessionName}<input class="input" bind:value={pingName} maxlength="120" /></label>
+		<label>{tr.mac.ipAddresses}<textarea class="input" bind:value={targets}></textarea></label>
 	</div>
 	{#if error}<p class="down">{error}</p>{/if}
 	{#snippet actions()}
-		<button class="btn" onclick={() => ping = false}>Abbrechen</button>
-		<button class="btn pri" disabled={!targets.trim() || !pingName.trim()} onclick={startPing}>Überwachung starten</button>
+		<button class="btn" onclick={() => ping = false}>{tr.common.cancel}</button>
+		<button class="btn pri" disabled={!targets.trim() || !pingName.trim()} onclick={startPing}>{tr.mac.startMonitoring}</button>
 	{/snippet}
 </Dialog>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import { SvelteMap } from "svelte/reactivity";
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -85,7 +86,7 @@
 			const result = await api.put<{ revision: number }>(base + '/library', draft);
 			revision = result.revision; baseline = snapshot;
 			known = new Set(keys.flatMap(k => lib[k].map(x => x.id)));
-			message = 'Gespeichert · Änderungen gelten für neue Aufnahmen.';
+			message = tr.survey.savedTheChangesApplyTo;
 		} catch (e) { error = errorText(e); }
 		finally { busy = false; }
 	}
@@ -94,17 +95,17 @@
 		if (!file) return;
 		busy = true; error = message = '';
 		try {
-			if (file.size > 5 * 1024 * 1024) throw Error('Die Datei ist grösser als 5 MiB.');
+			if (file.size > 5 * 1024 * 1024) throw Error(tr.survey.theFileIsLargerThan);
 			const value = JSON.parse(await file.text()) as Personal;
 			await api.post(base + '/library/preview', { ...draft, personal: value });
 			incoming = value; importing = true;
-		} catch (e) { error = e instanceof SyntaxError ? 'Keine gültige JSON-Datei.' : errorText(e); }
+		} catch (e) { error = e instanceof SyntaxError ? tr.survey.notAValidJsonFile : errorText(e); }
 		finally { busy = false; }
 	}
 	function apply() {
 		if (!incoming) return;
 		lib = merged(standard, incoming); trackAll(incoming);
-		const first = keys.find(k => incoming?.[k]?.length) ?? 'templates'; go(first, incoming[first]?.[0]?.id); importing = false; message = 'Import geprüft. Zum Übernehmen die Bibliothek speichern.';
+		const first = keys.find(k => incoming?.[k]?.length) ?? 'templates'; go(first, incoming[first]?.[0]?.id); importing = false; message = tr.survey.importCheckedSaveTheLibrary;
 	}
 	let leaving = false;
 	beforeNavigate((nav) => {
@@ -121,38 +122,38 @@
 </script>
 
 <PageHeader>
- {#snippet crumbs()}<a href="/m/survey">Bestandesaufnahme</a> / <b>Bibliothek</b>{/snippet}
+ {#snippet crumbs()}<a href="/m/survey">{tr.survey.siteAssessment}</a> / <b>{tr.survey.library}</b>{/snippet}
  {#snippet actions()}
- <button class="btn" onclick={()=>updates=true}>Neuerungen{Object.keys(changes).length?' · '+Object.keys(changes).length:''}</button>
+ <button class="btn" onclick={()=>updates=true}>{tr.survey.whatsNew}{Object.keys(changes).length?' · '+Object.keys(changes).length:''}</button>
  <input type="file" hidden accept="application/json,.json" bind:this={upload} onchange={()=>void read()}/>
- <button class="btn out" disabled={busy} onclick={()=>upload.click()}>Importieren</button>
- {#if !dirty}<a class="btn out" href={base+'/library/export'} download="netdeck-bibliothek.json">JSON exportieren</a>{/if}
- <button class="btn out" onclick={()=>preview=true}>Vorschau</button>
- <button class="btn pri" disabled={busy||!dirty} onclick={()=>void save()}>Speichern</button>
+ <button class="btn out" disabled={busy} onclick={()=>upload.click()}>{tr.common.import}</button>
+ {#if !dirty}<a class="btn out" href={base+'/library/export'} download="netdeck-bibliothek.json">{tr.survey.exportJson}</a>{/if}
+ <button class="btn out" onclick={()=>preview=true}>{tr.survey.preview}</button>
+ <button class="btn pri" disabled={busy||!dirty} onclick={()=>void save()}>{tr.common.save}</button>
  {/snippet}
 </PageHeader>
 <div class="tbar survey-bar">
  {#each keys as k (k)}<button class="vt" class:on={section===k} onclick={()=>go(k)}>{sections[k]}</button>{/each}
- <div class="spacer"></div><span class="hint">{dirty?'Ungespeichert · ':''}{custom.size} persönlich</span>
+ <div class="spacer"></div><span class="hint">{dirty?tr.survey.notSaved:''}{tr.survey.personal(custom.size)}</span>
 </div>
 {#if error}<div class="survey-alert" role="alert">{error}</div>{:else if message}<div class="survey-alert" role="status">{message}</div>{/if}
 <div class="survey survey-work editor">
  <aside>
  <div class="filters">
- <input type="search" class="input" bind:value={query} placeholder="Bibliothek durchsuchen" aria-label="Bibliothek durchsuchen"/>
+ <input type="search" class="input" bind:value={query} placeholder={tr.survey.searchLibrary} aria-label={tr.survey.searchLibrary}/>
  <div class="survey-line">
- <select class="input" bind:value={filter} aria-label="Herkunft filtern">
- <option value="">Alle · {matches.length}</option><option value="mine">Persönlich</option><option value="base">Standard</option>
+ <select class="input" bind:value={filter} aria-label={tr.survey.filterByOrigin}>
+ <option value="">{tr.common.all2(matches.length)}</option><option value="mine">{tr.survey.personal2}</option><option value="base">{tr.survey.standard}</option>
  </select>
- <button class="btn pri" onclick={()=>add()}>+ Neu</button>
+ <button class="btn pri" onclick={()=>add()}>{tr.survey.new}</button>
  </div>
  </div>
  <div class="choices">
  {#each matches as item (item.id)}
  <button class="survey-topic" class:current={item.id===id} onclick={()=>{id=item.id;message='';}}>
- {title(item)||'Neuer Eintrag'}{#if custom.has(item.id)}<span>Eigen</span>{/if}
+ {title(item)||tr.survey.newEntry}{#if custom.has(item.id)}<span>{tr.survey.own}</span>{/if}
  </button>
- {:else}<p>Keine passenden Einträge.</p>{/each}
+ {:else}<p>{tr.survey.noMatchingEntries}</p>{/each}
  </div>
  </aside>
  {#if selected}
@@ -160,10 +161,10 @@
  <div class="survey-list">
  <div class="edit">
  <div class="survey-line">
- <small>{originals.has(id)?custom.has(id)?'Angepasster Standard':'Netdeck-Standard':'Eigener Eintrag'}</small>
+ <small>{originals.has(id)?custom.has(id)?tr.survey.customisedStandard:tr.survey.netdeckStandard:tr.survey.ownEntry}</small>
  <div class="spacer"></div>
- <button class="btn out" onclick={()=>add(true)}>Duplizieren</button>
- {#if custom.has(id)}<button class="btn out" onclick={()=>resetting=true}>{originals.has(id)?'Zurücksetzen':'Entfernen'}</button>{/if}
+ <button class="btn out" onclick={()=>add(true)}>{tr.survey.duplicate}</button>
+ {#if custom.has(id)}<button class="btn out" onclick={()=>resetting=true}>{originals.has(id)?tr.common.reset:tr.common.remove}</button>{/if}
  </div>
  {#if section==='questions'}
  <QuestionForm bind:q={lib.questions[index]} {lib} locked={known.has(id)}/>
@@ -173,32 +174,32 @@
  <TemplateForm bind:t={lib.templates[index]} {lib}/>
  {:else if section==='knowledge'}
  {@const h=lib.knowledge[index]}
- <label>Titel<input class="input" bind:value={h.title}/></label>
- <label>Einordnung<select class="input" bind:value={h.classification}>{#each Object.entries(classifications) as [k,n] (k)}<option value={k}>{n}</option>{/each}</select></label>
- <label>Interner Hinweis<textarea class="input" rows="6" bind:value={h.text}></textarea></label>
+ <label>{tr.common.title}<input class="input" bind:value={h.title}/></label>
+ <label>{tr.survey.classification}<select class="input" bind:value={h.classification}>{#each Object.entries(classifications) as [k,n] (k)}<option value={k}>{n}</option>{/each}</select></label>
+ <label>{tr.survey.internalNote}<textarea class="input" rows="6" bind:value={h.text}></textarea></label>
  {:else}
  {@const t=lib.topics[index]}
- <label>Themenname<input class="input" bind:value={t.title}/></label>
- <label>Bereich<select class="input" disabled={known.has(id)} bind:value={t.domain}>
+ <label>{tr.survey.topicName}<input class="input" bind:value={t.title}/></label>
+ <label>{tr.survey.area}<select class="input" disabled={known.has(id)} bind:value={t.domain}>
  {#each lib.domains.filter(d=>d.id!=='vendor'||t.vendor) as d (d.id)}<option value={d.id}>{d.title}</option>{/each}
  </select></label>
- <h3>Fragen zum Thema</h3>
+ <h3>{tr.survey.questionsAboutThisTopic}</h3>
  {#each lib.questions.filter(q=>q.topic===id) as q (q.id)}
  <button class="survey-ref" onclick={()=>go('questions',q.id)}>{q.title}</button>
- {:else}<small>Wähle dieses Thema beim Erstellen einer Frage.</small>{/each}
+ {:else}<small>{tr.survey.chooseThisTopicWhenYou}</small>{/each}
  {/if}
  {#if related.length}
- <h3>Verknüpfte Regeln</h3>
+ <h3>{tr.survey.linkedRules}</h3>
  {#each related as r (r.id)}<button class="survey-ref" onclick={()=>go('rules',r.id)}>{r.name}</button>{/each}
  {/if}
  {#if section==='questions'||section==='topics'}
- <h3>Verwendet in</h3>
+ <h3>{tr.survey.usedIn}</h3>
  {#each lib.templates.filter(t=>t.topics.includes(id)||t.agenda.includes(id)||t.checklist?.includes(id)) as t (t.id)}
  <button class="survey-ref" onclick={()=>go('templates',t.id)}>{t.name}</button>
- {:else}<small>In keiner Vorlage ausdrücklich ausgewählt.</small>{/each}
+ {:else}<small>{tr.survey.notChosenExplicitlyInAny}</small>{/each}
  {/if}
  {#if section==='knowledge'}
- <h3>Verknüpfte Fragen</h3>
+ <h3>{tr.survey.linkedQuestions}</h3>
  {#each lib.questions.filter(q=>q.knowledge.includes(id)) as q (q.id)}
  <button class="survey-ref" onclick={()=>go('questions',q.id)}>{q.title}</button>
  {/each}
@@ -210,38 +211,38 @@
  {/if}
 </div>
 {#if preview}<Preview bind:open={preview} {lib} {section} {id} {draft}/>{/if}
-<Dialog bind:open={updates} title="Neuerungen im Standardkatalog" wide>
+<Dialog bind:open={updates} title={tr.survey.whatsNewInTheStandard} wide>
  <div class="survey survey-dialog">
- <p>Persönliche Anpassungen bleiben erhalten. Mit «Zurücksetzen» übernimmst du den aktuellen Standard. Angepasste, entfernte Einträge bleiben unter «Persönlich» verfügbar. Bestehende Aufnahmen behalten ihren Stand.</p>
+ <p>{tr.survey.personalChangesAreKeptReset}</p>
  {#each keys as k (k)}
  {@const changed=standard[k].filter(x=>changes[x.id])}
  {#if changed.length}
  <h3>{sections[k]} · {changed.length}</h3>
  {#each changed as item (item.id)}
  <button class="survey-topic" onclick={()=>{go(k,item.id);updates=false;}}>
- {title(item)}<span>{changes[item.id]==='new'?'Neu':'Geändert'}{custom.has(item.id)?' · Persönliche Fassung aktiv':''}</span>
+ {title(item)}<span>{changes[item.id]==='new'?tr.survey.new2:tr.common.changed}{custom.has(item.id)?tr.survey.personalVersionActive:''}</span>
  </button>
  {/each}
  {/if}
  {/each}
  {#each Object.keys(changes).filter(key=>changes[key]==='removed') as key (key)}
- <p>Aus dem Standard entfernt · {key}</p>
+ <p>{tr.survey.removedFromTheStandard(key)}</p>
  {/each}
  {#each lib.changelog as release (release.version)}<h3>{release.version} · {release.date}</h3><p>{release.summary}</p>{/each}
  </div>
  {#snippet actions()}
- {#if Object.keys(changes).length}<button class="btn out" onclick={()=>void markSeen()}>Als gelesen markieren</button>{/if}
- <button class="btn out" onclick={()=>updates=false}>Schliessen</button>{/snippet}
+ {#if Object.keys(changes).length}<button class="btn out" onclick={()=>void markSeen()}>{tr.survey.markAsRead}</button>{/if}
+ <button class="btn out" onclick={()=>updates=false}>{tr.common.close2}</button>{/snippet}
 </Dialog>
-<Dialog bind:open={resetting} title={originals.has(id)?'Aktuellen Standard übernehmen?':'Eintrag entfernen?'}>
+<Dialog bind:open={resetting} title={originals.has(id)?tr.survey.takeOverTheCurrentStandard:tr.survey.removeEntry}>
  {selected?title(selected):''}
- <p>Die Änderung gilt erst nach dem Speichern. Bestehende Aufnahmen bleiben unverändert.</p>
- {#snippet actions()}<button class="btn" onclick={()=>resetting=false}>Abbrechen</button><button class="btn pri" onclick={reset}>Bestätigen</button>{/snippet}
+ <p>{tr.survey.theChangeOnlyAppliesAfter}</p>
+ {#snippet actions()}<button class="btn" onclick={()=>resetting=false}>{tr.common.cancel}</button><button class="btn pri" onclick={reset}>{tr.survey.confirm}</button>{/snippet}
 </Dialog>
-<Dialog bind:open={importing} title="Geprüfte Bibliothek laden?">
+<Dialog bind:open={importing} title={tr.survey.loadTheCheckedLibrary}>
  {#if incoming}{#each keys as k (k)}<p>{sections[k]} · {incoming[k]?.length??0}</p>{/each}{/if}
- <p>Ersetzt den aktuellen Entwurf mit allen persönlichen Anpassungen. Erst «Speichern» ersetzt deine gespeicherte Bibliothek.</p>
- {#snippet actions()}<button class="btn" onclick={()=>importing=false}>Abbrechen</button><button class="btn pri" onclick={apply}>Entwurf laden</button>{/snippet}
+ <p>{tr.survey.replacesTheCurrentDraftWith}</p>
+ {#snippet actions()}<button class="btn" onclick={()=>importing=false}>{tr.common.cancel}</button><button class="btn pri" onclick={apply}>{tr.survey.loadDraft}</button>{/snippet}
 </Dialog>
 
 <style>

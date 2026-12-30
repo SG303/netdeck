@@ -1,11 +1,12 @@
+import { tr } from '#lib/i18n/index.svelte.ts';
 import type { Brand } from '#lib/brand.ts';
 export type { Brand } from '#lib/brand.ts';
 export const base = '/api/m/mac';
-export const states = { prep: 'Vorbereitung', active: 'In Migration', closed: 'Abgeschlossen' };
+export const states = { get prep() { return tr.common.preparation; }, get active() { return tr.mac.inMigration; }, get closed() { return tr.common.closed; } };
 export const formats: Record<string, string> = {
-	auto: 'Automatisch', list: 'MAC-Liste', ios: 'Cisco IOS / IOS-XE', nxos: 'Cisco NX-OS',
-	vrp: 'Huawei VRP', exos: 'Extreme EXOS', voss: 'Extreme VOSS', procurve: 'HP ProCurve / AOS-S',
-	cx: 'Aruba AOS-CX', comware: 'HPE Comware', columns: 'Eigene Spalten'
+	get auto() { return tr.common.automatic; }, list: 'MAC-Liste', get ios() { return tr.mac.ciscoIosIosXe; }, get nxos() { return tr.mac.ciscoNxOs; },
+	get vrp() { return tr.mac.huaweiVrp; }, get exos() { return tr.mac.extremeExos; }, get voss() { return tr.mac.extremeVoss; }, procurve: 'HP ProCurve / AOS-S',
+	get cx() { return tr.mac.arubaAosCx; }, comware: 'HPE Comware', get columns() { return tr.mac.customColumns; }
 };
 
 export type Capture = {
@@ -50,5 +51,5 @@ export function latest(device: Device) {
 	return device.captures.filter(c => !c.discarded).at(-1);
 }
 export function errorText(error: unknown) {
-	return error instanceof Error ? error.message : 'Aktion fehlgeschlagen.';
+	return error instanceof Error ? error.message : tr.mac.actionFailed;
 }

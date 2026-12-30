@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { serverText } from '#lib/i18n/server.ts';
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import { api, download } from '#lib/api.ts';
@@ -72,7 +74,7 @@
 			try {
 				if (quick || mode === 'new') {
 					const brand = await api.get<Brand>('/api/brand');
-					plan = { ...plan, brand, ...(quick ? { name: 'Schnellvergleich' } : {}) };
+					plan = { ...plan, brand, ...(quick ? { name: tr.mac.quickComparison } : {}) };
 					if (!quick) edit();
 				} else loaded(await api.get<Saved>(base + '/plans/' + mode));
 			} catch (e) { error = errorText(e); }
@@ -112,7 +114,7 @@
 				loaded(await api.post<Saved>(`${base}/plans/${mode}/reopen?revision=${revision}`));
 			} else {
 				loaded(await api.put<Saved>(endpoint + (action === 'close' ? '&close=true&confirm=true' : ''), value));
-				toast('Migration gespeichert');
+				toast(tr.mac.migrationSaved);
 			}
 			editing = false;
 			target = null;
@@ -131,13 +133,13 @@
 	async function compare() {
 		if (!before || !after) return;
 		const switches = [before,after].map((c,i) => ({
-			name: i ? 'Nachher' : 'Vorher', after: !!i, stage: '1', peer: '', captures: [timed(c)]
+			name: i ? tr.mac.after : tr.mac.before, after: !!i, stage: '1', peer: '', captures: [timed(c)]
 		}));
 		await save({ ...plan, active: ['1'], switches });
 	}
 
 	function clear() {
-		plan = { ...emptyPlan(), name: 'Schnellvergleich', brand: plan.brand };
+		plan = { ...emptyPlan(), name: tr.mac.quickComparison, brand: plan.brand };
 		report = null;
 		before = after = null;
 		draft = emptyPlan();
@@ -190,25 +192,25 @@
 		const shown = plan;
 		if (!(await ask(question))) return false;
 		if (plan === shown && !busy) return true;
-		error = 'Die Migration wurde inzwischen geändert. Bitte nochmals prüfen.';
+		error = tr.mac.theMigrationHasChangedIn;
 		return false;
 	}
 
 	async function remove(sw: Device) {
-		const text = `${sw.name} hat noch keine Erfassungen.`;
-		if (await confirmed({ title: 'Switch entfernen?', text, action: 'Entfernen', danger: true })) {
+		const text = tr.mac.hasNoCapturesYet(sw.name);
+		if (await confirmed({ title: tr.mac.removeSwitch, text, action: tr.common.remove, danger: true })) {
 			void save({ ...plan, switches: plan.switches.filter((s) => s !== sw) });
 		}
 	}
 
 	async function reopen() {
-		const text = 'Der eingefrorene Stand wird verworfen und neu ausgewertet.';
-		if (await confirmed({ title: 'Migration wieder öffnen?', text, action: 'Wieder öffnen' })) void save(plan, 'reopen');
+		const text = tr.mac.theFrozenStateIsDropped;
+		if (await confirmed({ title: tr.mac.reopenMigration, text, action: tr.common.reopen })) void save(plan, 'reopen');
 	}
 
 	async function close() {
-		const text = `${plural(report?.unresolved ?? 0, 'ungeklärter Eintrag', 'ungeklärte Einträge')}, ${plural(report?.warnings.length ?? 0, 'Hinweis', 'Hinweise')}. Der Stand wird eingefroren.`;
-		if (await confirmed({ title: 'Migration abschliessen?', text, action: 'Abschliessen' })) void save(plan, 'close');
+		const text = tr.mac.theStateWillBeFrozen(plural(report?.unresolved ?? 0, tr.mac.unresolvedEntry, tr.mac.unresolvedEntries), plural(report?.warnings.length ?? 0, tr.mac.note, tr.mac.notes));
+		if (await confirmed({ title: tr.mac.closeMigration, text, action: tr.common.close })) void save(plan, 'close');
 	}
 
 	function toggleStage(stage: string) {
@@ -252,124 +254,123 @@
 
 {#if error}<div class="failure" role="alert">{error}</div>{/if}
 {#if loading}
-	<div class="empty">Wird geladen …</div>
+	<div class="empty">{tr.mac.loading}</div>
 {:else if quick || revision || mode === 'new'}
 	<div class="work">
 		{#if quick}
 			<div class="toolbar spread">
-				<h1>Schnellvergleich</h1>
+				<h1>{tr.mac.quickComparison}</h1>
 				<div class="toolbar">
-					<button class="btn out" disabled={busy} onclick={clear}>Zurücksetzen</button>
+					<button class="btn out" disabled={busy} onclick={clear}>{tr.common.reset}</button>
 					{#if report && !inputs}
-						<button class="btn out" onclick={() => inputs = true}>Eingaben ändern</button>
-						<button class="btn pri" onclick={edit}>Als Migration speichern</button>
+						<button class="btn out" onclick={() => inputs = true}>{tr.mac.changeInputs}</button>
+						<button class="btn pri" onclick={edit}>{tr.mac.saveAsMigration}</button>
 					{/if}
 				</div>
 			</div>
-			<p class="s">Beide Seiten einfügen und prüfen. Ohne Speichern werden die Eingaben beim Verlassen verworfen.</p>
+			<p class="s">{tr.mac.pasteBothSidesAndCheck}</p>
 			<div hidden={!inputs}>
 				{#key reset}
 					<div class="pair">
-						<Import label="Vorher" bind:result={before} />
-						<Import label="Nachher" bind:result={after} />
+						<Import label={tr.mac.before} bind:result={before} />
+						<Import label={tr.mac.after} bind:result={after} />
 					</div>
 				{/key}
 				<details class="block">
-					<summary>VLAN- und Portzuordnungen</summary>
+					<summary>{tr.mac.vlanAndPortMappings}</summary>
 					<Mappings
 						bind:ports={() => plan.ports, (v) => (plan = { ...plan, ports: v })}
 						bind:vlans={() => plan.vlans, (v) => (plan = { ...plan, vlans: v })}
 					/>
 				</details>
 				<div class="toolbar">
-					<span class="s">Statische Einträge auf Client-Ports zählen mit, auch bei NAC.</span>
+					<span class="s">{tr.mac.staticEntriesOnClientPorts}</span>
 					<div class="spacer"></div>
-					<button class="btn pri" disabled={!before || !after || busy} onclick={compare}>Vergleichen</button>
+					<button class="btn pri" disabled={!before || !after || busy} onclick={compare}>{tr.mac.compare}</button>
 				</div>
 			</div>
 		{:else if mode === 'new'}
-			<button class="btn pri" onclick={edit}>Neue Migration</button>
+			<button class="btn pri" onclick={edit}>{tr.mac.newMigration}</button>
 		{:else}
 			<div class="toolbar spread">
 				<h1>{plan.name}</h1>
 				<div class="toolbar">
 					<span class="ss {closed ? 'done' : status === 'active' ? 'run' : 'prep'}"></span>{states[status]}
 					{#if closed}
-						<button class="btn out" disabled={busy} onclick={() => void reopen()}>Wieder öffnen</button>
+						<button class="btn out" disabled={busy} onclick={() => void reopen()}>{tr.common.reopen}</button>
 					{:else}
-						<button class="btn out" onclick={edit}>Projekt und Zuordnungen</button>
-						<button class="btn out" disabled={busy || !report?.rows.length} onclick={() => void close()}>Abschliessen</button>
+						<button class="btn out" onclick={edit}>{tr.mac.projectAndMappings}</button>
+						<button class="btn out" disabled={busy || !report?.rows.length} onclick={() => void close()}>{tr.common.close}</button>
 					{/if}
 				</div>
 			</div>
 			<p class="s">{[plan.customer,plan.day,plan.brand.technician].filter(Boolean).join(' · ')}</p>
-			{#if plan.notes}<p class="s">Intern · {plan.notes}</p>{/if}
+			{#if plan.notes}<p class="s">{tr.mac.internal(plan.notes)}</p>{/if}
 			<section class="block">
 				<div class="toolbar spread">
-					<h2>Switches · {plan.switches.length}</h2>
+					<h2>{tr.mac.switches(plan.switches.length)}</h2>
 					{#if !closed}
 						<div class="toolbar">
 							{#if stages.length > 1}
 								{#each stages as s (s)}
 									<button class="btn out" disabled={busy} onclick={() => toggleStage(s)}>
-										Etappe {s} {plan.active.includes(s) ? 'zurückstellen' : 'auswerten'}
+										{plan.active.includes(s) ? tr.mac.putBack(s) : tr.mac.evaluate(s)}
 									</button>
 								{/each}
 							{:else if stages.length && !plan.active.length && plan.switches.some(s => s.after && s.captures.length)}
-								<button class="btn out" disabled={busy} onclick={() => toggleStage(stages[0])}>Auswerten</button>
+								<button class="btn out" disabled={busy} onclick={() => toggleStage(stages[0])}>{tr.mac.evaluate2}</button>
 							{/if}
 						</div>
 					{/if}
 				</div>
 				{#if showStages}
-					<p class="s">Etappen teilen den Umbau in Schritte, zum Beispiel pro Stockwerk oder Nacht.
-						Eine Etappe zählt im Vergleich, sobald ihr erster Nachher-Switch erfasst ist. Spätere Etappen bleiben bis dahin ausstehend.</p>
+					<p class="s">{tr.mac.stagesSplitTheChangeoverInto}</p>
 				{/if}
 				{#if !closed}
 					<form class="toolbar" onsubmit={e => { e.preventDefault(); void addDevice(); }}>
-						<input class="input" aria-label="Switch-Name" placeholder="Switch oder Stack" maxlength="120" bind:value={switchName} />
-						<select class="input" aria-label="Seite" bind:value={replacement}>
-							<option value={false}>Vorher</option><option value={true}>Nachher</option>
+						<input class="input" aria-label={tr.mac.switchName} placeholder={tr.mac.switchOrStack} maxlength="120" bind:value={switchName} />
+						<select class="input" aria-label={tr.mac.side} bind:value={replacement}>
+							<option value={false}>{tr.mac.before}</option><option value={true}>{tr.mac.after}</option>
 						</select>
 						{#if showStages}
-							<label>Etappe <input class="input short" maxlength="120" bind:value={stage} /></label>
+							<label>{tr.mac.stage2} <input class="input short" maxlength="120" bind:value={stage} /></label>
 						{/if}
 						{#if !replacement}
-							<input class="input" aria-label="Zugeordneter Switch" placeholder="Neuer Switch (optional)" bind:value={peer} maxlength="120" />
+							<input class="input" aria-label={tr.mac.assignedSwitch} placeholder={tr.mac.newSwitchOptional} bind:value={peer} maxlength="120" />
 						{/if}
-						<button class="btn pri" disabled={busy || (showStages && !stage.trim()) || !switchName.trim()}>Switch hinzufügen</button>
+						<button class="btn pri" disabled={busy || (showStages && !stage.trim()) || !switchName.trim()}>{tr.mac.addSwitch}</button>
 						{#if stages.length < 2}
-							<label class="s"><input type="checkbox" bind:checked={staged} /> In Etappen umbauen</label>
+							<label class="s"><input type="checkbox" bind:checked={staged} /> {tr.mac.changeOverInStages}</label>
 						{/if}
 					</form>
 				{/if}
 				{#if plan.switches.length}
 					<div class="scroller">
 						<table class="fit">
-							<thead><tr><th>Switch</th><th>Seite</th>{#if showStages}<th>Etappe</th>{/if}<th>Erfassungen</th><th>Letzte Erfassung</th><th></th></tr></thead>
+							<thead><tr><th>{tr.common.switch}</th><th>{tr.mac.side}</th>{#if showStages}<th>{tr.mac.stage2}</th>{/if}<th>{tr.mac.captures}</th><th>{tr.mac.latestCapture}</th><th></th></tr></thead>
 							<tbody>
 								{#each plan.switches as sw,i (i)}
 									{@const counted = sw.captures.filter(c => !c.discarded)}
 									{@const last = counted.map(c => c.time).sort().at(-1)}
 									{@const next = successor(sw)}
 									<tr><td><b>{sw.name}</b> {sw.peer ? '→ ' + sw.peer : ''}</td>
-										<td>{sw.after ? 'Nachher' : 'Vorher'}</td>
-										{#if showStages}<td>{sw.stage} · {plan.active.includes(sw.stage) ? 'aktiv' : 'ausstehend'}</td>{/if}
+										<td>{sw.after ? tr.mac.after : tr.mac.before}</td>
+										{#if showStages}<td>{sw.stage} · {plan.active.includes(sw.stage) ? tr.mac.active : tr.common.pending}</td>{/if}
 										<td>{#if sw.captures.length}
 											<button class="link" onclick={() => { rawShown = null; viewing = i; viewOpen = true; }}>
-												{counted.length} anzeigen{sw.captures.length > counted.length ? ` · ${sw.captures.length - counted.length} verworfen` : ''}
+												{tr.mac.show(counted.length)}{sw.captures.length > counted.length ? tr.mac.discarded(sw.captures.length - counted.length) : ''}
 											</button>
 										{:else}0{/if}</td>
-										<td>{last ? dayTime(last) : 'Ausstehend'}</td>
+										<td>{last ? dayTime(last) : tr.common.pending2}</td>
 										<td class="tr actions">{#if !closed}
-											<button class="link" onclick={() => startCapture(i, sw)}>MAC-Adressen erfassen</button>
+											<button class="link" onclick={() => startCapture(i, sw)}>{tr.mac.captureMacAddresses}</button>
 											{#if !sw.after && !plan.switches.some(s => s.after && s.name === next)}
 												<button class="link" onclick={() => startCapture(null, {
 													name: next, after: true, stage: sw.stage, peer: '', captures: []
-												})}>Vergleich MAC-Adressen erfassen</button>
+												})}>{tr.mac.captureMacAddressesForComparison}</button>
 											{/if}
 											{#if !sw.captures.length}
-												<button class="link" disabled={busy} onclick={() => void remove(sw)}>Entfernen</button>
+												<button class="link" disabled={busy} onclick={() => void remove(sw)}>{tr.common.remove}</button>
 											{/if}
 										{/if}</td>
 									</tr>
@@ -378,32 +379,31 @@
 						</table>
 					</div>
 				{:else}
-					<p class="s">Lege zuerst die bisherigen Switches an und erfasse pro Switch die Ausgangslage.</p>
+					<p class="s">{tr.mac.firstAddTheExistingSwitches}</p>
 				{/if}
 			</section>
 		{/if}
 
 		{#if report && (!quick || !inputs)}
-			{#each report.warnings as warning,i (i)}<p class="notice">{warning}</p>{/each}
+			{#each report.warnings as warning,i (i)}<p class="notice">{serverText(warning)}</p>{/each}
 			{#if report.history.length}
 				<details class="block">
-					<summary>Erfassungsverlauf · {report.history.length} Erfassungen</summary>
+					<summary>{tr.mac.captureHistoryCaptures(report.history.length)}</summary>
 					{#each report.history as c,i (i)}
-						<p class:gone={c.discarded}>{c.time} · {c.name} ({c.after ? 'Nachher' : 'Vorher'}) · {formats[c.format]} · {c.count} Einträge ·
-							{c.skipped} ausgelassen {c.status === 'partial' ? '· Unvollständig' : ''} {c.excluded ? '· Ohne ' + c.excluded : ''}
-							{#if c.current}<span class="tag">Aktuell</span>{/if}
-							{#if c.discarded}<span class="tag">Verworfen</span>{/if}
+						<p class:gone={c.discarded}>{c.time} · {c.name} ({c.after ? tr.mac.after : tr.mac.before}{tr.mac.entriesOmitted(formats[c.format], c.count, c.skipped)} {c.status === 'partial' ? tr.mac.incomplete : ''} {c.excluded ? tr.mac.without + c.excluded : ''}
+							{#if c.current}<span class="tag">{tr.common.current}</span>{/if}
+							{#if c.discarded}<span class="tag">{tr.mac.discarded2}</span>{/if}
 						</p>
 					{/each}
 				</details>
 			{/if}
 			{#if report.rows.length}
 				<div class="toolbar block">
-					<b>{report.unresolved} ungeklärt</b>
+					<b>{tr.mac.unresolved(report.unresolved)}</b>
 					<div class="spacer"></div>
-					<label><input type="checkbox" bind:checked={appendix} /> PDF mit technischem Anhang</label>
-					<button class="btn out" disabled={busy} onclick={() => exportReport(true)}>PDF drucken</button>
-					<button class="btn pri" disabled={busy} onclick={() => exportReport(false)}>Excel exportieren</button>
+					<label><input type="checkbox" bind:checked={appendix} /> {tr.mac.pdfWithTechnicalAppendix}</label>
+					<button class="btn out" disabled={busy} onclick={() => exportReport(true)}>{tr.common.printPdf}</button>
+					<button class="btn pri" disabled={busy} onclick={() => exportReport(false)}>{tr.mac.exportExcel}</button>
 				</div>
 				<Results {report} {plan} {closed} {save} />
 			{/if}
@@ -411,56 +411,56 @@
 	</div>
 {/if}
 
-<Dialog bind:open={editing} wide title={revision ? 'Projekt und Zuordnungen' : 'Neue Migration'}>
+<Dialog bind:open={editing} wide title={revision ? tr.mac.projectAndMappings : tr.mac.newMigration}>
 	<div class="scroll-form">
 		<div class="fields">
-			<label>Projektname<input class="input" bind:value={draft.name} maxlength="120" /></label>
-			<label>Kunde<input class="input" bind:value={draft.customer} maxlength="500" /></label>
-			<label>Datum<input type="date" class="input" bind:value={draft.day} /></label>
-			<label>Interne Notizen<input class="input" bind:value={draft.notes} maxlength="500" /></label>
+			<label>{tr.common.projectName}<input class="input" bind:value={draft.name} maxlength="120" /></label>
+			<label>{tr.common.customer}<input class="input" bind:value={draft.customer} maxlength="500" /></label>
+			<label>{tr.common.date}<input type="date" class="input" bind:value={draft.day} /></label>
+			<label>{tr.common.internalNotes}<input class="input" bind:value={draft.notes} maxlength="500" /></label>
 		</div>
 		<div class="block">
-			<h2>Berichtsvorlage · optional</h2>
+			<h2>{tr.mac.reportBrandingOptional}</h2>
 			<ReportBrand bind:brand={draft.brand} />
 		</div>
 		<Mappings bind:vlans={draft.vlans} bind:ports={draft.ports} />
 		{#if error}<p class="down">{error}</p>{/if}
 	</div>
 	{#snippet actions()}
-		<button class="btn" onclick={() => editing = false}>Abbrechen</button>
+		<button class="btn" onclick={() => editing = false}>{tr.common.cancel}</button>
 		<button class="btn pri" disabled={busy || !draft.name.trim() || !draft.day} onclick={() => save({
 			...plan,
 			...$state.snapshot(draft),
 			switches: plan.switches,
 			active: plan.active,
 			reviews: plan.reviews
-		}, revision ? 'save' : 'create')}>Migration speichern</button>
+		}, revision ? 'save' : 'create')}>{tr.mac.saveMigration}</button>
 	{/snippet}
 </Dialog>
 {#if target && capturing}
 	{@const sw = target.device}
 	{@const replaced = target.replaces === null ? undefined : sw.captures[target.replaces]}
-	<Dialog bind:open={capturing} wide title="{replaced ? 'Erfassung korrigieren' : 'MAC-Adressen erfassen'} · {sw.name}">
+	<Dialog bind:open={capturing} wide title="{replaced ? tr.mac.correctCapture : tr.mac.captureMacAddresses} · {sw.name}">
 		<div class="scroll-form">
 			{#if replaced}
-				<p class="s">Die Korrektur wird als neue Erfassung gespeichert. Die bisherige bleibt verworfen im Verlauf.</p>
+				<p class="s">{tr.mac.theCorrectionIsSavedAs}</p>
 			{:else if target.index === null}
-				<p class="s">Legt {sw.name} als Nachher-Switch an.</p>
+				<p class="s">{tr.mac.createsAsAnAfterSwitch(sw.name)}</p>
 			{/if}
-			<Import label={sw.after ? 'Nachher' : 'Vorher'} previous={replaced ?? latest(sw)} initial={replaced} {peers} bind:result={capture} />
+			<Import label={sw.after ? tr.mac.after : tr.mac.before} previous={replaced ?? latest(sw)} initial={replaced} {peers} bind:result={capture} />
 			{#if error}<p class="down">{error}</p>{/if}
 		</div>
 		{#snippet actions()}
-			<button class="btn" onclick={() => capturing = false}>Abbrechen</button>
-			<button class="btn pri" disabled={!capture || busy} onclick={record}>Daten speichern</button>
+			<button class="btn" onclick={() => capturing = false}>{tr.common.cancel}</button>
+			<button class="btn pri" disabled={!capture || busy} onclick={record}>{tr.mac.saveData}</button>
 		{/snippet}
 	</Dialog>
 {/if}
 {#if viewed && viewing !== null}
 	{@const index = viewing}
-	<Dialog bind:open={viewOpen} wide title="Erfassungen · {viewed.name} ({viewed.after ? 'Nachher' : 'Vorher'})">
+	<Dialog bind:open={viewOpen} wide title={tr.mac.captures2(viewed.name, viewed.after ? tr.mac.after : tr.mac.before)}>
 		<div class="scroll-form">
-			<p class="s">Verworfene Erfassungen zählen nicht mehr, bleiben aber im Verlauf. Zum Korrigieren eine Erfassung als Vorlage für eine neue verwenden.</p>
+			<p class="s">{tr.mac.discardedCapturesNoLongerCount}</p>
 			<ol class="captures">
 				{#each viewed.captures.map((c, j) => ({ c, j })).reverse() as { c, j } (j)}
 					{@const info = report?.history.find(h => h.switch === index && h.capture === j)}
@@ -468,21 +468,21 @@
 						<div class="toolbar spread">
 							<div>
 								<b>{dayTime(c.time)}</b>
-								{#if c.discarded}<span class="tag">Verworfen</span>{:else if c === latest(viewed)}<span class="tag">Aktuell</span>{/if}
-								<span class="muted">{formats[info?.format ?? c.format]}{info ? ` · ${info.count} Einträge · ${info.skipped} ausgelassen` : ''}{c.excluded.length ? ' · Ohne ' + c.excluded.join(', ') : ''}</span>
+								{#if c.discarded}<span class="tag">{tr.mac.discarded2}</span>{:else if c === latest(viewed)}<span class="tag">{tr.common.current}</span>{/if}
+								<span class="muted">{formats[info?.format ?? c.format]}{info ? tr.mac.entriesOmitted2(info.count, info.skipped) : ''}{c.excluded.length ? tr.mac.without + c.excluded.join(', ') : ''}</span>
 							</div>
 							<div class="toolbar">
-								<button class="link" onclick={() => rawShown = rawShown === j ? null : j}>{rawShown === j ? 'Rohdaten ausblenden' : 'Rohdaten anzeigen'}</button>
+								<button class="link" onclick={() => rawShown = rawShown === j ? null : j}>{rawShown === j ? tr.mac.hideRawData : tr.mac.showRawData}</button>
 								{#if !closed}
 									{#if !c.discarded}
-										<button class="link" onclick={() => { viewOpen = false; startCapture(index, viewed, j); }}>Korrigieren</button>
+										<button class="link" onclick={() => { viewOpen = false; startCapture(index, viewed, j); }}>{tr.mac.correct}</button>
 									{/if}
-									<button class="link" disabled={busy} onclick={() => discard(index, j, !c.discarded)}>{c.discarded ? 'Wiederherstellen' : 'Verwerfen'}</button>
+									<button class="link" disabled={busy} onclick={() => discard(index, j, !c.discarded)}>{c.discarded ? tr.common.restore : tr.common.discard}</button>
 								{/if}
 							</div>
 						</div>
 						{#if rawShown === j}
-							<pre class="raw">{c.raw.length > 200_000 ? c.raw.slice(0, 200_000) + '\n… gekürzt' : c.raw}</pre>
+							<pre class="raw">{c.raw.length > 200_000 ? c.raw.slice(0, 200_000) + tr.mac.shortened : c.raw}</pre>
 							{#if c.arp}<p class="s">ARP</p><pre class="raw">{c.arp}</pre>{/if}
 							{#if c.lldp}<p class="s">LLDP</p><pre class="raw">{c.lldp}</pre>{/if}
 						{/if}
@@ -492,7 +492,7 @@
 			{#if error}<p class="down">{error}</p>{/if}
 		</div>
 		{#snippet actions()}
-			<button class="btn" onclick={() => viewOpen = false}>Schliessen</button>
+			<button class="btn" onclick={() => viewOpen = false}>{tr.common.close2}</button>
 		{/snippet}
 	</Dialog>
 {/if}

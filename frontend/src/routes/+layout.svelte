@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localModule, tr } from '#lib/i18n/index.svelte.ts';
 	import '@fontsource-variable/jetbrains-mono';
 	import '../tokens.css';
 	import '../app.css';
@@ -28,6 +29,7 @@
 		SIDEBAR_ICONS,
 		SIDEBAR_MAX,
 		SIDEBAR_MIN,
+		applyLanguage,
 		applyTheme,
 		saveUi,
 		ui
@@ -35,7 +37,8 @@
 
 	let { children }: LayoutProps = $props();
 
-	let modules = $state<ModuleInfo[]>([]);
+	let served = $state.raw<ModuleInfo[]>([]);
+	const modules = $derived(served.map(localModule));
 	let version = $state('');
 	let offline = $state(false);
 	let retryIn = $state(3);
@@ -48,7 +51,7 @@
 
 	async function loadShell() {
 		try {
-			modules = await api.get<ModuleInfo[]>('/api/modules');
+			served = await api.get<ModuleInfo[]>('/api/modules');
 			version = (await api.get<{ version: string }>('/api/health')).version;
 		} catch {
 			// handled by the offline check
@@ -92,7 +95,7 @@
 	});
 
 	$effect(() => {
-		document.title = missing > 0 ? `(${missing}) ${title.page}` : title.page;
+		document.title = missing > 0 ? `(${missing}) ${title()}` : title();
 		const nav = navigator as Navigator & {
 			setAppBadge?: (n: number) => Promise<void>;
 			clearAppBadge?: () => Promise<void>;
@@ -101,8 +104,12 @@
 		else void nav.clearAppBadge?.().catch(() => {});
 	});
 
+	$effect(applyLanguage);
+
 	onMount(() => {
 		applyTheme();
+		// A new installation keeps the language it started with, also for the offline page.
+		saveUi();
 		drawPreviewsWith(drawPreview);
 		connect();
 		void loadShell();
@@ -196,7 +203,7 @@
 
 <svelte:window onkeydown={onKey} onkeydowncapture={onDeskKey} />
 
-<a class="skip" href="#main">Zum Inhalt</a>
+<a class="skip" href="#main">{tr.app.skipToContent}</a>
 <div
 	class="canvas"
 	class:icons
@@ -204,10 +211,10 @@
 	class:dragging
 	style:grid-template-columns="{sidebarWidth}px 1fr"
 >
-	<aside class="side" aria-label="Navigation">
+	<aside class="side" aria-label={tr.app.navigation}>
 		<div class="ws"><Mark /><span class="lbl">netdeck</span></div>
-		<a class="it" class:on={isActive('/')} href="/" title="Start  Alt+1">
-			<Icon name="home" /><span class="lbl">Start</span>
+		<a class="it" class:on={isActive('/')} href="/" title={tr.app.homeAlt1}>
+			<Icon name="home" /><span class="lbl">{tr.app.home}</span>
 		</a>
 		{#each modules as module, index (module.id)}
 			{@const shortcut = `Alt+${index + 2}`}
@@ -227,14 +234,14 @@
 						<Icon name={module.icon} /><span class="lbl">{module.name}</span>
 						{#if missing > 0}
 							<span class="cnt"><span class="p down"></span>{missing}</span>
-							<span class="bdg" aria-label="{missing} fehlen">{missing}</span>
+							<span class="bdg" aria-label={tr.common.missing(missing)}>{missing}</span>
 						{/if}
 					</a>
 					{#each sessions as s (s.id)}
 						<a class="it sub" class:on={path === `/m/ping/${s.id}`} href="/m/ping/{s.id}">
 							<span class="sublbl">{s.name}</span>
 							{#if s.status === 'prep'}
-								<span class="cnt" title="Vorbereitung"><span class="ss prep sm"></span></span>
+								<span class="cnt" title={tr.common.preparation}><span class="ss prep sm"></span></span>
 							{:else}
 								<span class="cnt" class:ok={s.counts.missing === 0}>{s.counts.missing}</span>
 							{/if}
@@ -247,15 +254,15 @@
 								<a class="fi" class:on={path === `/m/ping/${s.id}`} href="/m/ping/{s.id}">
 									{s.name}
 									{#if s.status === 'prep'}
-										<b class="ok">Vorbereitung</b>
+										<b class="ok">{tr.common.preparation}</b>
 									{:else if s.counts.missing > 0}
-										<b>{s.counts.missing} fehlen</b>
+										<b>{tr.common.missing(s.counts.missing)}</b>
 									{:else}
-										<b class="ok">alle da</b>
+										<b class="ok">{tr.app.allThere}</b>
 									{/if}
 								</a>
 							{:else}
-								<span class="fi">Keine offenen Sitzungen</span>
+								<span class="fi">{tr.app.noOpenSessions}</span>
 							{/each}
 						</div>
 					{/if}
@@ -267,15 +274,15 @@
 			{/if}
 		{/each}
 		<div class="foot">
-			<a class="it" class:on={isActive('/settings')} href="/settings" title="Einstellungen">
-				<Icon name="settings" /><span class="lbl">Einstellungen</span>
+			<a class="it" class:on={isActive('/settings')} href="/settings" title={tr.common.settings}>
+				<Icon name="settings" /><span class="lbl">{tr.common.settings}</span>
 			</a>
-			{#if version}<div class="ver">Version {version}</div>{/if}
+			{#if version}<div class="ver">{tr.common.version(version)}</div>{/if}
 		</div>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="grip"
-			title="Breite ziehen, Doppelklick setzt zurück"
+			title={tr.common.dragToResizeDoubleClick}
 			onpointerdown={startResize}
 			ondblclick={resetWidth}
 		></div>
