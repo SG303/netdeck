@@ -87,3 +87,33 @@ def test_csp_hashes_cover_inline_scripts_in_any_case(tmp_path):
         return "'sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode() + "'"
 
     assert script_hashes(index) == [digest("a()"), digest("b()")]
+
+
+def test_every_answer_has_the_security_headers(cfg, fake_network):
+    from fastapi.testclient import TestClient
+
+    from netdeck.app import create_app
+
+    app = create_app(cfg)
+
+    @app.get("/api/broken")
+    async def broken():
+        raise RuntimeError("test")
+
+    app.router.routes.insert(0, app.router.routes.pop())
+    host = "http://localhost:47800"
+    with TestClient(app, base_url=host, raise_server_exceptions=False) as c:
+        answers = {
+            200: c.get("/"),
+            307: c.get("/", headers={"Host": "127.0.0.1:47800"}, follow_redirects=False),
+            403: c.post("/api/backups", json={}),
+            404: c.get("/api/nope"),
+            421: c.get("/", headers={"Host": "evil.example.com"}),
+            500: c.get("/api/broken"),
+        }
+    for status, r in answers.items():
+        assert r.status_code == status
+        assert "default-src 'self'" in r.headers["content-security-policy"], status
+        assert r.headers["x-content-type-options"] == "nosniff", status
+        assert r.headers["referrer-policy"] == "no-referrer", status
+    assert answers[403].headers["cache-control"] == "no-store"

@@ -14,6 +14,7 @@
 - [What it does](#what-it-does)
 - [Install and update](#install-and-update)
 - [Data, backups and logs](#data-backups-and-logs)
+- [No login: who can reach your data](#no-login-who-can-reach-your-data)
 - [Ping monitor](#ping-monitor)
 - [MAC comparison](#mac-comparison)
 - [Site assessments](#site-assessments)
@@ -141,14 +142,42 @@ Autostart can also be switched on and off in **Einstellungen**.
 | Stop token of the running server | `%LOCALAPPDATA%\netdeck\server.json` |
 | Hash of the key for AI agents (not in backups) | `%LOCALAPPDATA%\netdeck\agent-key` |
 
-- netdeck backs up daily while it runs and before every database migration, and
-  keeps the last 14. If the backup before a migration fails, netdeck does not start.
+- netdeck backs up daily while it runs and before every database migration. It keeps
+  the last 14 daily backups and the last 14 others (made by hand, before a migration or
+  before a restore). If the backup before a migration fails, netdeck does not start.
+- Every copy is checked right after it was made; a damaged one does not count.
+  **Einstellungen** shows the last failure and when the second location got its last
+  copy. The start page points to it as long as something is wrong.
 - A second backup folder (for example an external drive) can be set in
   **Einstellungen**. Folders synchronised by OneDrive are rejected, so customer
   data does not leave the laptop.
 - Restore from **Einstellungen** or with `netdeck restore <file>`.
+- An older netdeck refuses data that a newer version has changed. The log names the
+  version it needs. Backups of a newer version are refused as well. This works from
+  0.18.0 on; 0.17.1 and earlier do not check it, and their next backup keeps only the
+  newest 14 copies of all kinds.
 - The bandwidth calculator keeps its inputs in the browser's local storage; they
   are not part of netdeck backups.
+
+## No login: who can reach your data
+
+netdeck has no login. It answers only on the loopback addresses of the machine it runs
+on, and only under `http://localhost:47800`.
+
+| Who | Can reach the data |
+| --- | --- |
+| Other devices in the LAN or in a VPN such as Tailscale | No |
+| Web pages in your browser | No: host name, origin and content type of every request are checked |
+| Programs on this machine, including AI agents that run commands | **Yes, everything** |
+| Other accounts on this machine while netdeck runs | **Yes** |
+| Someone at the unlocked machine | **Yes** |
+
+- Lock the screen and encrypt the disk. On Linux the data directory is readable only by
+  you; on Windows the user profile protects it.
+- Never put netdeck behind a reverse proxy, `tailscale serve`, Funnel or a port
+  forwarding that others can use. For your own access from elsewhere use an SSH tunnel to
+  `localhost:47800`.
+- [Development mode](#development) is open to the whole network.
 
 ## Ping monitor
 
@@ -590,7 +619,10 @@ Ping-Monitor, MAC-Abgleich and Skizzen. Site assessments are read only. The band
 calculator keeps its inputs in the browser, so agents do not see them.
 
 1. Turn on **Einstellungen → KI-Agenten** and copy the address and the key. The key is
-   shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it.
+   shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it. A new key
+   only reads. Switch on **Darf schreiben** to let agents create and change records, then
+   start a new thread in the agent so that it sees the additional tools. A key made with
+   0.17.1 or earlier keeps its right to write.
 2. Add an MCP server of type HTTP in the agent. In T3 Code, open **Settings → Tools**,
    use the name `netdeck` and the URL `http://localhost:47800/mcp`, and add the header
    `Authorization` with the copied value (`Bearer …`), marked as **Secret**.
@@ -622,13 +654,15 @@ Development happens on Linux; netdeck runs on Windows and Linux. Needs uv, Node.
 ```sh
 uv sync                              # Python environment
 cd frontend && npm ci && npm run build && cd ..   # UI into src/netdeck/static
-uv run netdeck serve --dev --port 47810 --dev-host 192.0.2.5
+uv run netdeck serve --dev --port 47810 --dev-host 192.0.2.5 --data-dir /tmp/netdeck-test
 ```
 
 **Development mode** (`--dev`) is off by default. It listens on all interfaces
 (`0.0.0.0`) instead of loopback, allows `--port`, and accepts the extra host names
 or IPs given with `--dev-host` (repeatable), so the app can be tested from another
-device. Never use it on an untrusted network. On Linux, port 47800 lies in the
+device. It needs `--data-dir` with a directory other than the normal one, because anyone
+in the network can read and change what is in there: the host name check stops browsers,
+not programs. Never use it with customer data or on an untrusted network. On Linux, port 47800 lies in the
 ephemeral port range and can be briefly taken by outgoing connections; use
 `--port` there.
 

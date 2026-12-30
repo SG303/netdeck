@@ -1,5 +1,6 @@
 """Agent access: the key, the browser checks and the tools of every module."""
 
+import hashlib
 import json
 import re
 from datetime import date
@@ -16,9 +17,11 @@ NEW = "10 0011.2233.4401 dynamic Gi1"
 class Agent:
     """A minimal MCP client. Like real agents, it sends no Origin header."""
 
-    def __init__(self, client):
+    def __init__(self, client, write=True):
         self.http = client
         self.key = client.put("/api/system/agent", json={"enabled": True}).json()["key"]
+        if write:
+            assert client.put("/api/system/agent/write", json={"write": True}).is_success
 
     def post(self, method, params=None, **headers):
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
@@ -53,6 +56,7 @@ def agent(client):
 def test_off_by_default_and_key_is_replaced(client, cfg):
     assert client.get("/api/system").json()["agent"] == {
         "enabled": False,
+        "write": False,
         "url": "http://localhost:47800/mcp",
     }
     assert client.post("/mcp", json={}).status_code == 404
@@ -71,6 +75,56 @@ def test_off_by_default_and_key_is_replaced(client, cfg):
     assert new.post("tools/list").status_code == 200
     client.put("/api/system/agent", json={"enabled": False})
     assert new.post("tools/list").status_code == 404
+
+
+def names(agent):
+    return {t["name"] for t in agent.post("tools/list").json()["result"]["tools"]}
+
+
+def test_a_new_key_only_reads_until_writing_is_allowed(client):
+    agent = Agent(client, write=False)
+    assert client.get("/api/system").json()["agent"]["write"] is False
+    assert {"desk_search", "mac_compare", "ping_check_targets"} <= names(agent)
+    assert not {"desk_create", "ping_close_session", "sketch_change"} & names(agent)
+    assert agent("desk_search")["total"] == 0
+    refused = agent.post("tools/call", {"name": "desk_create", "arguments": {"title": "x"}}).json()
+    assert "error" in refused or refused["result"]["isError"]
+    assert agent("desk_search")["total"] == 0
+
+    on = client.put("/api/system/agent/write", json={"write": True}).json()
+    assert on == {"enabled": True, "write": True, "key": None}
+    agent("desk_create", title="Erlaubt")
+    client.put("/api/system/agent/write", json={"write": False})
+    assert "desk_create" not in names(agent)
+    # A replaced key starts without the right again.
+    client.put("/api/system/agent/write", json={"write": True})
+    assert "desk_create" not in names(Agent(client, write=False))
+
+
+def test_the_key_of_an_older_version_keeps_writing(client, cfg):
+    """netdeck 0.17.1 stored nothing but the hash."""
+    key = "key-of-0-17-1"
+    (cfg.data_dir / "agent-key").write_text(
+        hashlib.sha256(key.encode()).hexdigest(), encoding="ascii"
+    )
+    agent = Agent.__new__(Agent)
+    agent.http, agent.key = client, key
+    assert client.get("/api/system").json()["agent"]["write"] is True
+    agent("desk_create", title="Wie bisher")
+
+
+def test_a_key_that_may_write_still_fits_an_older_version(client, cfg):
+    agent = Agent(client)
+    stored = (cfg.data_dir / "agent-key").read_text("ascii").strip()
+    assert stored == hashlib.sha256(agent.key.encode()).hexdigest()
+    client.put("/api/system/agent/write", json={"write": False})
+    # An older version does not know the limit, so it must not accept the key.
+    assert (cfg.data_dir / "agent-key").read_text("ascii").strip() != stored
+
+
+def test_the_right_to_write_needs_a_key(client):
+    assert client.put("/api/system/agent/write", json={"write": True}).status_code == 409
+    assert not client.get("/api/system").json()["agent"]["enabled"]
 
 
 def test_browsers_and_foreign_hosts_stay_out(agent):

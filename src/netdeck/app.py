@@ -7,6 +7,7 @@ import contextlib
 import logging
 import os
 import secrets
+import sqlite3
 import sys
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -21,7 +22,7 @@ from netdeck import __version__, agent, backup, lifecycle
 from netdeck.brand import brand, save_brand
 from netdeck.config import Config, bundled_static_dir
 from netdeck.core import Core
-from netdeck.db import CORE_MIGRATIONS, Database, MigrationSet
+from netdeck.db import CORE_MIGRATIONS, Database, MigrationSet, newer_modules
 from netdeck.events import EventBroker
 from netdeck.registry import Module, Service, modules
 from netdeck.security import SecurityMiddleware, content_security_policy, script_hashes
@@ -47,6 +48,14 @@ def prepare_database(cfg: Config, mods: list[Module]) -> Database:
     db = Database(cfg.db_path)
     backup.recover_restore(db, cfg)
     sets = migration_sets(mods)
+    if newer_modules(db.schema_versions(), sets):
+        needed = Settings(db).get(backup.VERSION_KEY) or "a newer version"
+        db.close()
+        raise StartupError(
+            f"The data was last used by netdeck {needed}, which changed the database. This is "
+            f"netdeck {__version__}: install {needed} again, or go back to a backup from before "
+            "the update with `netdeck restore <file>`. Nothing was changed."
+        )
     pending = db.pending_migrations(sets)
     if pending and existed:
         names = ", ".join(f"{m} {s.version}" for m, s in pending)
@@ -61,6 +70,12 @@ def prepare_database(cfg: Config, mods: list[Module]) -> Database:
                 f"Backup before the database migration failed, not starting: {exc}"
             ) from exc
     db.migrate(sets)
+    settings = Settings(db)
+    if settings.get(backup.VERSION_KEY) != __version__:
+        try:
+            settings.set(backup.VERSION_KEY, __version__)
+        except sqlite3.Error as exc:  # only a note for an older version, no reason to stop
+            log.warning("Could not note the version: %s", exc)
     return db
 
 
@@ -81,6 +96,10 @@ class AutostartBody(BaseModel):
 
 class AgentBody(BaseModel):
     enabled: bool
+
+
+class AgentWriteBody(BaseModel):
+    write: bool
 
 
 class RestoreBody(BaseModel):
@@ -156,8 +175,14 @@ def create_app(cfg: Config) -> FastAPI:
     # Core API -----------------------------------------------------------------
 
     @app.get("/api/health")
-    async def health() -> dict:
-        return {"app": "netdeck", "status": "ok", "version": __version__}
+    def health(request: Request) -> JSONResponse:
+        """503 when the database does not respond. A restore is work, not a failure."""
+        db = core_of(request).db
+        ok = db.restoring or db.responds()
+        return JSONResponse(
+            {"app": "netdeck", "status": "ok" if ok else "error", "version": __version__},
+            200 if ok else 503,
+        )
 
     @app.get("/api/modules")
     async def list_modules() -> list[dict]:
@@ -186,11 +211,16 @@ def create_app(cfg: Config) -> FastAPI:
                 "supported": lifecycle.DESKTOP_SUPPORTED,
                 "enabled": lifecycle.autostart_enabled(),
             },
-            "agent": {"enabled": agent.enabled(cfg), "url": cfg.origin + agent.PATH},
+            "agent": {
+                "enabled": agent.enabled(cfg),
+                "write": agent.may_write(cfg),
+                "url": cfg.origin + agent.PATH,
+            },
             "backup": {
                 "last": backup.as_dict(last) if last else None,
                 "keep": backup.KEEP,
-                "second_location": core.settings.get("backup.second_location") or "",
+                "second_location": _second_location(core.db),
+                **backup.status(cfg, _second_location(core.db)),
             },
         }
 
@@ -208,9 +238,16 @@ def create_app(cfg: Config) -> FastAPI:
     async def agent_access(body: AgentBody) -> dict:
         """Turn agent access on (always with a new key, returned once) or off."""
         if body.enabled:
-            return {"enabled": True, "key": agent.enable(cfg)}
+            return {"enabled": True, "write": False, "key": agent.enable(cfg)}
         agent.disable(cfg)
-        return {"enabled": False, "key": None}
+        return {"enabled": False, "write": False, "key": None}
+
+    @app.put("/api/system/agent/write")
+    async def agent_writing(body: AgentWriteBody) -> dict:
+        """Allow or forbid the current key to change records."""
+        if not agent.allow_writing(cfg, body.write):
+            raise HTTPException(409, "Zuerst den Zugriff einschalten.")
+        return {"enabled": True, "write": body.write, "key": None}
 
     @app.post("/api/system/open-data-dir")
     async def open_data_dir(body: EmptyBody) -> dict:
@@ -252,6 +289,7 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/backups", status_code=201)
     async def create_backup(body: EmptyBody, request: Request) -> dict:
         core = core_of(request)
+        second = _second_location(core.db)
         try:
             info = await asyncio.to_thread(
                 backup.create_backup,
@@ -259,12 +297,14 @@ def create_app(cfg: Config) -> FastAPI:
                 cfg,
                 "manual",
                 "",
-                core.settings.get("backup.second_location") or "",
+                second,
             )
         except backup.BackupError as exc:
+            broker.publish("core.backups")
             raise HTTPException(422, str(exc)) from exc
         broker.publish("core.backups")
-        return backup.as_dict(info)
+        state = backup.status(cfg, second)["second"]
+        return {**backup.as_dict(info), "second_failed": bool(state and state["message"])}
 
     @app.post("/api/backups/restore")
     async def restore(body: RestoreBody, request: Request) -> dict:
@@ -277,8 +317,10 @@ def create_app(cfg: Config) -> FastAPI:
         core.db.restoring = True
         try:
             await stop_services(request.app.state.services)
-            await asyncio.to_thread(backup.restore_backup, core.db, cfg, path)
-            core.db.migrate(migration_sets(mods))
+            sets = migration_sets(mods)
+            await asyncio.to_thread(backup.restore_backup, core.db, cfg, path, sets)
+            core.db.migrate(sets)
+            core.settings.set(backup.VERSION_KEY, __version__)
         except backup.BackupError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
@@ -360,4 +402,5 @@ async def _daily_backups(core: Core) -> None:
             raise
         except Exception:
             log.exception("Daily backup failed")
+            core.broker.publish("core.backups")
         await asyncio.sleep(DAILY_CHECK_S)

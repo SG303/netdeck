@@ -11,8 +11,12 @@ import pytest
 from PIL import Image
 
 from netdeck import backup
+from netdeck.app import migration_sets
 from netdeck.modules.survey import photos
+from netdeck.registry import modules
 from test_assessment import RACK, A, B, create, save
+
+SETS = migration_sets(modules())
 
 
 def picture():
@@ -123,7 +127,7 @@ def test_failed_file_swap_rolls_back_both_stores(client, cfg, monkeypatch):
 
     monkeypatch.setattr(Path, "rename", fail)
     with pytest.raises(backup.BackupError):
-        backup.restore_backup(client.app.state.core.db, cfg, cfg.backup_dir / name)
+        backup.restore_backup(client.app.state.core.db, cfg, cfg.backup_dir / name, SETS)
     assert client.get(url).json()["revision"] == 2
     assert client.get(url + "/photos/" + A).is_success
     assert not (cfg.data_dir / ".restore-pending").exists()
@@ -173,7 +177,7 @@ def test_interrupted_restore_recovers_before_startup(client, cfg, monkeypatch):
         patch.setattr(backup, "_copy_database", interrupt)
         patch.setattr(backup, "recover_restore", lambda *args: None)
         with pytest.raises(backup.BackupError):
-            backup.restore_backup(db, cfg, cfg.backup_dir / archive)
+            backup.restore_backup(db, cfg, cfg.backup_dir / archive, SETS)
     assert (cfg.data_dir / ".restore-pending").is_dir()
     backup.recover_restore(db, cfg)
     assert client.get(url).json()["revision"] == 2
@@ -204,7 +208,7 @@ def test_missing_version_photo_rejected_in_both_directions(client, cfg):
             "manifest.json", json.dumps(dict(json.loads(src.read("manifest.json")), files=[]))
         )
     with pytest.raises(backup.BackupError):
-        backup.restore_backup(client.app.state.core.db, cfg, partial)
+        backup.restore_backup(client.app.state.core.db, cfg, partial, SETS)
     archived = client.get(url + "/photos/" + A + "?version=1&generation=0")
     assert archived.is_success
     assert archived.headers["cache-control"] == "private, max-age=31536000, immutable"

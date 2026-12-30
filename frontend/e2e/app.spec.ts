@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createServer, type Server as TcpServer } from 'node:net';
-import { resolve } from 'node:path';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { BASE, Server } from './server';
 
 test.describe.configure({ mode: 'serial' });
@@ -166,8 +167,16 @@ test('agent access shows its key once and can be turned off', async ({ page }) =
 	await access.click();
 	const key = await page.getByText(/^Bearer /).innerText();
 	expect((await tools(key)).status).toBe(200);
+	const names = async (authorization: string) => JSON.stringify(await (await tools(authorization)).json());
+	const write = page.getByRole('switch', { name: 'Darf schreiben' });
+	await expect(write).not.toBeChecked();
+	expect(await names(key)).not.toContain('desk_create');
+	await write.click();
+	await expect(page.getByText('Agenten dürfen schreiben')).toBeVisible();
+	expect(await names(key)).toContain('desk_create');
 
 	await page.reload();
+	await expect(write).toBeChecked();
 	await expect(access).toBeChecked();
 	await expect(page.getByText(/^Bearer /)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Neuer Schlüssel…' }).click();
@@ -175,9 +184,37 @@ test('agent access shows its key once and can be turned off', async ({ page }) =
 	const next = await page.getByText(/^Bearer /).innerText();
 	expect((await tools(key)).status).toBe(401);
 	expect((await tools(next)).status).toBe(200);
+	await expect(write).not.toBeChecked();
 
 	await access.click();
 	await expect(page.getByText('Adresse', { exact: true })).toHaveCount(0);
 	expect((await tools(next)).status).toBe(404);
 	expect(violations).toEqual([]);
+});
+
+test('a failed backup shows on the start page and in the settings until one works', async ({ page }) => {
+	const usb = join(server.dataDir, 'usb');
+	await page.goto('/settings');
+	await page.getByRole('textbox', { name: 'Zweiter Sicherungsort' }).fill(usb);
+	await page.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(page.getByText('Noch keine Kopie an diesem Ort.')).toBeVisible();
+	await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+	await expect(page.getByText('Zuletzt kopiert heute')).toBeVisible();
+	await expect(page.getByText('Erfolgreich und geprüft')).toBeVisible();
+
+	rmSync(usb, { recursive: true });
+	writeFileSync(usb, 'unplugged');
+	await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+	await expect(page.getByText('Sicherung erstellt, zweiter Ort fehlgeschlagen')).toBeVisible();
+	await expect(page.getByText('Kopie fehlgeschlagen heute')).toBeVisible();
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Einstellungen öffnen' }).click();
+	await expect(page.getByRole('heading', { name: 'Sicherungen' })).toBeInViewport();
+
+	rmSync(usb);
+	await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+	await expect(page.getByText('Kopie fehlgeschlagen heute')).toHaveCount(0);
+	await page.goto('/');
+	await expect(page.getByText('Letzte Sicherung')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Einstellungen öffnen' })).toHaveCount(0);
 });

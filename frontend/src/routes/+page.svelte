@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { clock, dayTime, plural } from '#lib/format.ts';
+	import { subscribe } from '#lib/events.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { openSessions } from '#lib/ping.svelte.ts';
@@ -17,12 +18,23 @@
 	let system = $state<SystemInfo | null>(null);
 	const sessions = $derived(openSessions());
 
-	onMount(async () => {
+	const unsaved = $derived(
+		system?.backup.failed
+			? 'Die letzte Sicherung ist fehlgeschlagen.'
+			: system?.backup.second?.message
+				? 'Die Kopie an den zweiten Sicherungsort ist fehlgeschlagen.'
+				: ''
+	);
+
+	async function loadSystem() {
+		system = await api.get<SystemInfo>('/api/system');
+	}
+
+	onMount(() => {
 		setTitle('netdeck');
-		[modules, system] = await Promise.all([
-			api.get<ModuleInfo[]>('/api/modules'),
-			api.get<SystemInfo>('/api/system')
-		]);
+		void loadSystem();
+		void api.get<ModuleInfo[]>('/api/modules').then((list) => (modules = list));
+		return subscribe(['core.backups'], () => void loadSystem());
 	});
 </script>
 
@@ -32,6 +44,9 @@
 
 <div class="page">
 	<div class="wrap">
+		{#if unsaved}
+			<p class="unsaved" role="status"><Icon name="alert" /><span>{unsaved} <a href="/settings#backups">Einstellungen öffnen</a></span></p>
+		{/if}
 		<section class="blk first">
 			<h2>Offene Sitzungen</h2>
 			<div class="rows">
@@ -96,6 +111,15 @@
 </div>
 
 <style>
+	.unsaved {
+		display: flex;
+		gap: 8px;
+		margin: 0 0 28px;
+		color: var(--down);
+	}
+	.unsaved a {
+		text-decoration: underline;
+	}
 	.first {
 		margin-top: 8px;
 	}

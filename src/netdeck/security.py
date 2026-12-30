@@ -82,29 +82,13 @@ class SecurityMiddleware:
         host = headers.get("host", "").lower()
         method = scope["method"]
 
-        if host in self.redirect_hosts and host not in self.allowed:
-            if method in SAFE_METHODS:
-                path = scope.get("raw_path", scope["path"].encode()).decode("latin-1")
-                query = scope.get("query_string", b"").decode("latin-1")
-                location = f"http://{self.canonical}{path}" + (f"?{query}" if query else "")
-                await _respond(send, 307, {"detail": "Redirect"}, [(b"location", location)])
-            else:
-                await _respond(send, 403, {"detail": "Use http://localhost"})
-            return
-        if host not in self.allowed:
-            await _respond(send, 421, {"detail": "Unknown host"})
-            return
-
-        if method not in SAFE_METHODS:
-            error = self._check_state_change(headers, host, scope["path"])
-            if error:
-                await _respond(send, 403, {"detail": error})
-                return
-
         is_api = scope["path"].startswith("/api/")
+        started = False
 
         async def send_with_headers(message: dict) -> None:
+            nonlocal started
             if message["type"] == "http.response.start":
+                started = True
                 extra = [
                     (b"content-security-policy", self.csp.encode()),
                     (b"x-content-type-options", b"nosniff"),
@@ -119,7 +103,34 @@ class SecurityMiddleware:
                 message["headers"] = list(message.get("headers", [])) + extra
             await send(message)
 
-        await self.app(scope, receive, send_with_headers)
+        if host in self.redirect_hosts and host not in self.allowed:
+            if method in SAFE_METHODS:
+                path = scope.get("raw_path", scope["path"].encode()).decode("latin-1")
+                query = scope.get("query_string", b"").decode("latin-1")
+                location = f"http://{self.canonical}{path}" + (f"?{query}" if query else "")
+                await _respond(
+                    send_with_headers, 307, {"detail": "Redirect"}, [(b"location", location)]
+                )
+            else:
+                await _respond(send_with_headers, 403, {"detail": "Use http://localhost"})
+            return
+        if host not in self.allowed:
+            await _respond(send_with_headers, 421, {"detail": "Unknown host"})
+            return
+
+        if method not in SAFE_METHODS:
+            error = self._check_state_change(headers, host, scope["path"])
+            if error:
+                await _respond(send_with_headers, 403, {"detail": error})
+                return
+
+        try:
+            await self.app(scope, receive, send_with_headers)
+        except Exception:
+            # The server's own answer to an unexpected error would lack the headers.
+            if not started:
+                await _respond(send_with_headers, 500, {"error": "Internal Server Error"})
+            raise
 
     def _check_state_change(self, headers: dict[str, str], host: str, path: str) -> str | None:
         origin = headers.get("origin")

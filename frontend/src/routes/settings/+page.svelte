@@ -57,11 +57,12 @@
 	async function backupNow() {
 		backupBusy = true;
 		try {
-			await api.post('/api/backups');
-			toast('Sicherung erstellt');
+			const made = await api.post<{ second_failed: boolean }>('/api/backups');
+			toast(made.second_failed ? 'Sicherung erstellt, zweiter Ort fehlgeschlagen' : 'Sicherung erstellt');
 			await load();
 		} catch (e) {
 			toast(e instanceof ApiError ? e.message : 'Sicherung fehlgeschlagen');
+			await load().catch(() => {});
 		} finally {
 			backupBusy = false;
 		}
@@ -75,6 +76,7 @@
 			});
 			location = result.second_location;
 			toast(location ? 'Zweiter Sicherungsort übernommen' : 'Zweiter Sicherungsort entfernt');
+			await load();
 		} catch (e) {
 			locationError = e instanceof ApiError ? e.message : 'Fehlgeschlagen';
 		}
@@ -113,6 +115,8 @@
 		{ id: 'dark', label: 'Dunkel' }
 	];
 	const last = $derived(system?.backup.last ?? null);
+	const failed = $derived(system?.backup.failed ?? null);
+	const second = $derived(system?.backup.second ?? null);
 </script>
 
 <PageHeader>
@@ -167,26 +171,32 @@
 
 		<section class="blk">
 			<h2>KI-Agenten</h2>
-			{#if system}<AgentAccess enabled={system.agent.enabled} url={system.agent.url} />{/if}
+			{#if system}<AgentAccess enabled={system.agent.enabled} write={system.agent.write} url={system.agent.url} />{/if}
 		</section>
 
-		<section class="blk">
+		<section class="blk" id="backups">
 			<h2>Sicherungen</h2>
 			<div class="rows">
 				<div class="set">
 					<div>
 						<div class="l">Letzte Sicherung</div>
 						<div class="d">
-							{#if last}<span class="okc">Erfolgreich</span>, {dayTime(last.created_at)}.{:else}Noch keine Sicherung.{/if}
-							Die letzten {system?.backup.keep ?? 14} werden behalten.
+							{#if last}<span class="okc">{last.checked ? 'Erfolgreich und geprüft' : 'Erfolgreich'}</span>, {dayTime(last.created_at)}.{:else}Noch keine Sicherung.{/if}
+							Die letzten {system?.backup.keep ?? 14} täglichen und {system?.backup.keep ?? 14} übrigen werden behalten.
 						</div>
 					</div>
 					<button type="button" class="btn out" disabled={backupBusy} onclick={backupNow}>Jetzt sichern</button>
+					{#if failed}
+						<div class="err"><Icon name="alert" /><span>Fehlgeschlagen {dayTime(failed.at)} ({KIND[failed.kind] ?? failed.kind}): {failed.message}</span></div>
+					{/if}
 				</div>
 				<div class="set">
 					<div>
 						<div class="l">Zweiter Sicherungsort</div>
-						<div class="d">Zum Beispiel ein externes Laufwerk. Leer lassen, um ihn zu entfernen.</div>
+						<div class="d">
+							Zum Beispiel ein externes Laufwerk. Leer lassen, um ihn zu entfernen.
+							{#if system?.backup.second_location}{second?.copied_at ? `Zuletzt kopiert ${dayTime(second.copied_at)}.` : 'Noch keine Kopie an diesem Ort.'}{/if}
+						</div>
 					</div>
 					<form class="loc" onsubmit={(e) => { e.preventDefault(); void saveLocation(); }}>
 						<input class="input" class:bad={!!locationError} bind:value={location} placeholder="D:\netdeck-Sicherungen" aria-label="Zweiter Sicherungsort" />
@@ -194,6 +204,8 @@
 					</form>
 					{#if locationError}
 						<div class="err" role="alert"><Icon name="alert" />{locationError}</div>
+					{:else if second?.message}
+						<div class="err"><Icon name="alert" /><span>Kopie fehlgeschlagen {dayTime(second.failed_at)}: {second.message}</span></div>
 					{/if}
 				</div>
 				{#each backups as b (b.name)}
@@ -202,7 +214,9 @@
 						<span class="q">{KIND[b.kind] ?? b.kind}</span>
 						<span class="tr q">{size(b.size)}</span>
 						<span class="tr">
-							{#if b.incomplete}
+							{#if b.damaged}
+								<span class="down" title="Die Datenbank war schon beim Sichern beschädigt.">Datenbank beschädigt</span>
+							{:else if b.incomplete}
 								<span class="down" title="Beim Sichern fehlten bereits lokale Fotos.">Unvollständig · Fotos fehlen</span>
 							{:else}
 								<button type="button" class="btn" onclick={() => { restoring = b; restoreError = ''; restoreOpen = true; }}>Wiederherstellen…</button>
@@ -313,6 +327,8 @@
 		gap: 8px;
 		color: var(--down);
 		margin-top: -2px;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.err :global(.i) {
 		width: 15px;

@@ -28,7 +28,10 @@ DESKTOP_SUPPORTED = sys.platform in ("win32", "linux")
 
 
 def is_running(port: int = PORT, timeout: float = 1.0) -> bool:
-    """True if a netdeck server answers /api/health on the port."""
+    """True if a netdeck server answers /api/health on the port.
+
+    503 means that it runs but its database does not respond.
+    """
     try:
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
         conn.request("GET", "/api/health", headers={"Host": f"localhost:{port}"})
@@ -37,7 +40,7 @@ def is_running(port: int = PORT, timeout: float = 1.0) -> bool:
         conn.close()
     except OSError:
         return False
-    if response.status != 200:
+    if response.status not in (200, 503):
         return False
     try:
         return json.loads(body).get("app") == "netdeck"

@@ -6,6 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-30
+
+### Added
+
+- **Einstellungen** shows when a backup or the copy to the second location failed and why,
+  and when the second location got its last copy. The start page points to it.
+- **Darf schreiben** under **KI-Agenten**: a new key for AI agents only reads until you allow
+  it to write. A key from an earlier version keeps its right to write.
+- README section on who can reach your data without a login.
+
+### Changed
+
+- Every backup is checked right after it was made. A damaged one does not count.
+- netdeck keeps the last 14 daily backups and, separately, the last 14 others. Before, backups
+  made by hand pushed out the daily ones. No existing backup is lost with the update. The
+  backup folders can grow to twice the number of files.
+- netdeck does not start with data that a newer version has changed and names the version it
+  needs. Backups of a newer version are refused before anything is changed.
+- Development mode (`--dev`) needs `--data-dir` with a directory other than the normal one, so
+  that customer data is never open to the network by accident.
+
+### Fixed
+
+- **Jetzt sichern** reported success although the copy to the second location had failed.
+- `/api/health` answers 503 when the database does not respond.
+- The security headers are part of every answer, also of redirects and errors.
+- On Linux, other accounts on the machine could read the data directory.
+
 ## [0.17.1] - 2026-12-29
 
 ### Changed
@@ -341,7 +369,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on Windows and Ubuntu with end-to-end tests, Dependabot, and a release
   workflow with a Windows smoke test.
 
-[Unreleased]: https://github.com/SG303/netdeck/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/SG303/netdeck/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/SG303/netdeck/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/SG303/netdeck/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/SG303/netdeck/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/SG303/netdeck/compare/v0.15.0...v0.16.0

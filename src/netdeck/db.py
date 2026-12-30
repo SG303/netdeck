@@ -137,6 +137,19 @@ class Database:
         with self._lock:
             yield self._writer
 
+    def responds(self) -> bool:
+        """Read one page on a connection of its own, without waiting for a lock."""
+        try:
+            conn = sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True, timeout=0.2)
+            try:
+                conn.execute("SELECT * FROM schema_versions LIMIT 1").fetchone()
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
+            return code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)  # busy, not broken
+        return True
+
     # Migrations -------------------------------------------------------------
 
     def schema_versions(self) -> dict[str, int]:
@@ -172,6 +185,16 @@ class Database:
                     (module, step.version),
                 )
         return len(pending)
+
+
+def newer_modules(versions: dict[str, int], sets: Sequence[MigrationSet]) -> list[str]:
+    """Modules whose tables a newer netdeck has changed.
+
+    Modules this version does not know are no reason to refuse: nobody here reads
+    their tables, and they may come from a module that no longer exists.
+    """
+    known = {s.module: max((step.version for step in s.steps), default=0) for s in sets}
+    return [m for m, version in versions.items() if m in known and version > known[m]]
 
 
 def _split_sql(sql: str) -> list[str]:

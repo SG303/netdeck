@@ -124,6 +124,10 @@ export interface ParsePreview {
 
 export interface BackupInfo {
 	incomplete: boolean;
+	/** Safety copy of a database that was already damaged */
+	damaged: boolean;
+	/** False for copies of versions that did not check them */
+	checked: boolean;
 	name: string;
 	created_at: string;
 	/** daily | migration | manual | restore */
@@ -140,6 +144,14 @@ export interface SystemInfo {
 	platform: string;
 	dev: boolean;
 	autostart: { supported: boolean; enabled: boolean };
-	agent: { enabled: boolean; url: string };
-	backup: { last: BackupInfo | null; keep: number; second_location: string };
+	agent: { enabled: boolean; write: boolean; url: string };
+	backup: {
+		last: BackupInfo | null;
+		keep: number;
+		second_location: string;
+		/** The last failure, null once a backup worked again */
+		failed: { at: string; kind: string; message: string } | null;
+		/** State of the second location, null before the first copy; message is set after a failure */
+		second: { copied_at: string | null; failed_at: string | null; message: string } | null;
+	};
 }
