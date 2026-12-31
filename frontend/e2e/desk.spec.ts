@@ -16,7 +16,7 @@ const PNG_PATH = `images/${createHash('sha256').update(PNG).digest('hex')}.png`;
 
 test.use({ viewport: { width: 1280, height: 1600 } });
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 async function sendImage(page: Page, type: 'paste' | 'drop', bytes: Buffer, mime = 'image/png', text = '') {
 	await content(page).evaluate(

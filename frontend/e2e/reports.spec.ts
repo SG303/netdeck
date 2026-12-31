@@ -4,7 +4,7 @@ import { BASE, Server } from './server';
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 const a = 'a'.repeat(32), b = 'b'.repeat(32), rack = 'c'.repeat(32), other = 'd'.repeat(32), sw = 'e'.repeat(32);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const answer = (value: unknown) => ({ state: 'answered', value });

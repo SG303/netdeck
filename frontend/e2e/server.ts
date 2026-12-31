@@ -1,7 +1,7 @@
 // Starts a real netdeck server in development mode with a temporary data
 // directory, so the tests exercise the same code path as the installed app.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -10,8 +10,13 @@ export const BASE = `http://localhost:${PORT}`;
 const ROOT = resolve(import.meta.dirname, '..', '..');
 
 export class Server {
-	readonly dataDir = mkdtempSync(join(tmpdir(), 'netdeck-e2e-'));
+	private dir: string | null = null;
 	private process: ChildProcess | null = null;
+
+	// Created on first use: Playwright also loads spec files without running them.
+	get dataDir(): string {
+		return (this.dir ??= mkdtempSync(join(tmpdir(), 'netdeck-e2e-')));
+	}
 
 	async start(): Promise<void> {
 		this.process = spawn(
@@ -34,10 +39,23 @@ export class Server {
 
 	async stop(): Promise<void> {
 		const proc = this.process;
-		if (!proc || proc.exitCode !== null) return;
+		if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
 		const exited = new Promise((r) => proc.once('exit', r));
 		proc.kill('SIGTERM');
 		await exited;
 		this.process = null;
+	}
+
+	// Stops the server for good and removes its data directory. Use stop() for a
+	// restart, which keeps the data.
+	async close(): Promise<void> {
+		await this.stop();
+		if (!this.dir) return;
+		try {
+			// Windows can hold files open for a moment after the server has exited.
+			rmSync(this.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+		} catch (error) {
+			console.warn(`Could not remove ${this.dir}:`, error);
+		}
 	}
 }

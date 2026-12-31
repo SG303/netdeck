@@ -5,7 +5,7 @@ import { Server } from './server';
 
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 test('preview lists conflicts first, imports links only on confirmation and exports a reusable ZIP', async ({ page }) => {
 	const original = await create(page, { title: 'Bestand', body: 'Original' });

@@ -11,7 +11,7 @@ const server = new Server();
 const ROOT = resolve(import.meta.dirname, '..', '..');
 
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 /** Collects CSP violations from the page and its frames. */
 async function watchCsp(page: Page): Promise<string[]> {

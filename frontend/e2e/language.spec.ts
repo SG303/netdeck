@@ -7,7 +7,7 @@ import { BASE, Server } from './server';
 // starts a page over: whatever is open keeps what was typed.
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 const language = (page: Page) => page.evaluate(() => document.documentElement.lang);
 

@@ -48,6 +48,19 @@ def wait(predicate, timeout: float, what: str):
     raise SystemExit(f"FAILED: {what}")
 
 
+def remove(path: str) -> None:
+    """Delete the data directory. Never fails, so it cannot hide a test error."""
+    for _ in range(10):
+        try:
+            shutil.rmtree(path)
+            return
+        except OSError as error:
+            # Windows can hold files open for a moment after the server has exited.
+            last = error
+            time.sleep(0.5)
+    print(f"warning: could not remove {path}: {last}")
+
+
 def main() -> None:
     exe = sys.argv[1] if len(sys.argv) > 1 else shutil.which("netdeck")
     if not exe:
@@ -86,6 +99,8 @@ def main() -> None:
             proc.wait(15)
         except subprocess.TimeoutExpired:
             proc.kill()
+            proc.wait()
+        remove(data_dir)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ import { Server } from './server';
 const server = new Server();
 test.use({ viewport: { width: 1440, height: 1100 } });
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 const LIFECYCLE = '# Planung\n- [ ] Portplan\n- [ ] Optiken\n\n# Umstellung\n- [ ] Uplinks\n- [ ] Abnahme';
 const task = (page: Page, text: string) => page.locator('.task', { has: page.getByRole('button', { name: text, exact: true }) });

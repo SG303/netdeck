@@ -6,7 +6,7 @@ import { API, canvas, corner, draw, entryOf, exportAs, list, openSketch, pastePi
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 
 test('a drawing with text and a picture survives a reload, is found and exported in full', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'dark' });

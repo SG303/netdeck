@@ -14,7 +14,7 @@ interface Note {
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 
 async function createNote(page: Page, fields: Record<string, unknown>): Promise<Note> {
 	const response = await page.request.post(`${DESK}/entries`, { headers: HEADERS, data: fields });
