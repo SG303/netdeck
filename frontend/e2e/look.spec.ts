@@ -3,7 +3,7 @@ import { BASE, Server } from './server';
 
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 const HEADERS = { Origin: BASE };
 const LONG = 'verteiler-ost-unterverteilung-17-notstromversorgung-messprotokoll-halle-2';

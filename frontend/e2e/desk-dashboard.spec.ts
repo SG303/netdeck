@@ -4,7 +4,7 @@ import { Server } from './server';
 
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 test('quick capture, focus while editing, date navigation and clearing', async ({ page }) => {
 	await page.goto('/');

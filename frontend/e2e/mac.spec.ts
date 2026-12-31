@@ -4,7 +4,7 @@ import { BASE, Server } from './server';
 
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 const plain = '0011.2233.4401\n00:11:22:33:44:02\n0011-2233-4403\n001122334404';
 const table = 'RAW_SENTINEL#\n10 0011.2233.4401 STATIC Gi1\n20 0011.2233.4402 dynamic Gi2\n30 0011.2233.4403 dynamic Gi3';

@@ -3,7 +3,7 @@ import { Server } from './server';
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 
 async function create(page: Page, name: string) {
 	await page.goto('/');

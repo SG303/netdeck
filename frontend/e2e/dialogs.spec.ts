@@ -5,7 +5,7 @@ import { BASE, Server } from './server';
 // must only ever apply to what the question was about.
 const server = new Server();
 test.beforeAll(async () => server.start());
-test.afterAll(async () => server.stop());
+test.afterAll(async () => server.close());
 
 const headers = { Origin: BASE };
 async function call<T>(page: Page, method: string, path: string, data?: unknown): Promise<T> {

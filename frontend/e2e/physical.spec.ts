@@ -3,7 +3,7 @@ import { Server } from './server';
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 
 test('site visit, grouped switches, review and photo survive reload', async ({ page }) => {
 	const errors: string[] = [];

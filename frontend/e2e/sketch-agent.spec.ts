@@ -5,7 +5,7 @@ import { canvas, draw, entryOf, HEADERS, openSketch, saved, test, write } from '
 
 const server = new Server();
 test.beforeAll(() => server.start());
-test.afterAll(() => server.stop());
+test.afterAll(() => server.close());
 
 interface Read {
 	id: string;
