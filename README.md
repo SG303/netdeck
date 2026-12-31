@@ -33,7 +33,9 @@ offline, listens on localhost only and keeps customer data on the laptop.
 
 - **Platform**: start page with open sessions and tools, settings with backups and
   restore, German or English, installable as a PWA, app menu entry and optional autostart on Windows
-  and Linux.
+  and Linux. Choose the language under **Settings → Language**; new installations follow the
+  browser, older ones stay German until you change it. The question library, customer reports and
+  the app menu entries are German only.
 - **Ping monitor** for migrations: capture which devices are reachable before a
   change, then see live which ones are still missing, which are back (and since
   when), and export the result as an Excel protocol.
@@ -83,8 +85,9 @@ sure.
 To update, run `netdeck update`. It asks GitHub for the latest release (the only
 time netdeck goes online), shows the installed and the new version and asks
 before it changes anything. It then downloads the wheel, checks it against
-`SHA256SUMS`, stops netdeck, installs the new version with uv in a separate
-window and starts netdeck again. Running ping sessions resume with a short gap.
+`SHA256SUMS`, stops netdeck, installs the new version with uv (on Windows in a
+separate window, on Linux in the background) and starts netdeck again. Running ping
+sessions resume with a short gap.
 Data and shortcuts stay as they are; before a database change, netdeck backs up
 the data automatically. uv is used from `PATH` or, if it was installed with pip,
 as `python -m uv`. netdeck 0.1.0 has no `update` command: update from it once by
@@ -130,7 +133,7 @@ In Edge or Chrome, use "Install app" to get netdeck as its own window.
 | `netdeck update [--yes]` | Install the latest release from GitHub (`--yes`: do not ask) |
 | `netdeck restore <file>` | Restore a backup (stop netdeck first) |
 
-Autostart can also be switched on and off in **Einstellungen**.
+Autostart can also be switched on and off in **Settings**.
 
 ## Data, backups and logs
 
@@ -146,12 +149,12 @@ Autostart can also be switched on and off in **Einstellungen**.
   the last 14 daily backups and the last 14 others (made by hand, before a migration or
   before a restore). If the backup before a migration fails, netdeck does not start.
 - Every copy is checked right after it was made; a damaged one does not count.
-  **Einstellungen** shows the last failure and when the second location got its last
-  copy. The start page points to it as long as something is wrong.
+  **Settings** shows the last failure and when the second location got its last
+  copy. The home page points to it as long as something is wrong.
 - A second backup folder (for example an external drive) can be set in
-  **Einstellungen**. Folders synchronised by OneDrive are rejected, so customer
+  **Settings**. Folders synchronised by OneDrive are rejected, so customer
   data does not leave the laptop.
-- Restore from **Einstellungen** or with `netdeck restore <file>`.
+- Restore from **Settings** or with `netdeck restore <file>`.
 - An older netdeck refuses data that a newer version has changed. The log names the
   version it needs. Backups of a newer version are refused as well. This works from
   0.18.0 on; 0.17.1 and earlier do not check it, and their next backup keeps only the
@@ -167,7 +170,7 @@ on, and only under `http://localhost:47800`.
 | Who | Can reach the data |
 | --- | --- |
 | Other devices in the LAN or in a VPN such as Tailscale | No |
-| Web pages in your browser | No: host name, origin and content type of every request are checked |
+| Web pages in your browser | No: the host name of every request is checked, origin and content type of every change |
 | Programs on this machine, including AI agents that run commands | **Yes, everything** |
 | Other accounts on this machine while netdeck runs | **Yes** |
 | Someone at the unlocked machine | **Yes** |
@@ -181,7 +184,7 @@ on, and only under `http://localhost:47800`.
 
 ## Ping monitor
 
-1. **Neue Sitzung**: paste targets, one per line as `<IP or hostname> [name] [tcp-port]`
+1. **New session**: paste targets, one per line as `<IP or hostname> [name] [tcp-port]`
    (ranges like `192.0.2.10-50` and networks up to `/22` work; a trailing number is the
    TCP port unless it starts with 0, so `Dock 01` stays a name), or import a CSV file
    or an sshawk JSON result. Invalid and duplicate lines are listed and only skipped
@@ -189,51 +192,51 @@ on, and only under `http://localhost:47800`.
 2. Monitoring starts at once: ICMP echo (no admin rights: the Windows ICMP API, on
    Linux unprivileged ICMP sockets or the system `ping` command) or a TCP connect when a port is given. Interval 1 s (1–60 s), timeout 1 s;
    a target is down after 3 missed replies and up on the first reply.
-3. Shortly before the change, **Ausgangslage festhalten** (after three rounds).
-   The view then groups targets into *Fehlt noch*, *Wieder da* and *Schon vorher
-   nicht erreichbar*.
-4. **Protokoll exportieren** writes an Excel file with the sheets *Übersicht*,
+3. Shortly before the change, **Capture baseline** (after three rounds).
+   The view then groups targets into *Still missing*, *Back* and *Not reachable
+   before*.
+4. **Export report** writes a German Excel file with the sheets *Übersicht*,
    *Ziele* and *Ereignisse* (local time plus UTC; all cells are text).
 
 Sessions resume after a restart or sleep; the time without measurements is shown
-as a "nicht gemessen" gap and never counted as up or down.
+as a "not measured" gap and never counted as up or down.
 
 ## MAC comparison
 
-Open **MAC-Abgleich** from the sidebar or press Alt+5. No device access or
+Open **MAC comparison** from the sidebar or press Alt+5. No device access or
 credentials are needed. Use only the table output you intend to share with
 the local app.
 
-- **Schnellvergleich** compares two pasted tables or lists without creating a
-  record. Check the previews and select **Vergleichen**. Reset or leave the
-  tool to discard the inputs. **Als Migration speichern** keeps the inputs
+- **Quick comparison** compares two pasted tables or lists without creating a
+  record. Check the previews and select **Compare**. Reset or leave the
+  tool to discard the inputs. **Save as migration** keeps the inputs
   and reviewed choices. Downloads and new ping sessions are separate actions.
-- **Migrationen → Neue Migration** saves a project. Add the old switches under
-  **Vorher**, then use **MAC-Adressen erfassen** on each. **Vergleich
-  MAC-Adressen erfassen** on an old switch creates its replacement (the assigned new switch, otherwise the same
+- **Migrations → New migration** saves a project. Add the old switches under
+  **Before**, then use **Capture MAC addresses** on each. **Capture MAC
+  addresses for comparison** on an old switch creates its replacement (the assigned new switch, otherwise the same
   name) and opens the capture directly. You can also add new switches or stacks
-  under **Nachher** yourself and add more captures to either side. Set
-  **Erfassungszeitpunkt** when pasting older tables. The default is the time of
-  entry. Select **Daten speichern**. A switch without captures can be removed.
+  under **After** yourself and add more captures to either side. Set
+  **Time of capture** when pasting older tables. The default is the time of
+  entry. Select **Save data**. A switch without captures can be removed.
 - The capture count of a switch opens its captures with the raw data. Saved
-  captures are never changed: **Verwerfen** stops one from counting but keeps it
-  in the history (**Wiederherstellen** undoes this), and **Korrigieren** saves an
+  captures are never changed: **Discard** stops one from counting but keeps it
+  in the history (**Restore** undoes this), and **Correct** saves an
   edited copy as a new capture and discards the original.
-- The first Nachher capture starts the evaluation. **In Etappen umbauen** splits a
+- The first After capture starts the evaluation. **Migrate in stages** splits a
   migration into stages, for example per floor or night. A stage counts once its
-  first Nachher capture is saved; **Etappe … zurückstellen** and **auswerten**
+  first After capture is saved; **Put back stage …** and **Evaluate stage …**
   switch it manually. If baseline or replacement data is incomplete,
-  check the coverage warnings before drawing conclusions. Under **Projekt und
-  Zuordnungen**, map VLAN IDs and optionally enter full port paths such as
+  check the coverage warnings before drawing conclusions. Under **Project and
+  mappings**, map VLAN IDs and optionally enter full port paths such as
   `Old/Gi1/0/1` and `New/GE1/0/2`. Without a port mapping, moves are informational.
-- **Aktueller Stand** uses the latest capture per switch. **Seit Umbau**
+- **Current state** uses the latest capture per switch. **Since migration start**
   also shows earlier sightings. The baseline combines all original captures,
   retaining distinct MAC/VLAN pairs. An absent entry can simply have aged out.
   Seeing a MAC proves neither reachability nor successful NAC authentication.
-- **Alle Switches** limits the results to entries seen on the selected switches,
+- **All switches** limits the results to entries seen on the selected switches,
   before or after. Exports always contain all entries.
-- Review exceptions individually or in bulk. **Abschliessen** freezes the report
-  after confirmation. **Wieder öffnen** resumes evaluation. Saved plans include
+- Review exceptions individually or in bulk. **Close** freezes the report
+  after confirmation. **Reopen** resumes evaluation. Saved plans include
   raw imports, internal notes and capture history in the local database and backups.
 
 ### Input and reports
@@ -241,7 +244,7 @@ the local app.
 Paste MAC tables from Cisco IOS/IOS-XE or NX-OS, Huawei VRP, Extreme EXOS or
 VOSS, HP ProCurve/ArubaOS-Switch, Aruba AOS-CX or HPE Comware. Layouts can vary
 between firmware versions. Verify the detected format, issue list and recognized
-rows. **Eigene Spalten** accepts one-based MAC, VLAN and port columns, with 0
+rows. **Custom columns** accepts one-based MAC, VLAN and port columns, with 0
 for missing optional columns. Plain lists support presence checks only.
 Inputs allow up to 12 million characters per MAC table, 6 million for ARP
 and 1 million for LLDP.
@@ -254,28 +257,28 @@ table to see associated addresses, then select rows or use all addresses to
 start a ping session. Vendor names come from the registry bundled with netaddr.
 Locally administered and unknown prefixes have no vendor label.
 
-**Excel exportieren** downloads a filterable workbook. **PDF drucken** opens
+**Export Excel** downloads a filterable workbook. **Print PDF** opens
 the browser print dialog. Select Save as PDF and optionally include the detailed
 appendix. Both reports include customer comments and omit internal notes and
-raw console text. Configure optional branding under **Einstellungen** or
+raw console text. Configure optional branding under **Settings** or
 override the defaults for a migration. Use PNG or JPEG logos up to 1 MB and
 2400 × 2400 pixels. Leave all branding fields blank for a neutral report.
 
 ## Site assessments
 
-Open **Bestandesaufnahme** from the home page or press Alt+6. Start a project
-with **Neue Aufnahme**. The 15 templates include a short first interview and
-a WLAN measurement brief. **Umfang** lets you choose topics, set a depth per
+Open **Site assessment** from the home page or press Alt+6. Start a project
+with **New assessment**. The 15 templates include a short first interview and
+a WLAN measurement brief. **Scope** lets you choose topics, set a depth per
 topic, select current and target platforms and include or hide individual
 questions. Each project keeps its original catalog even after an update.
 Reducing depth hides answers while keeping them for later.
 
-Use **Projektwerte** for shared answers. Add sites and simple inventory objects
-in **Standorte & Objekte**. Select a site to record exceptions or choose
-**Projektwert übernehmen** to remove an override. Choose an object to answer
+Use **Project values** for shared answers. Add sites and simple inventory objects
+in **Sites & objects**. Select a site to record exceptions or choose
+**Use project value** to remove an override. Choose an object to answer
 its questions. Progress counts effective answers per site and existing object.
-Search and filters span the assessment. Mark questions **Später** to revisit
-them. The **Notizen** panel and question comments are internal.
+Search and filters span the assessment. Mark questions **Later** to revisit
+them. The **Notes** panel and question comments are internal.
 
 Changes save automatically. Ctrl+S saves immediately. Alt+Down and Alt+Up
 move between questions. Reopening a project restores the working position.
@@ -285,19 +288,19 @@ loading the saved copy. Assessments are included in local backups.
 ### Advisor and follow-up
 
 Rules in the project's pinned library add individual questions in their own
-phase. Select **Warum?** to see which answers triggered a follow-up and jump
-to a source question. Use **Fachberater** to show or hide the context panel.
+phase. Select **Why?** to see which answers triggered a follow-up and jump
+to a source question. Use **Advisor** to show or hide the context panel.
 Expanding a topic or increasing depth requires your approval. A site-specific
 answer affects only that site. To target related equipment, select the rack
-and uplink connections on the switch under **Standorte & Objekte**.
+and uplink connections on the switch under **Sites & objects**.
 
-**Übersicht & Pendenzen** shows findings, missing documents, suggested tasks,
+**Overview & actions** shows findings, missing documents, suggested tasks,
 accepted tasks and open follow-up questions across the assessment. Review
 conflicts and warnings, and give a reason when accepting a conflict. Changing
-the relevant facts invalidates a previous review. Select **Bearbeitete
-anzeigen** to revisit decisions or undo an expansion.
+the relevant facts invalidates a previous review. Select **Show handled
+ones** to revisit decisions or undo an expansion.
 
-Edit a suggestion before accepting it or use **+ Pendenz** on any question.
+Edit a suggestion before accepting it or use **+ Action item** on any question.
 Record responsibility, contact, deadline, priority and outcome. Accepted
 tasks remain in the project even when their trigger disappears. The task
 outcome and review reason are internal.
@@ -308,18 +311,18 @@ Restoring the depth alone restores otherwise unchanged baseline answers.
 
 ### Physical survey and capacity
 
-Open **Infrastruktur** to add a site and its inventory. Buildings, floors,
+Open **Infrastructure** to add a site and its inventory. Buildings, floors,
 rooms and racks are optional. Add a device directly to a rack for its values
 to contribute to that rack. Record identical devices as a quantity with
-per-unit properties. **Gruppe aufteilen** moves part of the quantity into
+per-unit properties. **Split group** moves part of the quantity into
 another editable group. Existing connections, photos and tasks stay with the
-original. **Duplizieren** creates additional inventory and omits serial
-numbers, answers, tasks, photos and external connections. Use **+ Pendenz**
+original. **Duplicate** creates additional inventory and omits serial
+numbers, answers, tasks, photos and external connections. Use **+ Action item**
 on an object to track a site visit action. Before deleting an entry, review
 the count of answers (including hidden ones) and tasks that will be deleted
 with it. Move photos and resolve external links or child objects first.
 
-**Planungsgrundlagen** sets growth, project margins and the counting basis
+**Planning basis** sets growth, project margins and the counting basis
 for managed devices and NAC endpoints. Each reserve starts at 20% and can
 be saved as a personal default for future assessments. A rack-specific
 value takes precedence. Use zero growth for a basis that already includes
@@ -345,7 +348,7 @@ override the result with a reason. Missing inputs stay open.
   each end or enter a dash where none is required. Each optic counts once
   per connection at its end. The advisor flags matching physical paths for
   links in the same redundancy group and site. Device and cabling tables
-  show each planned action under **Massnahme**. Planned removals no longer
+  show each planned action under **Planned action**. Planned removals no longer
   contribute to uplink counts, optics or shared-path findings. Switch counts
   apply until explicit uplinks are recorded, including planned removals.
 - Equipment counts exclude planned removals. Choose inventory, site answers
@@ -355,7 +358,7 @@ override the result with a reason. Missing inputs stay open.
 
 ### Photos
 
-Use **Fotos** on the project, an object or a question. Choose the destination
+Use **Photos** on the project, an object or a question. Choose the destination
 before importing. Drop files, browse or paste JPEG, PNG or WebP images up to
 20 MiB and 50 megapixels each. The original stays untouched. Netdeck keeps a
 metadata-free, correctly oriented JPEG up to 2560 pixels on its longest edge
@@ -385,28 +388,28 @@ if the application has since restarted.
 
 ### Personal library
 
-Open **Bibliothek** from the assessment list. Search for a template, duplicate
+Open **Library** from the assessment list. Search for a template, duplicate
 it and arrange its questions by dragging them or using the arrow buttons.
 Edit topics, questions, answer options, priorities and guidance. A rule can
-require all or any of its conditions. **Vorschau** runs the assessment rules
+require all or any of its conditions. **Preview** runs the assessment rules
 with test answers at one example site, without saving a project.
 
-**Speichern** applies your changes to future assessments. **Neuerungen**
+**Save** applies your changes to future assessments. **What’s new**
 lists added, changed and removed defaults. Unedited fields follow catalog
 updates. Customized retired defaults become personal entries with new IDs.
 Resolve incompatible edits in the library. Personal edits take precedence until
-you use **Zurücksetzen** to restore the current default. During an interview,
-use **+ Eigene Frage** for a project-specific question. You can add its
+you use **Reset** to restore the current default. During an interview,
+use **+ Own question** for a project-specific question. You can add its
 definition to the library later without copying the answer or comments.
 
-**JSON exportieren** downloads saved personal definitions and overrides.
+**Export JSON** downloads saved personal definitions and overrides.
 Keep customer information out of the definitions themselves. An import
 validates the file before you load it as a draft. Saving this draft replaces
 the personal library. Export your current definitions first to keep a copy.
 
 ### Reusing an assessment
 
-In **Neue Aufnahme**, select a previous assessment and choose the goals,
+In **New assessment**, select a previous assessment and choose the goals,
 constraints, sites, equipment, links, photos and compatible answers to copy.
 Required parent objects and connection endpoints are included automatically.
 The source stays unchanged. Private notes, contacts, manual corrections and
@@ -422,43 +425,43 @@ The [offline catalog preview](docs/survey/) is a separate single-site simulator.
 
 ### Review and completion
 
-Open **Abschluss & Berichte** at any time. **Prüfung** separates interview
+Open **Completion & reports** at any time. **Check** separates interview
 progress from planning readiness. Expand a category or a domain to see the
 missing facts and conflicts. Follow a link to check the relevant question,
 inventory or advisor. Accepted risks retain their reasons.
 
-**Abschliessen** saves a read-only version. Unresolved gaps require explicit
-confirmation and stay visible. **Wieder öffnen** resumes editing. The next
-completion adds another version. **Versionen** lets you inspect previous
+**Complete** saves a read-only version. Unresolved gaps require explicit
+confirmation and stay visible. **Reopen** resumes editing. The next
+completion adds another version. **Versions** lets you inspect previous
 reviews and export their original data, calculations, branding and photo
 appendices. Deleting an assessment deletes all its versions. The last
 reference to a photo can belong to a saved version.
 
 ### Reports and customer requests
 
-In **Projekt**, enter an optional customer summary. Review goals, constraints,
+In **Project**, enter an optional customer summary. Review goals, constraints,
 inventory labels and other customer-facing fields before sharing. The
-visibility setting under **Kommentar & Angaben** overrides each question's
+visibility setting under **Comment & details** overrides each question's
 default. Undecided, inactive and unconfirmed answers are excluded from
 customer outputs. Calculations that depend on hidden answers are withheld.
 Comments, task outcomes, correction reasons and advisor findings stay internal.
 
-- **Berichte** previews the customer document. Select chapters and an
-  optional appendix of approved photos. **PDF drucken** opens the browser
+- **Reports** previews the customer document. Select chapters and an
+  optional appendix of approved photos. **Print PDF** opens the browser
   print dialog after images load. Select Save as PDF. The optional report
-  branding under **Einstellungen** is shared with MAC comparison.
-- Choose **Formatiert** or **Nur Text** and copy the selected chapters or a
+  branding under **Settings** is shared with MAC comparison.
+- Choose **Formatted** or **Text only** and copy the selected chapters or a
   single chapter into an existing document. Formatted copy includes headings,
   paragraphs and tables. Neither format copies images or local image links.
-- **Excel für Kunden** includes all customer tables regardless of chapter
-  selection. **Interne Ausgabe** adds internal answers, notes, findings
+- **Excel for customers** includes all customer tables regardless of chapter
+  selection. **Internal output** adds internal answers, notes, findings
   and tasks. New internal answer sheets include the origin of each fact.
   Workbooks contain no photos.
-- **Kundenanfragen** lists outstanding customer-visible clarifications and
+- **Customer requests** lists outstanding customer-visible clarifications and
   document requests. When assigning a task to the customer, explicitly
   approve its description and deadline. Changing either resets approval.
   Linked questions must also be
-  customer-visible. **Nicht in Kundenanfragen** in the internal review
+  customer-visible. **Not in customer requests** in the internal review
   explains exclusions, including unanswered questions with closed tasks.
   Reopen a task and approve it if the customer still needs to respond.
   Print the request list to PDF or download it as Excel.
@@ -466,40 +469,40 @@ Comments, task outcomes, correction reasons and advisor findings stay internal.
 ## Desk notes and tasks
 
 Open **Desk** from the sidebar or press Alt+2. The dashboard shows today’s
-note, active projects with progress by phase and the **Übersicht** of your
+note, active projects with progress by phase and the **Overview** of your
 tasks. Every open task is in exactly one section:
 
-- **Fällig**: its date is today or earlier.
-- **Fokus**: it has a star. Starred tasks always stay visible.
-- **Liegengeblieben**: no date and unchanged for at least 14 days, oldest first.
-- **Weitere offene**: everything else, folded at first.
+- **Due**: its date is today or earlier.
+- **Focus**: it has a star. Starred tasks always stay visible.
+- **Left behind**: no date and unchanged for at least 14 days, oldest first.
+- **Other open tasks**: everything else, folded at first.
 
 Tasks with a future date are hidden until that day; a line at the end says how
-many. **Einblenden** (slider icon) shows them, done tasks and the ten most recently
-edited notes. Each section remembers whether you collapsed it. Start shows the
+many. **Show** (slider icon) shows them, done tasks and the ten most recently
+edited notes. Each section remembers whether you collapsed it. Home shows the
 open, focused and due counts.
 
 Right-click a task, or press ⋯, to complete or star it, set its date, edit its text,
 move, copy or delete it, open its note or turn it into a task note. The date can be
 tomorrow, next Monday, in 3 working days, in 2 weeks or any day from the calendar.
-**Verschieben nach** offers today’s daily note (the task goes to its end) and all
+**Move to …** offers today’s daily note (the task goes to its end) and all
 active notes (it goes before the first heading). Lines nested under a task move and
-disappear with it. **Rückgängig** in the message at the bottom takes the change back.
+disappear with it. **Undo** in the message at the bottom takes the change back.
 Deleting a task note asks first and cannot be undone; links to it in other notes stay.
 
-The right column switches between **Übersicht** and
-**Alle Tasks** with the same tasks and filters as **Alle** in the Tasks view.
+The right column switches between **Overview** and
+**All tasks** with the same tasks and filters as **All** in the Tasks view.
 Drag the line between the columns to resize them; netdeck remembers the width
 and the selected tab. A double click resets the width.
 
-Press Alt+Q anywhere in netdeck to write in today’s **Tagesnotiz**.
+Press Alt+Q anywhere in netdeck to write in today’s **daily note**.
 In any Desk note body, Alt+Z inserts the local time at the start of the
 current line or updates an existing HH:MM prefix; in tasks and list items it
 goes after the checkbox or list marker. In daily notes a leading
 time such as `08:15 ` appears in the margin. Use the arrows to change days.
 An open editor stays on its date past midnight. Empty days take no space.
 Clearing the text deletes the entry. Daily notes show up in search, in the
-**Tagesnotizen** filter and, for checkboxes, in Tasks under **Ohne Kunde**.
+**Daily notes** filter and, for checkboxes, in Tasks under **No customer**.
 
 Run `netdeck setup` to add **netdeck Tagesnotiz** to the app menu. On Windows,
 open the shortcut’s Properties and set the Shortcut key if desired. No global
@@ -508,9 +511,9 @@ with AltGr on Swiss keyboards.
 
 ### Notes
 
-**Neue Notiz** (Alt+N) opens an empty
+**New note** (Alt+N) opens an empty
 note; it is stored with the first change and then saves itself while you type
-(the header shows Gespeichert, Speichert … or Nicht gespeichert). Notes are
+(the header shows Saved, Saving … or Not saved). Notes are
 Markdown: headings, lists, checkboxes, code, tables and links render on all
 lines except the one you are editing. Paste or drop PNG, JPEG, WebP or GIF
 screenshots up to 10 MB; they are stored unchanged next to the database.
@@ -518,39 +521,39 @@ Type `[[` and part of a title to link another note. Alt+A turns the current line
 or all selected lines into tasks (`- [ ] `); if they already are, it removes the
 checkboxes.
 
-The **Eigenschaften** panel (Ctrl+Alt+B) holds type, customer, ticket, person
-and status. Switch on **Ist Projekt** for a project note; other notes can then
-pick it under **Projekt** and appear under **Zugehörige Notizen**. There are no
+The **Properties** panel (Ctrl+Alt+B) holds type, customer, ticket, person
+and status. Switch on **Is a project** for a project note; other notes can then
+pick it under **Project** and appear under **Related notes**. There are no
 folders: filter the notes list by kind, type, status, customer or project, or
 search. Search terms need at least three characters and also match parts of
 words, so `0.2.1` finds `192.0.2.10`.
 
 If a note changes in another tab while you edit it, a banner offers to reload
 or to keep your version; nothing is overwritten silently. Under
-**Einstellungen → Desk** you edit the list of types and switch on the Vim mode
+**Settings → Desk** you edit the list of types and switch on the Vim mode
 (`jj` or Esc returns to normal mode). Images no longer used by any note are
 removed after 24 hours; backups keep them until they rotate out.
 
 ### Tasks
 
 Every checkbox line `- [ ] Text` in a note is a task; the heading above it is
-its phase. A trailing ⭐ puts it into **Fokus**, and `⏳ 2026-12-29` before the star is its
-date; the task menu writes both for you. **Alle** shows compact rows, with
+its phase. A trailing ⭐ puts it into **Focus**, and `⏳ 2026-12-29` before the star is its
+date; the task menu writes both for you. **All** shows compact rows, with
 project tasks grouped under collapsible project headings. Select a note for its tasks
-by phase. The **Auswahl** panel on the right (Ctrl+Alt+B, ↑/↓) switches
-between all tasks, Fokus, Mit Datum, the project overview and single notes.
+by phase. The **Selection** panel on the right (Ctrl+Alt+B, ↑/↓) switches
+between all tasks, Focus, With date, the project overview and single notes.
 Checkbox and star change exactly that line in the note; if the note changed
 meanwhile, the change is refused and the list reloads. **+ Task** at the end of
 a phase writes a new checkbox line there. Clicking a task opens its note at
 that line.
 
-Alt+T opens **Neuer Task** from anywhere, also inside the editor: title and
+Alt+T opens **New task** from anywhere, also inside the editor: title and
 customer, Enter saves and you stay on the page. Such a task note has its own
-text, a star and the status Offen, Wartend or Erledigt; Wartend suggests a
-follow-up three working days ahead and lists the task under **Mit Datum**, due
-ones first. **Als Task-Notiz anlegen** in the task menu turns a checkbox line into a
+text, a star and the status Open, Waiting or Done; Waiting suggests a
+follow-up three working days ahead and lists the task under **With date**, due
+ones first. **Turn into a task note** in the task menu turns a checkbox line into a
 task note and leaves a link in its place, for example to collect details. In
-**Projekte**, every active project shows its progress per phase. **Plan** counts the
+**Projects**, every active project shows its progress per phase. **Plan** counts the
 tasks of the project note; open tasks in related notes are shown next to it.
 
 Going back from a note to Tasks or to the notes list restores its search, filters and
@@ -558,53 +561,53 @@ position.
 
 ### Import and export
 
-In **Einstellungen → Desk**, choose **Exportieren** to download all notes, task
+In **Settings → Desk**, choose **Export** to download all notes, task
 notes, daily notes and referenced images as one Markdown ZIP, regardless of
 filters. Review size warnings before downloading. Sketches are only linked, not
 included. Use netdeck backups for full recovery, including settings.
 
-Choose **Importieren** to preview a ZIP locally. Problems appear before the
-counts. **Jetzt importieren** adds new entries only. Matching IDs or daily
+Choose **Import** to preview a ZIP locally. Problems appear before the
+counts. **Import now** adds new entries only. Matching IDs or daily
 dates are skipped, with conflicting content listed separately. Nothing is
 overwritten. Cancel or wait an hour to discard the preview.
 
-For prepared ZIPs from other tools, **Anleitung kopieren** copies the
+For prepared ZIPs from other tools, **Copy instructions** copies the
 [format and conversion instructions](docs/desk-format.md). Omit the Desk
 marker to convert wiki links and local images. Reimporting notes without
 IDs can create duplicates. Keep customer data out of cloud AI services.
 
 ## Sketches
 
-Open **Skizzen** from the sidebar or press Alt+7. The overview shows every sketch as a
+Open **Sketches** from the sidebar or press Alt+7. The overview shows every sketch as a
 picture, newest change first. The search finds the title, the customer and the text inside
-a drawing. **Neue Skizze** opens an empty sheet at once; it is stored with the first shape
-and saves itself from then on. Click the title or **Kunde** in the header to change them.
+a drawing. **New sketch** opens an empty sheet at once; it is stored with the first shape
+and saves itself from then on. Click the title or **Customer** in the header to change them.
 
-- Set the drawing tools to your liking, then choose **Weitere Aktionen → Als Standard speichern**.
+- Set the drawing tools to your liking, then choose **More actions → Save as default**.
   This saves the font and size, stroke color, width and style, roughness, fill color and pattern,
   opacity, corners and arrowheads. Each time you open a sketch, these settings apply to new
   elements. Agents use them for additions unless you specify a different style. Existing elements
-  keep their formatting. **Standard zurücksetzen** restores the built-in defaults.
-- **Bibliothek** has network icons (router, switch, firewall, server and more). Select
+  keep their formatting. **Reset default** restores the built-in defaults.
+- **Library** has network icons (router, switch, firewall, server and more). Select
   shapes and press **+** there to keep your own. They are part of the backup.
 - Paste or drop screenshots up to 10 MB each. They are stored unchanged.
-- **Ältere Stände** lists the last 10 states. netdeck keeps one whenever you go on drawing
-  after reopening a sketch or after a break of 30 minutes. **Wiederherstellen** brings a
+- **Earlier versions** lists the last 10 states. netdeck keeps one whenever you go on drawing
+  after reopening a sketch or after a break of 30 minutes. **Restore** brings a
   state back and keeps the replaced one in the list.
 - The export menu saves the drawing as PNG or SVG, on a light background also in the dark
   theme, or as an `.excalidraw` file. With shapes selected, the picture contains only those.
-  **Importieren** in the overview turns an `.excalidraw` file into a new sketch.
-- **Notizen** in the header lists the Desk notes that show the sketch.
+  **Import** in the overview turns an `.excalidraw` file into a new sketch.
+- **Notes** in the header lists the Desk notes that show the sketch.
 - A second window follows your changes. If both changed the sketch, choose between the new
   version and keeping yours as a copy.
 - Deleting asks first, names the notes that show the sketch and is final, including the
-  earlier states. The notes then say **Skizze gelöscht**. Backups still contain the sketch
+  earlier states. The notes then say **Sketch deleted**. Backups still contain the sketch
   until they are replaced.
 
-In a Desk note, task note or daily note, **Skizze → Neu zeichnen** opens an empty sheet on top
+In a Desk note, task note or daily note, **Sketch → Draw a new one** opens an empty sheet on top
 of the note and takes over its customer. With the first shape the note gets the sketch at the
-cursor, or at its end if you have not clicked into the text yet. **Zurück zur Notiz** or the
-back button of the browser closes the sheet. **Bestehende wählen** and `[[` insert a sketch you
+cursor, or at its end if you have not clicked into the text yet. **Back to the note** or the
+back button of the browser closes the sheet. **Choose an existing one …** and `[[` insert a sketch you
 already have. The note stores only a reference and always shows the current state. To keep a
 state, export a PNG and paste it as an image.
 
@@ -615,12 +618,12 @@ the 13 MB Chinese font are left out.
 
 AI agents on the same computer can use netdeck through
 [MCP](https://modelcontextprotocol.io/). They read all modules and write in Desk,
-Ping-Monitor, MAC-Abgleich and Skizzen. Site assessments are read only. The bandwidth
+the ping monitor, MAC comparison and Sketches. Site assessments are read only. The bandwidth
 calculator keeps its inputs in the browser, so agents do not see them.
 
-1. Turn on **Einstellungen → KI-Agenten** and copy the address and the key. The key is
-   shown once. **Neuer Schlüssel…** replaces it, turning access off deletes it. A new key
-   only reads. Switch on **Darf schreiben** to let agents create and change records, then
+1. Turn on **Settings → AI agents** and copy the address and the key. The key is
+   shown once. **New key…** replaces it, turning access off deletes it. A new key
+   only reads. Switch on **May write** to let agents create and change records, then
    start a new thread in the agent so that it sees the additional tools. A key made with
    0.17.1 or earlier keeps its right to write.
 2. Add an MCP server of type HTTP in the agent. In T3 Code, open **Settings → Tools**,
@@ -638,12 +641,13 @@ calculator keeps its inputs in the browser, so agents do not see them.
   ask before it runs commands.
 - An agent reads a sketch as devices, links and texts, including lines and icons you drew by
   hand. New devices go to a free place; what you placed stays there unless you ask for a move.
-  **Ältere Stände** has the state before each of its changes. `sketch_image` returns a PNG.
+  **Earlier versions** has the state before each of its changes. `sketch_image` returns a PNG.
   Simple topologies can be rendered immediately. For sketches with freehand strokes, pasted
   images or other complex elements, open the sketch in netdeck to generate its browser preview.
-- Changes in Desk, Ping-Monitor and Skizzen appear in open tabs at once. Reload an open MAC
+- Changes in Desk, the ping monitor and Sketches appear in open tabs at once. Reload an open MAC
   migration after an agent has changed it. If both sides changed a record, the second
   save is refused.
+- Agents write record texts in German unless you ask for another language.
 - Paste very large MAC tables in the UI instead of handing them to an agent.
 - The log file lists the changes agents made, without their content.
 
